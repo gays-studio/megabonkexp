@@ -56,7 +56,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -95,13 +95,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -264,7 +264,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -305,13 +305,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -492,7 +492,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -533,13 +533,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -718,7 +718,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -759,13 +759,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -944,7 +944,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -983,13 +983,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -1151,7 +1151,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -1192,13 +1192,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -1376,7 +1376,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -1417,13 +1417,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;
@@ -1602,7 +1602,7 @@ Shader "Custom/GrassShaderOptimized"
 				uint value[16];
 			};
 
-			ByteAddressBuffer vertex_unnamed_17;
+			StructuredBuffer<_GrassBuffer_type> _GrassBuffer;
 
 			static float4 gl_Position;
 			static int gl_InstanceID;
@@ -1643,13 +1643,13 @@ Shader "Custom/GrassShaderOptimized"
 
 			void vert_main()
 			{
-				vertex_unnamed_9 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 0)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 4)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 8)));
-				float3 vertex_unnamed_56 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 16)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 20)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 24)));
+				vertex_unnamed_9 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[0]), asfloat(_GrassBuffer[gl_InstanceID].value[1]), asfloat(_GrassBuffer[gl_InstanceID].value[2]));
+				float3 vertex_unnamed_56 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[4]), asfloat(_GrassBuffer[gl_InstanceID].value[5]), asfloat(_GrassBuffer[gl_InstanceID].value[6]));
 				vertex_unnamed_40.x = vertex_unnamed_56.x;
 				vertex_unnamed_40.y = vertex_unnamed_56.y;
 				vertex_unnamed_40.z = vertex_unnamed_56.z;
-				vertex_unnamed_67 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 32)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 36)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 40)));
-				float3 vertex_unnamed_100 = float3(asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 48)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 56)), asfloat(vertex_unnamed_17.Load<uint>(gl_InstanceID * 64 + 52)));
+				vertex_unnamed_67 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[8]), asfloat(_GrassBuffer[gl_InstanceID].value[9]), asfloat(_GrassBuffer[gl_InstanceID].value[10]));
+				float3 vertex_unnamed_100 = float3(asfloat(_GrassBuffer[gl_InstanceID].value[12]), asfloat(_GrassBuffer[gl_InstanceID].value[14]), asfloat(_GrassBuffer[gl_InstanceID].value[13]));
 				vertex_unnamed_84.x = vertex_unnamed_100.x;
 				vertex_unnamed_84.y = vertex_unnamed_100.y;
 				vertex_unnamed_84.w = vertex_unnamed_100.z;

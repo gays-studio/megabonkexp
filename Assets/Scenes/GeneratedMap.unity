@@ -30166,7 +30166,6 @@ GameObject:
   - component: {fileID: 14390}
   - component: {fileID: 15385}
   - component: {fileID: 13730}
-  - component: {fileID: 14278}
   - component: {fileID: 15882}
   - component: {fileID: 13020}
   m_Layer: 0
@@ -743290,18 +743289,6 @@ MonoBehaviour:
   associatedContent: {fileID: 1645}
   selectedColor: {r: 0.15686275, g: 0.18039216, b: 0.16470589, a: 1}
   defaultColor: {r: 0.15686275, g: 0.18039216, b: 0.16470589, a: 0}
---- !u!114 &14278
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1805}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name:
-  m_EditorClassIdentifier:
 --- !u!114 &14279
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -745812,7 +745799,7 @@ MonoBehaviour:
       motionGridSize: 64
       colorBlindnessType: 0
       colorBlindnessStrength: 1
-  m_Resources: {fileID: 11400000, guid: 5cbb91bffbf5a8a4d9bd340695ce64d9, type: 2}
+  m_Resources: {fileID: 11400000, guid: d82512f9c8e5d4a4d938b575d47f88d4, type: 2}
   m_ShowToolkit: 0
   m_ShowCustomSorter: 0
   breakBeforeColorGrading: 0
@@ -775474,7 +775461,7 @@ MonoBehaviour:
       motionGridSize: 64
       colorBlindnessType: 0
       colorBlindnessStrength: 1
-  m_Resources: {fileID: 11400000, guid: 5cbb91bffbf5a8a4d9bd340695ce64d9, type: 2}
+  m_Resources: {fileID: 11400000, guid: d82512f9c8e5d4a4d938b575d47f88d4, type: 2}
   m_ShowToolkit: 0
   m_ShowCustomSorter: 0
   breakBeforeColorGrading: 0
@@ -778369,7 +778356,7 @@ MonoBehaviour:
       motionGridSize: 64
       colorBlindnessType: 0
       colorBlindnessStrength: 1
-  m_Resources: {fileID: 11400000, guid: 5cbb91bffbf5a8a4d9bd340695ce64d9, type: 2}
+  m_Resources: {fileID: 11400000, guid: d82512f9c8e5d4a4d938b575d47f88d4, type: 2}
   m_ShowToolkit: 0
   m_ShowCustomSorter: 0
   breakBeforeColorGrading: 0
