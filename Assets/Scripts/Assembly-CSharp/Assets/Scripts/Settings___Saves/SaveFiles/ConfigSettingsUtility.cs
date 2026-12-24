@@ -232,6 +232,10 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 
 		private static string[] GetMonitorNames()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// Screen.GetDisplayLayout is unsupported on WebGL; expose the browser display.
+			return new string[1] { "Display 1" };
+#else
 			List<DisplayInfo> list = new List<DisplayInfo>();
 			Screen.GetDisplayLayout(list);
 			List<string> list2 = new List<string>();
@@ -240,6 +244,7 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 				list2.Add(item.name);
 			}
 			return list2.ToArray();
+#endif
 		}
 
 		public static string SettingNameToReadable(string s)

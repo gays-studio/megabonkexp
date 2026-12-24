@@ -18,13 +18,29 @@ namespace Assets.Scripts.UI.Localization
 			return LocalizationSettings.SelectedLocale.Identifier.Code == "en";
 		}
 
+		private static StringTable GetTable(string table)
+		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// WebGL cannot wait synchronously for Addressables; request the table
+			// asynchronously and use it as soon as it is available.
+			var handle = LocalizationSettings.StringDatabase.GetTableAsync(table, null);
+			if (handle.IsDone)
+			{
+				return handle.Result;
+			}
+			return null;
+#else
+			return LocalizationSettings.StringDatabase.GetTable(table, null);
+#endif
+		}
+
 		public static string GetLocalizedString(string table, string key, string defaultEnglishString, bool useEnglishDefaultIfAvailable = true)
 		{
 			if (IsEnglish() && useEnglishDefaultIfAvailable)
 			{
 				return defaultEnglishString;
 			}
-			string text = LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.LocalizedValue;
+			string text = GetTable(table)?.GetEntry(key)?.LocalizedValue;
 			if (text == null)
 			{
 				return defaultEnglishString;
@@ -34,12 +50,12 @@ namespace Assets.Scripts.UI.Localization
 
 		public static string GetLocalizedString(string table, string key)
 		{
-			return LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.LocalizedValue ?? ("Missing localization for " + table + "." + key);
+			return GetTable(table)?.GetEntry(key)?.LocalizedValue ?? ("Missing localization for " + table + "." + key);
 		}
 
 		public static string GetLocalizedString(string table, string key, Dictionary<string, string> smartStrings)
 		{
-			return LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.GetLocalizedString(new object[1] { smartStrings }) ?? ("Missing localization for " + table + "." + key);
+			return GetTable(table)?.GetEntry(key)?.GetLocalizedString(new object[1] { smartStrings }) ?? ("Missing localization for " + table + "." + key);
 		}
 
 		public static string GetLocalizedDamageSource(string source)
@@ -61,7 +77,7 @@ namespace Assets.Scripts.UI.Localization
 
 		public static bool HasLocalizedString(string table, string key)
 		{
-			StringTable table2 = LocalizationSettings.StringDatabase.GetTable(table, null);
+			StringTable table2 = GetTable(table);
 			StringTableEntry stringTableEntry = table2?.GetEntry(key);
 			if (table2 == null || stringTableEntry == null)
 			{
@@ -81,12 +97,12 @@ namespace Assets.Scripts.UI.Localization
 
 		public static string GetStatName(EStat stat)
 		{
-			return LocalizationSettings.StringDatabase.GetTable("Stats", null)?.GetEntry(stat.ToString() + "_NAME")?.LocalizedValue ?? "LOCALIZATION ERROR in LocalizationUtility.GetStatName";
+			return GetTable("Stats")?.GetEntry(stat.ToString() + "_NAME")?.LocalizedValue ?? "LOCALIZATION ERROR in LocalizationUtility.GetStatName";
 		}
 
 		public static string GetStatDesc(EStat stat)
 		{
-			StringTableEntry stringTableEntry = LocalizationSettings.StringDatabase.GetTable("Stats", null)?.GetEntry(stat.ToString() + "_DESC");
+			StringTableEntry stringTableEntry = GetTable("Stats")?.GetEntry(stat.ToString() + "_DESC");
 			if (stringTableEntry == null)
 			{
 				return GetStatName(stat);

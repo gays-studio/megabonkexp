@@ -225,6 +225,11 @@ public class CurrentSettings : MonoBehaviour
 
 	private IEnumerator DoUpdateResolution(int index, int oldValue)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// The browser page owns the canvas size; Screen.resolutions/resolution
+		// switching is not applicable on WebGL (and can index an empty array).
+		yield break;
+#else
 		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
 		if (index < 0 || index >= myResolutions.Length || index == -1)
 		{
@@ -245,6 +250,7 @@ public class CurrentSettings : MonoBehaviour
 				ResolutionListener.Instance.NewResolution(index, oldValue, RevertResolution, AcceptResolution);
 			}
 		}
+#endif
 	}
 
 	private void AcceptResolution(int newValue)
@@ -262,6 +268,10 @@ public class CurrentSettings : MonoBehaviour
 
 	private IEnumerator DoUpdateTargetMonitor(int index, int oldValue)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// WebGL has no multi-monitor support (Screen.GetDisplayLayout throws).
+		yield break;
+#else
 		if (index == MonitorController.GetCurrentDisplayIndex())
 		{
 			yield break;
@@ -283,6 +293,7 @@ public class CurrentSettings : MonoBehaviour
 		{
 			ResolutionListener.Instance.NewResolution(index, oldValue, RevertTargetMonitor, AcceptTargetMonitor);
 		}
+#endif
 	}
 
 	private void AcceptTargetMonitor(int newValue)
@@ -309,12 +320,21 @@ public class CurrentSettings : MonoBehaviour
 
 	private void SetResolution(int index)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// The browser page controls the drawing buffer size; resizing via
+		// Screen.SetResolution would shrink the canvas to a fixed size.
+		return;
+#else
 		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
 		Screen.SetResolution(myResolutions[index].width, myResolutions[index].height, (FullScreenMode)SaveManager.Instance.config.cfVideoSettings.fullscreen_mode);
+#endif
 	}
 
 	private IEnumerator MoveToPrimaryDisplay()
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		yield break;
+#else
 		List<DisplayInfo> list = new List<DisplayInfo>();
 		Screen.GetDisplayLayout(list);
 		if (list != null && list.Count >= 2)
@@ -323,11 +343,18 @@ public class CurrentSettings : MonoBehaviour
 			Vector2Int position = new Vector2Int(list[0].width / 2, list[0].height / 2);
 			yield return Screen.MoveMainWindowTo(in display, position);
 		}
+#endif
 	}
 
 	private void UpdateFullscreenMode(int i)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// Avoid Unity's deferred requestFullscreen on the first click; the page
+		// provides its own fullscreen button and fills the viewport.
+		return;
+#else
 		Screen.fullScreenMode = (FullScreenMode)i;
+#endif
 	}
 
 	private void UpdateVSync(int i)

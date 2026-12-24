@@ -9,14 +9,14 @@ Sprite:
   m_Name: Crosshair
   m_Rect:
     serializedVersion: 2
-    x: 12.036285
-    y: 13.026751
-    width: 102.92743
-    height: 102.93034
-  m_Offset: {x: 0.49999866, y: -0.4919206}
-  m_Border: {x: 39.963715, y: 38.97325, z: 38.963715, w: 39.957092}
+    x: 0
+    y: 0
+    width: 128
+    height: 128
+  m_Offset: {x: 0, y: 0}
+  m_Border: {x: 52, y: 52, z: 52, w: 52}
   m_PixelsToUnits: 100
-  m_Pivot: {x: 0.5048578, y: 0.49522084}
+  m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 1
   m_IsPolygon: 0
   m_AtlasName:
@@ -107,10 +107,10 @@ Sprite:
     m_Bindpose: []
     textureRect:
       serializedVersion: 2
-      x: 12.036285
-      y: 13.026751
-      width: 102.92743
-      height: 102.93034
+      x: 0
+      y: 0
+      width: 128
+      height: 128
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 64

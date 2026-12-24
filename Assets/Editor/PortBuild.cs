@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.Localization;
@@ -12,7 +13,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Build-time helper for the web port.
 /// The watermark is authored directly into MainMenu.unity as ordinary scene
-/// objects (Canvas + legacy UI Text), so there is no runtime script involved.
+/// objects (Canvas + TextMeshProUGUI using the game's own button font), so
+/// there is no runtime script involved.
 /// </summary>
 public static class PortBuild
 {
@@ -20,9 +22,13 @@ public static class PortBuild
     public const string WatermarkRootName = "PortWatermark";
     private const string TitleText = "port by aj";
     private const string SiteText = "pydra.dev";
+    // Same TextMeshPro font + material the game uses for its menu buttons.
+    private const string WatermarkFontPath = "Assets/MonoBehaviour/alagard SDF.asset";
+    private const string WatermarkMaterialPath = "Assets/Material/alagard SDF Material.mat";
     // Bottom-right offset (reference 1920x1080). Kept above the game's own
     // lower-right version label so the two never overlap.
     private static readonly Vector2 WatermarkOffset = new Vector2(-28f, 58f);
+    private static readonly Vector2 WatermarkShadowOffset = new Vector2(3f, -4f);
 
     [MenuItem("Port/Add Watermark To MainMenu")]
     public static void AddWatermark()
@@ -40,10 +46,15 @@ public static class PortBuild
             UnityEngine.Object.DestroyImmediate(existing);
         }
 
-        Font font = LoadBuiltinFont();
+        TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(WatermarkFontPath);
         if (font == null)
         {
-            throw new Exception("No built-in font available for the watermark");
+            throw new Exception("Watermark font not found at " + WatermarkFontPath);
+        }
+        Material fontMaterial = AssetDatabase.LoadAssetAtPath<Material>(WatermarkMaterialPath);
+        if (fontMaterial == null)
+        {
+            fontMaterial = font.material;
         }
 
         // Screen-space overlay canvas with a scaler so the watermark keeps its
@@ -70,8 +81,9 @@ public static class PortBuild
         box.anchoredPosition = WatermarkOffset;
         box.sizeDelta = new Vector2(460f, 82f);
 
-        CreateText(box, "PortWatermarkTitle", TitleText, font, 38, FontStyle.Bold, new Color(1f, 1f, 1f, 0.94f), 2f, 0f, 46f);
-        CreateText(box, "PortWatermarkSite", SiteText, font, 24, FontStyle.Bold, new Color(1f, 1f, 1f, 0.94f), 2f, -48f, 34f);
+        Color textColor = new Color(0.86f, 0.86f, 0.86f, 0.85f);
+        CreateWatermarkText(box, "PortWatermarkTitle", TitleText, font, fontMaterial, 36f, textColor, 0f, 46f);
+        CreateWatermarkText(box, "PortWatermarkSite", SiteText, font, fontMaterial, 24f, textColor, -48f, 34f);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, MainMenuScenePath))
@@ -82,26 +94,6 @@ public static class PortBuild
         Debug.Log("PORT_WATERMARK_OK: added '" + TitleText + "' / '" + SiteText + "' to " + MainMenuScenePath + " using font " + font.name);
     }
 
-    private static Font LoadBuiltinFont()
-    {
-        string[] names = { "LegacyRuntime.ttf", "Arial.ttf" };
-        for (int i = 0; i < names.Length; i++)
-        {
-            try
-            {
-                Font f = Resources.GetBuiltinResource<Font>(names[i]);
-                if (f != null)
-                {
-                    return f;
-                }
-            }
-            catch (Exception)
-            {
-            }
-        }
-        return null;
-    }
-
     private static GameObject NewUiObject(string name, Transform parent)
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
@@ -110,32 +102,40 @@ public static class PortBuild
         return go;
     }
 
-    private static void CreateText(RectTransform parent, string name, string text, Font font, int fontSize, FontStyle style, Color color, float shadowDistance, float topOffset, float height)
+    private static void CreateWatermarkText(RectTransform parent, string name, string text, TMP_FontAsset font, Material fontMaterial, float fontSize, Color color, float topOffset, float height)
+    {
+        // Drop shadow layer, drawn behind the main label.
+        CreateTmpText(parent, name + "Shadow", text, font, fontMaterial, fontSize, new Color(0f, 0f, 0f, 0.85f), topOffset, height, WatermarkShadowOffset);
+        // Main label, using the same alagard TMP font as the game's buttons
+        // but at regular weight and a slightly muted white.
+        CreateTmpText(parent, name, text, font, fontMaterial, fontSize, color, topOffset, height, Vector2.zero);
+    }
+
+    private static void CreateTmpText(RectTransform parent, string name, string text, TMP_FontAsset font, Material fontMaterial, float fontSize, Color color, float topOffset, float height, Vector2 offset)
     {
         GameObject go = NewUiObject(name, parent);
         RectTransform rect = (RectTransform)go.transform;
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(1f, 1f);
         rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = new Vector2(0f, topOffset);
+        rect.anchoredPosition = new Vector2(offset.x, topOffset + offset.y);
         rect.sizeDelta = new Vector2(0f, height);
 
-        Text t = go.AddComponent<Text>();
+        TextMeshProUGUI t = go.AddComponent<TextMeshProUGUI>();
         t.font = font;
+        if (fontMaterial != null)
+        {
+            t.fontSharedMaterial = fontMaterial;
+        }
         t.fontSize = fontSize;
-        t.fontStyle = style;
+        t.fontStyle = FontStyles.Normal;
         t.color = color;
-        t.alignment = TextAnchor.UpperRight;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow;
-        t.verticalOverflow = VerticalWrapMode.Overflow;
+        t.alignment = TextAlignmentOptions.TopRight;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
         t.raycastTarget = false;
-        t.supportRichText = false;
+        t.richText = false;
         t.text = text;
-
-        Shadow shadow = go.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
-        shadow.effectDistance = new Vector2(shadowDistance, -shadowDistance);
-        shadow.useGraphicAlpha = true;
     }
 
     /// <summary>
@@ -333,5 +333,34 @@ public static class PortBuild
         {
             throw new Exception("WebGL build did not succeed: " + summary.result + " errors=" + summary.totalErrors);
         }
+
+        ApplyWebTemplate(outDir);
+    }
+
+    /// <summary>
+    /// Replaces the Unity default template page with the project's responsive
+    /// full-window page (dark background, capped 1280x720 render resolution,
+    /// custom loading bar and fullscreen button).
+    /// </summary>
+    private static void ApplyWebTemplate(string outDir)
+    {
+        string templatePath = Path.Combine(Application.dataPath, "WebGLTemplates", "Port", "index.html");
+        if (!File.Exists(templatePath))
+        {
+            throw new Exception("WebGL template not found at " + templatePath);
+        }
+
+        string buildDir = Path.Combine(outDir, "Build");
+        string[] loaderFiles = Directory.GetFiles(buildDir, "*.loader.js");
+        if (loaderFiles.Length == 0)
+        {
+            throw new Exception("No *.loader.js found in " + buildDir);
+        }
+        string loaderName = Path.GetFileName(loaderFiles[0]);
+        string buildName = loaderName.Substring(0, loaderName.Length - ".loader.js".Length);
+
+        string html = File.ReadAllText(templatePath).Replace("__BUILD_NAME__", buildName);
+        File.WriteAllText(Path.Combine(outDir, "index.html"), html);
+        Debug.Log("PORT_BUILD_TEMPLATE: wrote responsive index.html for build '" + buildName + "'");
     }
 }

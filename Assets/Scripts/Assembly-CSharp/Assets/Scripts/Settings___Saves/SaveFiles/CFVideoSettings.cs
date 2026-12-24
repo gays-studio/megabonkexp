@@ -55,6 +55,14 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 			soft_particles = 1;
 			bloom = 1;
 			ambient_occlusion = 1;
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// Lighter defaults for browser builds on low-end hardware (4GB RAM /
+			// integrated graphics). Every option can still be raised in Settings.
+			fps_limit = 60f;
+			grass_quality = 0;
+			soft_particles = 0;
+			ambient_occlusion = 0;
+#endif
 		}
 	}
 }

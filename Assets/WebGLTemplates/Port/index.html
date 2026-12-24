@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Megabonk</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0b10;
+      overscroll-behavior: none;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    #game-root {
+      position: fixed;
+      inset: 0;
+      background: #231f20;
+    }
+    #unity-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #231f20;
+      outline: none;
+      touch-action: none;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0b0b10;
+      transition: opacity 0.35s ease;
+    }
+    #loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loading .logo {
+      margin-bottom: 22px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f2efe6;
+      text-shadow: 0 2px 0 #000;
+    }
+    #loading .bar {
+      width: min(340px, 60vw);
+      height: 10px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #26232b;
+      box-shadow: inset 0 0 0 1px #34303a;
+    }
+    #loading .fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #d9a83e, #f3d27a);
+      transition: width 0.15s linear;
+    }
+    #loading .label {
+      margin-top: 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #9a96a3;
+      min-height: 16px;
+    }
+    #fullscreen-btn {
+      position: fixed;
+      top: 12px;
+      right: 260px;
+      z-index: 20;
+      width: 38px;
+      height: 38px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      background: rgba(12, 12, 16, 0.55);
+      color: #e8e4da;
+      cursor: pointer;
+      opacity: 0.4;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    #fullscreen-btn:hover,
+    #fullscreen-btn:focus-visible {
+      opacity: 1;
+      background: rgba(12, 12, 16, 0.85);
+      outline: none;
+    }
+    #fullscreen-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+      pointer-events: none;
+    }
+    #banner {
+      position: fixed;
+      left: 50%;
+      top: 56px;
+      z-index: 30;
+      display: none;
+      max-width: min(720px, 92vw);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    #banner div {
+      margin-bottom: 6px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #12100c;
+      background: #f0d27a;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      word-break: break-word;
+    }
+    #banner div.error {
+      color: #ffffff;
+      background: #c0392b;
+    }
+    #exit-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: rgba(11, 11, 16, 0.96);
+      color: #f2efe6;
+    }
+    #exit-overlay.visible {
+      display: flex;
+    }
+    #exit-overlay .logo {
+      margin-bottom: 14px;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #000;
+    }
+    #exit-overlay .msg {
+      font-size: 18px;
+      color: #e8e4da;
+    }
+    #exit-overlay .sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #9a96a3;
+    }
+    #exit-overlay .row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    #exit-overlay button {
+      padding: 10px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f2efe6;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #exit-overlay button:hover,
+    #exit-overlay button:focus-visible {
+      background: rgba(217, 168, 62, 0.28);
+      border-color: rgba(243, 210, 122, 0.7);
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+  </div>
+  <div id="loading">
+    <div class="logo">Megabonk</div>
+    <div class="bar"><div class="fill" id="load-fill"></div></div>
+    <div class="label" id="load-label">Loading...</div>
+  </div>
+  <button id="fullscreen-btn" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+  </button>
+  <div id="banner" aria-live="polite"></div>
+  <div id="exit-overlay" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+    <div class="logo" id="exit-title">Megabonk</div>
+    <div class="msg">Thanks for playing.</div>
+    <div class="sub">The game has exited &mdash; you can close this tab now.</div>
+    <div class="row">
+      <button type="button" id="exit-close">Close tab</button>
+      <button type="button" id="exit-back">Back to menu</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById('unity-canvas');
+      var loading = document.getElementById('loading');
+      var fill = document.getElementById('load-fill');
+      var label = document.getElementById('load-label');
+      var banner = document.getElementById('banner');
+      var fsBtn = document.getElementById('fullscreen-btn');
+      var exitOverlay = document.getElementById('exit-overlay');
+
+      document.getElementById('exit-close').addEventListener('click', function () {
+        window.close();
+      });
+      document.getElementById('exit-back').addEventListener('click', function () {
+        exitOverlay.classList.remove('visible');
+        canvas.focus();
+      });
+      window.addEventListener('megabonk:port-exit', function () {
+        exitOverlay.classList.add('visible');
+        var closeBtn = document.getElementById('exit-close');
+        if (closeBtn) closeBtn.focus();
+      });
+
+      var buildUrl = 'Build';
+      var buildName = '__BUILD_NAME__';
+
+      // Cap the WebGL render target to 1280x720 (based on CSS pixels, ignoring
+      // high-DPI scaling) so the game stays light on low-end GPUs and 4GB RAM
+      // systems while still filling the whole browser window. The canvas CSS
+      // size is always 100vw x 100vh, so non-16:9 windows just scale up.
+      var MAX_RENDER_WIDTH = 1280;
+      var MAX_RENDER_HEIGHT = 720;
+      function resizeCanvas() {
+        var cssW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || MAX_RENDER_WIDTH);
+        var cssH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || MAX_RENDER_HEIGHT);
+        var scale = Math.min(1, MAX_RENDER_WIDTH / cssW, MAX_RENDER_HEIGHT / cssH);
+        var w = Math.max(1, Math.round(cssW * scale));
+        var h = Math.max(1, Math.round(cssH * scale));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', function () { setTimeout(resizeCanvas, 100); });
+      document.addEventListener('fullscreenchange', function () { setTimeout(resizeCanvas, 50); });
+
+      function showBanner(msg, type) {
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        if (type === 'error') {
+          div.className = 'error';
+        }
+        banner.appendChild(div);
+        banner.style.display = 'block';
+        if (type !== 'error') {
+          setTimeout(function () {
+            if (div.parentNode) {
+              div.parentNode.removeChild(div);
+            }
+            if (!banner.children.length) {
+              banner.style.display = 'none';
+            }
+          }, 5000);
+        }
+      }
+
+      var config = {
+        dataUrl: buildUrl + '/' + buildName + '.data',
+        frameworkUrl: buildUrl + '/' + buildName + '.framework.js',
+        codeUrl: buildUrl + '/' + buildName + '.wasm',
+        streamingAssetsUrl: 'StreamingAssets',
+        companyName: 'Ved',
+        productName: 'Megabonk',
+        productVersion: '1.0.69',
+        // The page controls the render resolution manually (see resizeCanvas).
+        matchWebGLToCanvasSize: false,
+        showBanner: showBanner
+      };
+
+      document.getElementById('load-label').textContent = 'Loading...';
+
+      var script = document.createElement('script');
+      script.src = buildUrl + '/' + buildName + '.loader.js';
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(100 * progress);
+          fill.style.width = pct + '%';
+          label.textContent = pct < 100 ? ('Loading... ' + pct + '%') : 'Starting...';
+        }).then(function (unityInstance) {
+          window.unityInstance = unityInstance;
+          loading.classList.add('hidden');
+          setTimeout(function () { loading.style.display = 'none'; }, 400);
+
+          if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) {
+            fsBtn.style.display = 'flex';
+          }
+          fsBtn.addEventListener('click', function () {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+              if (document.exitFullscreen) {
+                document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+              }
+            } else {
+              var root = document.documentElement;
+              if (root.requestFullscreen) {
+                root.requestFullscreen().catch(function () { if (unityInstance.SetFullscreen) unityInstance.SetFullscreen(1); });
+              } else if (root.webkitRequestFullscreen) {
+                root.webkitRequestFullscreen();
+              } else if (unityInstance.SetFullscreen) {
+                unityInstance.SetFullscreen(1);
+              }
+            }
+            setTimeout(function () { canvas.focus(); resizeCanvas(); }, 100);
+          });
+        }).catch(function (message) {
+          label.textContent = 'Failed to load: ' + message;
+          showBanner(String(message), 'error');
+        });
+      };
+      script.onerror = function () {
+        label.textContent = 'Failed to load game files.';
+        showBanner('Failed to load game files.', 'error');
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

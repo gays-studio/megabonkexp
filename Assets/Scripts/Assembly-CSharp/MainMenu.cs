@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Assets.Scripts.Managers;
 using Assets.Scripts.UI;
 using Assets.Scripts.UI.Localization;
@@ -257,13 +258,30 @@ public class MainMenu : MonoBehaviour
 		currentTab = tabWindow;
 	}
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+	[DllImport("__Internal")]
+	private static extern void PortShowExitOverlay();
+#endif
+
+	private static void QuitGame()
+	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// A browser tab cannot reliably close itself from script, and calling
+		// Application.Quit() shuts Unity down mid-frame (spamming errors and
+		// leaving a frozen canvas). Show a clean exit overlay instead.
+		PortShowExitOverlay();
+#else
+		Application.Quit();
+#endif
+	}
+
 	public void ExitGame()
 	{
 		string localizedString = LocalizationUtility.GetLocalizedString("Main Menu", "MENU_BUTTON_EXIT_GAME");
 		string localizedString2 = LocalizationUtility.GetLocalizedString("DynamicWindows", "EXIT_GAME");
 		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(localizedString, localizedString2, delegate
 		{
-			Application.Quit();
+			QuitGame();
 		});
 	}
 }
