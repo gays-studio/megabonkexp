@@ -1,6 +1,8 @@
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI;
+using Assets.Scripts.UI.Debug;
 using Assets.Scripts.UI.HUD;
 using Assets.Scripts.UI.InGame.Levelup;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class UiManager : MonoBehaviour
@@ -44,41 +46,70 @@ public class UiManager : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238DCBE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		RefreshHud();
+		UiUtility.RebuildUi(base.transform);
 	}
 
 	public void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238D9AC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!inited)
+		{
+			inited = true;
+			if (Instance != null)
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+				return;
+			}
+			Instance = this;
+			hud.SetActive(false);
+			if (MapController.IsFirstStage())
+			{
+				ShrineLogs.Reset();
+			}
+			SpawnPlayerPortal.A_PortalOpen += OnPortalOpen;
+			SpawnPlayerPortal.A_PortalClosed += OnPortalClose;
+			CurrentSettings.A_SettingUpdated += OnSettingUpdated;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238DF1F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if ((!(DebugConsole.Instance != null) || !DebugConsole.Instance.IsActive()) && ((pause.gameObject.activeInHierarchy && MyInputManager.GetButtonDown(MyInputManager.UICancel)) || MyInputManager.GetButtonDown(MyInputManager.UIAbort)))
+		{
+			pause.Toggle();
+		}
 	}
 
 	private void RefreshHud()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238DCF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance?.config?.cfGameSettings != null)
+		{
+			hudGroup.alpha = ((SaveManager.Instance.config.cfGameSettings.show_hud == 1) ? 1 : 0);
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238E090) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SpawnPlayerPortal.A_PortalOpen -= OnPortalOpen;
+		SpawnPlayerPortal.A_PortalClosed -= OnPortalClose;
+		CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
 	}
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E2A5) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (!(settingName != "show_hud"))
+		{
+			RefreshHud();
+		}
 	}
 
 	private void OnPortalOpen()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238E2D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hud.SetActive(false);
 	}
 
 	private void OnPortalClose()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238E2F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hud.SetActive(true);
 	}
 }

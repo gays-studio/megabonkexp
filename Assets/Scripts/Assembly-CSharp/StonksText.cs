@@ -1,7 +1,6 @@
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -13,9 +12,9 @@ public class StonksText : MonoBehaviour
 
 	private bool active;
 
-	private float rotationSpeed;
+	private float rotationSpeed = 1f;
 
-	private float maxRotationAngle;
+	private float maxRotationAngle = 10f;
 
 	private float timeCounter;
 
@@ -27,36 +26,63 @@ public class StonksText : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2373ACD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded += OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved += OnStatusEffectRemoved;
+		Enemy.A_EnemyDied += OnEnemyDied;
 	}
 
 	public void Reset()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2373D43) is corrupt (Instance or field is null) and cannot be created as IL.");
+		amount = 0;
+		t_gold.transform.localScale *= 1.3f;
+		t_gold.text = "$0";
 	}
 
 	private void OnStatusEffectAdded(EStatusEffect eStatusEffect, bool isNewEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2373DC7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.Stonks && isNewEffect)
+		{
+			Reset();
+			active = true;
+		}
 	}
 
 	private void OnStatusEffectRemoved(EStatusEffect eStatusEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2373E73) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.Stonks)
+		{
+			active = false;
+		}
 	}
 
 	private void OnEnemyDied(Enemy e, DamageContainer deathSource)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2373EA9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		amount += e.enemyData.GetGold();
+		if (t_gold.transform.localScale.x < 2.5f)
+		{
+			t_gold.transform.localScale *= 1.3f;
+		}
+		t_gold.text = "$" + amount;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2373F9D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (active)
+		{
+			t_gold.transform.localScale = Vector3.Lerp(t_gold.transform.localScale, Vector3.one * scaleOffset, Time.deltaTime * 5f);
+			float b = Mathf.PingPong(Time.time * 2f, 2f) - 1f;
+			float b2 = Mathf.PingPong(Time.time * 4f, 2f) - 1f;
+			lerp = Mathf.Lerp(lerp, b, Time.deltaTime * 2f);
+			lerp2 = Mathf.Lerp(lerp2, b2, Time.deltaTime * 2f);
+			scaleOffset = 1f + lerp2 * 0.25f;
+			t_gold.transform.rotation = Quaternion.Euler(0f, 0f, lerp * 5f);
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x237436F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyDied -= OnEnemyDied;
+		PlayerStatusEffects.A_StatusEffectAdded -= OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved -= OnStatusEffectRemoved;
 	}
 }

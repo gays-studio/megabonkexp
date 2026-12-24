@@ -1,5 +1,5 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks.Implementations;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class EnemyGroundSlam : EnemySpecialAttackPrefab
@@ -12,11 +12,26 @@ public class EnemyGroundSlam : EnemySpecialAttackPrefab
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C71E1) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type EnemyGroundSlam)}) and cannot be created as IL.");
+		hitEffect.SetActive(value: false);
+		finalRadius = base.specialAttack.attackRadius;
+		base.transform.position = enemy.GetFeetPosition() + enemy.transform.forward * finalRadius;
+		circleWarning = EffectManager.Instance.WarningSphere(base.transform.position, finalRadius, base.specialAttack.attackChargeTime, SpawnHitEffect);
+		hitEffect.transform.localScale = Vector3.one * finalRadius;
 	}
 
 	private void SpawnHitEffect()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C744B) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type EnemyGroundSlam)}) and cannot be created as IL.");
+		hitEffect.SetActive(value: true);
+		if (hitSfx.gameObject.activeInHierarchy)
+		{
+			hitSfx.Play();
+		}
+		if (Physics.CheckSphere(base.transform.position, finalRadius, GameManager.Instance.whatIsPlayer))
+		{
+			float damage = base.specialAttack.GetDamage(enemy);
+			Vector3 normalized = (MyPlayer.Instance.transform.position - base.transform.position).normalized;
+			MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, 20f, normalized, ignoreShield: false, "Enemy");
+		}
+		Invoke("ReturnToPool", 0.5f);
 	}
 }

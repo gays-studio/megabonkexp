@@ -1,6 +1,11 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ProjectileBanana : ProjectileBase
@@ -15,9 +20,9 @@ public class ProjectileBanana : ProjectileBase
 
 	private Vector3 movementVelocity;
 
-	private Dictionary<Collider, float> enemyHitCooldowns;
+	private Dictionary<Collider, float> enemyHitCooldowns = new Dictionary<Collider, float>();
 
-	private float hitCooldown;
+	private float hitCooldown = 0.24f;
 
 	private float readyToCollectTime;
 
@@ -33,7 +38,7 @@ public class ProjectileBanana : ProjectileBase
 
 	private float nextCheckDamageTime;
 
-	private static Dictionary<Collider, int> numTimesEnemiesHitThisTick;
+	private static Dictionary<Collider, int> numTimesEnemiesHitThisTick = new Dictionary<Collider, int>();
 
 	private static bool hasDamage;
 
@@ -45,32 +50,95 @@ public class ProjectileBanana : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231FA21) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (trailRenderer != null)
+		{
+			if (trailStartWidth <= 0f)
+			{
+				trailStartWidth = trailRenderer.startWidth;
+			}
+			trailRenderer.Clear();
+			trailRenderer.startWidth = trailStartWidth * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		}
+		readyToCollectTime = MyTime.time + 0.5f;
+		hitEnemies.Clear();
+		enemyHitCooldowns.Clear();
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		startDirection = (enemy.GetCenterPosition() - base.transform.position).normalized;
+		returnTime = 0f;
+		maxSpeed = projectileSpeed * 55f;
+		movementVelocity = startDirection * maxSpeed;
+		rb.MovePosition(base.transform.position);
+		sqrCollectDistance = projectileRadius * 0.5f * (projectileRadius * 0.5f);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x231FE30) is corrupt (Return value is missing) and cannot be created as IL.");
+		return movementVelocity;
 	}
 
 	protected override void MyFixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x231FEA4) is corrupt (FieldRead is null) and cannot be created as IL.");
+		CheckHitPlayer();
+		CheckRadiusDamage();
+		dirToPlayer = (MyPlayer.Instance.transform.position - base.transform.position).normalized;
+		returnTime = Mathf.Clamp01(returnTime + MyTime.fixedDeltaTime * 0.7f);
+		float t = Mathf.Max(0f, returnTime);
+		movementVelocity = Vector3.LerpUnclamped(startDirection, dirToPlayer, t) * maxSpeed;
 	}
 
 	protected override void StepMovement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232064C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Collider[] buffer;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, projectileRadius, out buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			CheckCollision(buffer[i], Vector3.zero);
+		}
+		Vector3 normalized = GetMovementDirection().normalized;
+		if (IsUsingSphereCast() && Physics.SphereCast(new Ray(base.transform.position, normalized), projectileRadius, out var hitInfo, projectileSpeed * MyTime.fixedDeltaTime, GameManager.Instance.whatIsProjectileRaycast))
+		{
+			CheckCollision(hitInfo.collider, hitInfo.normal);
+		}
+		rb.velocity = movementVelocity;
 	}
 
 	private bool IsUsingSphereCast()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2320BA4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		int attackQuantity = WeaponUtility.GetAttackQuantity(weaponBase);
+		float attackSizeMultiplier = WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		if (attackQuantity >= 7)
+		{
+			return attackSizeMultiplier < 2.5f;
+		}
+		return true;
 	}
 
 	private void CheckRadiusDamage()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2320362) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (nextCheckDamageTime > MyTime.time)
+		{
+			return;
+		}
+		nextCheckDamageTime = MyTime.time + hitCooldown;
+		Collider[] buffer;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, projectileRadius, out buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (!enemyHitCooldowns.TryGetValue(buffer[i], out var value) || !(MyTime.time - value < hitCooldown))
+			{
+				if (!numTimesEnemiesHitThisTick.ContainsKey(buffer[i]))
+				{
+					numTimesEnemiesHitThisTick.Add(buffer[i], 0);
+				}
+				numTimesEnemiesHitThisTick[buffer[i]]++;
+				hasDamage = true;
+			}
+		}
 	}
 
 	private void LateUpdate()
@@ -80,40 +148,79 @@ public class ProjectileBanana : ProjectileBase
 
 	private void TryPopDamage()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2320CFC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!hasDamage)
+		{
+			return;
+		}
+		hasDamage = false;
+		int num = 0;
+		foreach (KeyValuePair<Collider, int> item in numTimesEnemiesHitThisTick)
+		{
+			Collider key = item.Key;
+			int value = item.Value;
+			if (EnemyManager.Instance.GetEnemy(key, out var enemy))
+			{
+				Vector3 moveDir = VectorExtensions.XZVector(enemy.transform.position - MyPlayer.Instance.transform.position);
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, -dirToPlayer);
+				damageContainer.damage *= value;
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				damageThisTick += damageContainer.damage;
+				enemyHitCooldowns[key] = MyTime.time;
+				if (num < 5)
+				{
+					EffectManager.Instance.EnemyHitEffect(key.ClosestPoint(base.transform.position), moveDir, (bool)enemy, weaponBase.weaponData.eWeapon, null, num == 0);
+				}
+				num++;
+			}
+		}
+		numTimesEnemiesHitThisTick.Clear();
 	}
 
 	private void CheckHitPlayer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2320108) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(MyTime.time < readyToCollectTime))
+		{
+			distToPlayer = (MyPlayer.Instance.transform.position - base.transform.position).sqrMagnitude;
+			if (distToPlayer < sqrCollectDistance)
+			{
+				ProjectileDone();
+			}
+		}
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2321449) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (collider.gameObject.layer == LayerMask.NameToLayer("Enemy"))
+		{
+			return HitEnemy(collider);
+		}
+		return false;
 	}
 
 	private bool HitEnemy(Collider collider)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232153D) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (enemyHitCooldowns.TryGetValue(collider, out var value) && MyTime.time - value < hitCooldown)
+		{
+			return false;
+		}
+		if (EnemyManager.Instance.GetEnemy(collider, out var enemy))
+		{
+			DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, -dirToPlayer);
+			enemy.DamageFromPlayerWeapon(damageContainer);
+			damageThisTick += damageContainer.damage;
+			weaponAttack.ProjectileHit(collider.ClosestPoint(base.transform.position), GetMovementDirection(), hitEnemy: true, useSfx: true);
+			enemyHitCooldowns[collider] = MyTime.time;
+			return true;
+		}
+		return false;
 	}
 
 	protected override void MyUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23217CD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		renderer.Rotate(Vector3.up, 1200f * Time.deltaTime, Space.Self);
 	}
 
 	protected override void FindMovementDirection()
 	{
-	}
-
-	public ProjectileBanana()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2321865) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-	}
-
-	static ProjectileBanana()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x232190F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 	}
 }

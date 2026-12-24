@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -21,41 +20,49 @@ public class MyButtonHat : MyButton, IPointerEnterHandler, IEventSystemHandler, 
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FC64) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
+		hatSelectionPopupWindow.HoverButton(hatData);
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FC90) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
 	}
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238FCAB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hatSelectionPopupWindow.ClickButton(hatData);
 	}
 
 	public void Set(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238FD2C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		this.hatData = hatData;
+		if (hatData == null)
+		{
+			i_hatIcon.texture = noHatTexture;
+		}
+		else
+		{
+			i_hatIcon.texture = hatData.GetIcon();
+		}
 	}
 
 	public void SetSelected(bool selected)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238FD8B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.color = (selected ? selectedColor : defaultColor);
 	}
 
 	public void OnPointerEnter(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		StartHover();
 	}
 
 	public void OnPointerExit(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		StopHover();
 	}
 
 	public MyButtonHat()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FE10) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

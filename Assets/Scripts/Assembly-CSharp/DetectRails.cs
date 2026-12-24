@@ -1,6 +1,6 @@
+using System;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class DetectRails : MonoBehaviour
@@ -9,32 +9,47 @@ public class DetectRails : MonoBehaviour
 
 	private PlayerMovement playerMovement;
 
-	private Collider[] buffer;
+	private Collider[] buffer = new Collider[10];
 
-	private string railTag;
+	private string railTag = "Rail";
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2167759) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		playerMovement = GetComponent<PlayerMovement>();
+		PlayerHealth.A_TakeDamage = (Action<PlayerHealth, DamageContainer, bool>)Delegate.Combine(PlayerHealth.A_TakeDamage, new Action<PlayerHealth, DamageContainer, bool>(OnDamage));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21678D3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_TakeDamage = (Action<PlayerHealth, DamageContainer, bool>)Delegate.Remove(PlayerHealth.A_TakeDamage, new Action<PlayerHealth, DamageContainer, bool>(OnDamage));
 	}
 
 	private void OnDamage(PlayerHealth arg1, DamageContainer arg2, bool arg3)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2167998) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		playerMovement.StopRail();
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2167E29) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public DetectRails()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x21687AB) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		if (playerMovement == null || playerMovement.GetRb() == null || playerMovement.IsGrinding() || !playerMovement.CanStartGrind())
+		{
+			return;
+		}
+		float num = playerMovement.playerRadius * 1.75f;
+		Vector3 position = playerMovement.GetRbFeetPosition() + Vector3.up * (0.5f * num);
+		int num2 = Physics.OverlapSphereNonAlloc(position, num, buffer, whatIsRails);
+		for (int i = 0; i < num2; i++)
+		{
+			Collider collider = buffer[i];
+			if (collider.CompareTag(railTag))
+			{
+				Rail component = collider.GetComponent<Rail>();
+				if (!(component == null) && !component.IsOnCooldown())
+				{
+					playerMovement.StartRail(component);
+					break;
+				}
+			}
+		}
 	}
 }

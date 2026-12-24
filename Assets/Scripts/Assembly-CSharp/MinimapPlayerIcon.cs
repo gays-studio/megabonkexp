@@ -1,10 +1,13 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class MinimapPlayerIcon : MonoBehaviour
 {
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2371135) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			base.transform.rotation = Quaternion.Euler(90f, MyPlayer.Instance.playerMovement.orientation.transform.rotation.eulerAngles.y, 0f);
+		}
 	}
 }

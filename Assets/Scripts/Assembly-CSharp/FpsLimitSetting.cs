@@ -1,6 +1,8 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 
 public class FpsLimitSetting : MonoBehaviour
 {
@@ -8,17 +10,24 @@ public class FpsLimitSetting : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2198481) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		betterSetting = GetComponent<BetterSetting>();
+		Refresh();
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+		LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2198ACB) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+		LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 	}
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2198BF5) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "vsync")
+		{
+			Refresh();
+		}
 	}
 
 	private void OnLocaleChanged(Locale locale)
@@ -28,6 +37,17 @@ public class FpsLimitSetting : MonoBehaviour
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21985E6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null) && SaveManager.Instance.config != null)
+		{
+			if (SaveManager.Instance.config.cfVideoSettings.vsync != 0)
+			{
+				string disableText = LocalizationUtility.GetLocalizedStringReference("Other", "REQUIRES").GetLocalizedString() + ": " + LocalizationUtility.GetLocalizedStringReference("SettingsVideo", "vsync").GetLocalizedString() + " - " + LocalizationUtility.GetLocalizedStringReference("SettingEnums", "Off").GetLocalizedString();
+				betterSetting.Disable(disableText);
+			}
+			else
+			{
+				betterSetting.Enable();
+			}
+		}
 	}
 }

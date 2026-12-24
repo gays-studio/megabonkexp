@@ -1,6 +1,6 @@
 using System;
 using Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,22 +27,42 @@ public class MyButtonLog : MyButton
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23A41B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		A_EnemySelected?.Invoke(eEnemy);
+		background.color = hoverColor;
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A41CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.color = defaultColor;
+		isHovering = false;
 	}
 
 	public void SetEnemy(EEnemy enemy, int enemyIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23A3EFC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		eEnemy = enemy;
+		string text = "------";
+		if (LogUtility.IsEntryUnlocked(enemy))
+		{
+			text = EnumUtility.EnumToReadable(enemy.ToString());
+		}
+		t_enemyName.text = enemyIndex.ToString("D3") + " " + text;
+		greenLoggedIcon.SetActive(LogUtility.HasClaimedAllRewards(eEnemy));
+		claimAlert.SetActive(LogUtility.HasUnclaimedReward(eEnemy));
 	}
 
 	public void Claim()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23A4274) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (LogUtility.HasUnclaimedReward(eEnemy))
+		{
+			MenuParticles.Instance.CoinEffect(claimAlert.transform.position);
+			SaveManager.Instance.stats.enemyLogs[eEnemy].currentChallengeTier++;
+			if (!LogUtility.HasUnclaimedReward(eEnemy))
+			{
+				claimAlert.SetActive(value: false);
+			}
+			A_ClaimedReward?.Invoke();
+		}
 	}
 
 	protected override void OnClick()

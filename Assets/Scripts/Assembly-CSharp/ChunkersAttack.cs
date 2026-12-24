@@ -1,6 +1,8 @@
+using System;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 
 public class ChunkersAttack : ConstantAttack
 {
@@ -32,26 +34,44 @@ public class ChunkersAttack : ConstantAttack
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218FFB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		rotatingProjectiles.SetWeapon(weaponBase);
+		foreach (EStat value in Enum.GetValues(typeof(EStat)))
+		{
+			OnStatUpdate(value);
+		}
+		nextStartTime = 2f;
 	}
 
 	private void FindNewTimes()
 	{
+		startTime = MyTime.time;
+		stopTime = startTime + duration;
+		nextStartTime = stopTime + cooldown;
 	}
 
 	public void StartAttack()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21903B7) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isAttacking = true;
+		FindNewTimes();
+		rotatingProjectiles.Show();
 	}
 
 	public void StopAttack()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2190511) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isAttacking = false;
+		rotatingProjectiles.Hide();
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2190587) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isAttacking && MyTime.time >= nextStartTime)
+		{
+			StartAttack();
+		}
+		else if (isAttacking && MyTime.time >= stopTime)
+		{
+			StopAttack();
+		}
 	}
 
 	public override float GetAuraRotationSpeed()
@@ -61,36 +81,65 @@ public class ChunkersAttack : ConstantAttack
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21906C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.weaponData.eWeapon == weapon)
+		{
+			OnStatUpdate(stat);
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2190704) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		switch (stat)
+		{
+		case EStat.SizeMultiplier:
+			SetSize();
+			break;
+		case EStat.DurationMultiplier:
+			SetDuration();
+			break;
+		case EStat.ProjectileSpeedMultiplier:
+			SetProjectileSpeed();
+			break;
+		case EStat.AttackSpeed:
+			SetCooldown();
+			break;
+		case EStat.Projectiles:
+			SetProjectiles();
+			break;
+		}
 	}
 
 	private void SetDuration()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2190BA4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		duration = WeaponUtility.GetDuration(weaponBase);
+		rotatingProjectiles.SetDuration(duration);
 	}
 
 	private void SetProjectiles()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2190A24) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		amount = WeaponUtility.GetAttackQuantity(weaponBase);
+		rotatingProjectiles.SetAmount(amount);
 	}
 
 	private void SetSize()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219094B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float attackSizeMultiplier = WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		rotatingProjectiles.SetSize(attackSizeMultiplier);
 	}
 
 	private void SetProjectileSpeed()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2190B28) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float speed = WeaponUtility.GetProjectileSpeed(weaponBase) * 50f;
+		rotatingProjectiles.SetSpeed(speed);
 	}
 
 	private void SetCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2190A94) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		cooldown = WeaponUtility.GetWeaponCooldown(weaponBase);
+		minCooldown = weaponBase.weaponData.endCooldown * 0.1f;
+		if (cooldown < minCooldown)
+		{
+			cooldown = minCooldown;
+		}
 	}
 }

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,57 +32,120 @@ public class ShopWindow : MonoBehaviour
 
 	public static Action<ShopContainer> A_LevelChanged;
 
-	public ShopContainer currentContainer
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21A59E4) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21A59F4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public ShopContainer currentContainer { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A5A6F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonShop.A_Select += OnShopSelect;
+		MyButtonShop.A_Clicked += OnShopClicked;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A5C5E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonShop.A_Clicked -= OnShopClicked;
+		MyButtonShop.A_Select -= OnShopSelect;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A5F09) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		List<ShopItemData> list = DataManager.Instance.shopItems.Values.ToList();
+		list.Sort();
+		shopContainers = new List<ShopContainer>();
+		shopContainers.Add(shopContainerPrefab.GetComponent<ShopContainer>());
+		for (int i = 0; i < list.Count - 1; i++)
+		{
+			shopContainers.Add(UnityEngine.Object.Instantiate(shopContainerPrefab, contentParent).GetComponent<ShopContainer>());
+		}
+		int num = 0;
+		foreach (ShopItemData item in list)
+		{
+			shopContainers[num++].Set(item);
+		}
+		navigation.Set(btnBack);
+		SaveManager.Instance.progression.menuMeta.hasVisitedShop = true;
 	}
 
 	public void Buy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A6923) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ShopItemData data = currentContainer.data;
+		if (data.IsMaxLevel())
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "SHOP_ITEM_MAX_LEVEL"), btnBuy.transform.position, Color.red);
+			return;
+		}
+		if (!data.CanBuy())
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_AFFORD_SILVER"), btnBuy.transform.position, Color.red);
+			return;
+		}
+		if (SaveManager.Instance.progression.PurchaseShopItem(data))
+		{
+			AudioManager.Instance.purchaseSfx.Play();
+		}
+		RefreshPrices();
+		A_LevelChanged?.Invoke(currentContainer);
 	}
 
 	public void Refund()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A6FB7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ShopItemData data = currentContainer.data;
+		if (!data.CanRefund())
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "SHOP_CANT_REFUND"), btnRefund.transform.position, Color.red);
+			return;
+		}
+		if (SaveManager.Instance.progression.RefundShopItem(data))
+		{
+			AudioManager.Instance.purchaseSfx.Play();
+		}
+		RefreshPrices();
+		A_LevelChanged?.Invoke(currentContainer);
 	}
 
 	private void RefreshPrices()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A6D76) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (currentContainer.data.IsMaxLevel())
+		{
+			t_buy.text = "";
+			btnBuy.SetDisabledOverlayButKeepInteractable(enabled: true);
+		}
+		else
+		{
+			t_buy.text = $"<sprite name=silver> {currentContainer.data.GetPrice()}";
+			btnBuy.SetDisabledOverlayButKeepInteractable(enabled: false);
+		}
+		if (currentContainer.data.CanRefund())
+		{
+			t_refund.text = $"<sprite name=silver> {currentContainer.data.GetRefundPrice()}";
+			btnRefund.SetDisabledOverlayButKeepInteractable(enabled: false);
+		}
+		else
+		{
+			t_refund.text = "";
+			btnRefund.SetDisabledOverlayButKeepInteractable(enabled: true);
+		}
 	}
 
 	private void OnShopClicked(ShopContainer shopContainerClicked)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A7219) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(shopContainerClicked == null) && !(shopContainerClicked.data == null) && MyAchievements.IsUnlocked(shopContainerClicked.data, out var _))
+		{
+			if (!shopContainerClicked.data.IsMaxLevel())
+			{
+				ButtonManager.ForceHoverButton(btnBuy);
+			}
+			else if (shopContainerClicked.data.CanRefund())
+			{
+				ButtonManager.ForceHoverButton(btnRefund);
+			}
+		}
 	}
 
 	public void OnShopSelect(ShopContainer shopContainerClicked)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A731E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		shopFooter.Set(shopContainerClicked);
+		currentContainer = shopContainerClicked;
+		RefreshPrices();
+		btnRefund.gameObject.SetActive(shopContainerClicked.data.canRefund);
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -10,15 +9,15 @@ public class ScoreUiPrefab : MonoBehaviour
 
 	private float desiredScale;
 
-	private float startFadeTime;
+	private float startFadeTime = 1.5f;
 
-	private float fadeTime;
+	private float fadeTime = 1f;
 
-	public float bounceSpeed;
+	public float bounceSpeed = 3.5f;
 
-	public float scaleSpeed;
+	public float scaleSpeed = 16f;
 
-	private float scaleMultiplier;
+	private float scaleMultiplier = 1f;
 
 	private bool moveDesc;
 
@@ -26,31 +25,49 @@ public class ScoreUiPrefab : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2373461) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (desiredScale > 1f)
+		{
+			desiredScale -= Time.deltaTime * bounceSpeed;
+		}
+		t_score.transform.localScale = Vector3.Lerp(t_score.transform.localScale, Vector3.one * desiredScale, Time.deltaTime * scaleSpeed) * scaleMultiplier;
+		if (moveDesc)
+		{
+			t_desc.rectTransform.anchoredPosition = Vector2.Lerp(t_desc.rectTransform.anchoredPosition, Vector3.zero, Time.deltaTime * scaleSpeed);
+		}
 	}
 
 	public void SetScore(string description, string header, float sizeMultiplier)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23736D3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		base.transform.localScale = Vector3.one * sizeMultiplier;
+		t_score.text = header ?? "";
+		t_score.transform.localScale = Vector3.one * 0.2f;
+		t_desc.text = description;
+		t_desc.rectTransform.anchoredPosition = new Vector2(0f, 0f - t_desc.rectTransform.sizeDelta.y);
+		moveDesc = false;
+		desiredScale = 2f;
+		t_score.CrossFadeAlpha(1f, 0f, ignoreTimeScale: true);
+		CancelInvoke();
+		Invoke("ShowDesc", 0.25f);
+		Invoke("StartFade", startFadeTime);
 	}
 
 	private void StartFade()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2373991) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		t_score.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
+		t_desc.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
+		Invoke("DisableObject", fadeTime);
 	}
 
 	private void ShowDesc()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23739A1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		moveDesc = true;
+		t_desc.CrossFadeAlpha(1f, 0f, ignoreTimeScale: true);
 	}
 
 	private void DisableObject()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23739E6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public ScoreUiPrefab()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2373A1B) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.gameObject.SetActive(value: false);
+		isActive = false;
 	}
 }

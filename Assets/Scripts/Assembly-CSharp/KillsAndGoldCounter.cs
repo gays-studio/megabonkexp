@@ -1,5 +1,10 @@
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Saves___Serialization.SaveFiles;
 using TMPro;
 using UnityEngine;
 
@@ -13,7 +18,7 @@ public class KillsAndGoldCounter : MonoBehaviour
 
 	public TextMeshProUGUI t_chestPrice;
 
-	private string killsString;
+	private string killsString = EMyStat.kills.ToString();
 
 	private bool queuedKillsUpdate;
 
@@ -21,71 +26,105 @@ public class KillsAndGoldCounter : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236E3D5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+		{
+			OnInventoryInitialized(MyPlayer.Instance.inventory);
+		}
 	}
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236E5AA) is corrupt (Instance or field is null) and cannot be created as IL.");
+		UpdateKillCounter();
+		queuedGoldUpdate = true;
+		OnSilverChange(0);
+		PlayerInventory.A_GoldChange += OnGoldIncrease;
+		ProgressionSaveFile.A_SilverChanged += OnSilverChange;
+		MyPlayer.A_PlayerInventoryInitialized += OnInventoryInitialized;
+		RunStats.A_StatChange += OnRunStatChanged;
+		MoneyUtility.A_ChestPriceIncreased += OnChestPriceIncreased;
+		SpawnPlayerPortal.A_PortalClosed += OnSpawnFinished;
+		PlayerStatsNew.A_StatUpdate += OnStatsUpdated;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236EF95) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerInventory.A_GoldChange -= OnGoldIncrease;
+		ProgressionSaveFile.A_SilverChanged -= OnSilverChange;
+		MyPlayer.A_PlayerInventoryInitialized -= OnInventoryInitialized;
+		RunStats.A_StatChange -= OnRunStatChanged;
+		MoneyUtility.A_ChestPriceIncreased -= OnChestPriceIncreased;
+		SpawnPlayerPortal.A_PortalClosed -= OnSpawnFinished;
+		PlayerStatsNew.A_StatUpdate -= OnStatsUpdated;
 	}
 
 	private void OnInventoryInitialized(PlayerInventory inv)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236E464) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		OnSilverChange(0);
+		UpdateGoldCounter();
+		UpdateKillCounter();
+		OnChestPriceIncreased();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236F6F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (queuedKillsUpdate)
+		{
+			UpdateKillCounter();
+		}
+		if (queuedGoldUpdate)
+		{
+			UpdateGoldCounter();
+		}
 	}
 
 	private void OnRunStatChanged(string stat, float value)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236F730) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (!(stat != killsString))
+		{
+			queuedKillsUpdate = true;
+		}
 	}
 
 	private void OnGoldIncrease(PlayerInventory inv, int amount)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236EBA0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		queuedGoldUpdate = true;
 	}
 
 	private void UpdateKillCounter()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236EB20) is corrupt (Instance or field is null) and cannot be created as IL.");
+		queuedKillsUpdate = false;
+		t_kills.text = $"<size=120%><sprite name=skull></size> {RunStats.GetStat(EMyStat.kills):N0}";
 	}
 
 	private void UpdateGoldCounter()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236F4D2) is corrupt (Instance or field is null) and cannot be created as IL.");
+		queuedGoldUpdate = false;
+		int num = ((MyPlayer.Instance.inventory != null) ? Mathf.FloorToInt(MyPlayer.Instance.inventory.gold) : 0);
+		t_gold.text = $"<size=110%><sprite name=gold></size> {num:N0}";
 	}
 
 	private void OnSilverChange(int delta)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236EBDA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int num = ((SaveManager.Instance != null) ? Mathf.FloorToInt(SaveManager.Instance.progression.silver) : 0);
+		t_silver.text = $"<size=110%><sprite name=silver></size> {num:N0}";
 	}
 
 	private void OnChestPriceIncreased()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236F68E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		t_chestPrice.text = $"<size=115%><sprite name=chest></size><sprite name=gold>{MoneyUtility.GetChestPrice()}";
 	}
 
 	private void OnSpawnFinished()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236F780) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		OnChestPriceIncreased();
+		Invoke("OnChestPriceIncreased", 0.1f);
 	}
 
 	private void OnStatsUpdated(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x236F794) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public KillsAndGoldCounter()
-	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236F7FB) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type KillsAndGoldCounter)}) and cannot be created as IL.");
+		if (stat == EStat.ChestPriceMultiplier && PlayerStats.HasStats())
+		{
+			OnChestPriceIncreased();
+		}
 	}
 }

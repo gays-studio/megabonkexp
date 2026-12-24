@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableBananarang : BaseInteractable
@@ -9,16 +11,21 @@ public class InteractableBananarang : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230E768) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		MyAchievements.TryUnlock("a_bananarang");
+		MyPlayer.Instance.inventory.weaponInventory.AddWeapon(DataManager.Instance.GetWeapon(EWeapon.Bananarang), null);
+		fx.transform.SetParent(null);
+		fx.SetActive(value: true);
+		UnityEngine.Object.Destroy(base.gameObject);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230E8E0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
-	}
-
-	public InteractableBananarang()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230E8F0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "BANANARANG");
 	}
 }

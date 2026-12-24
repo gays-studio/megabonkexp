@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -16,35 +16,47 @@ public class InteractableGhostBossLeave : BaseInteractable
 
 	public void OpenDoor()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2311360) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isBossDead = true;
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23113B8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		hasInteracted = true;
+		MyPlayer.Instance.isTeleporting = true;
+		TransitionUI.Instance.StartTransition(Teleport, 0.25f, 0f);
+		return true;
 	}
 
 	private void Teleport()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311485) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyPlayer.Instance.isTeleporting = false;
+		MyPlayer.Instance.playerMovement.TeleportPlayerBackToBounds(teleportPosition);
+		MyPlayer.Instance.playerInput.SetSpawnDirection(teleportDir);
+		RsgController.Instance.ClearMap();
+		RsgController.Instance.roomBoss.gameObject.SetActive(false);
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23115D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return stringLeave.GetLocalizedString();
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23115F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!hasInteracted)
+		{
+			return isBossDead;
+		}
+		return false;
 	}
 
 	public void SetTeleportTransform(Vector3 pos, Vector3 dir)
 	{
+		teleportPosition = pos;
+		teleportDir = -dir;
 	}
 
 	public InteractableGhostBossLeave()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2311630) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

@@ -1,25 +1,57 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public static class TextureGenerator
 {
 	public static Texture2D textureFromColorMap(Color[] colorMap, int width, int height)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234EAC5) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Texture2D texture2D = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false);
+		texture2D.filterMode = FilterMode.Point;
+		texture2D.wrapMode = TextureWrapMode.Clamp;
+		texture2D.SetPixels(colorMap);
+		texture2D.Apply();
+		return texture2D;
 	}
 
 	public static Texture2D TextureFromHeightMap(float[,] heightMap)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234EB5A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int length = heightMap.GetLength(0);
+		int length2 = heightMap.GetLength(1);
+		Color[] array = new Color[length * length2];
+		for (int i = 0; i < length2; i++)
+		{
+			for (int j = 0; j < length; j++)
+			{
+				array[i * length + j] = Color.Lerp(Color.black, Color.white, heightMap[j, i]);
+			}
+		}
+		return textureFromColorMap(array, length, length2);
 	}
 
 	public static Texture2D ColorTextureFromHeightMap(float[,] heightMap, TextureData textureData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234ECEC) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.StackPointer) and cannot be created as IL.");
+		int length = heightMap.GetLength(0);
+		int length2 = heightMap.GetLength(1);
+		Color[] array = new Color[length * length2];
+		for (int i = 0; i < length2; i++)
+		{
+			for (int j = 0; j < length; j++)
+			{
+				array[i * length + j] = GetColor(heightMap[j, 240 - i], textureData);
+			}
+		}
+		return textureFromColorMap(array, length, length2);
 	}
 
 	public static Color GetColor(float height, TextureData textureData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234EE84) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float num = height - 0.1f;
+		for (int num2 = textureData.layers.Length - 1; num2 >= 0; num2--)
+		{
+			if (num > textureData.layers[num2].startHeight)
+			{
+				return textureData.layers[num2].tint;
+			}
+		}
+		return textureData.layers[0].tint;
 	}
 }

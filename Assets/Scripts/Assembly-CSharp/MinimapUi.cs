@@ -1,4 +1,8 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Camera;
+using Assets.Scripts.Game.MapGeneration.MapEvents;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,36 +20,75 @@ public class MinimapUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237123F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance != null && SaveManager.Instance.config != null)
+		{
+			UpdateScale(SaveManager.Instance.config.cfGameSettings.minimap_size);
+		}
+		jammerColor = jammer.color;
+		jammerColorClear = new Color(jammerColor.r, jammerColor.g, jammerColor.b, 0f);
+		MinimapCamera.A_RotationUpdated = (Action<float>)Delegate.Combine(MinimapCamera.A_RotationUpdated, new Action<float>(OnRotationUpdated));
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2371776) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MinimapCamera.A_RotationUpdated = (Action<float>)Delegate.Remove(MinimapCamera.A_RotationUpdated, new Action<float>(OnRotationUpdated));
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2371947) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!IsJammed() && !jammer.enabled)
+		{
+			return;
+		}
+		if (IsJammed())
+		{
+			if (!jammer.enabled)
+			{
+				jammer.enabled = true;
+			}
+			jammer.color = Color.Lerp(jammer.color, jammerColor, MyTime.deltaTime * 0.3f);
+		}
+		else
+		{
+			jammer.color = Color.Lerp(jammer.color, jammerColorClear, MyTime.deltaTime);
+			if (jammer.color.a <= 0.02f)
+			{
+				jammer.enabled = false;
+			}
+		}
 	}
 
 	private bool IsJammed()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2371D54) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (!MapEventsDesert.IsActiveStorm())
+		{
+			return ChallengesTracker.HasChallengeModifier("blind");
+		}
+		return true;
 	}
 
 	private void OnRotationUpdated(float y)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2371D74) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		border.transform.eulerAngles = new Vector3(0f, 0f, y);
+		Transform[] array = directionLetters;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].transform.eulerAngles = new Vector3(0f, 0f, 0f);
+		}
 	}
 
 	private void UpdateScale(float scale)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237167B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.localScale = Vector3.one * scale;
 	}
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2371E3D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "minimap_size")
+		{
+			UpdateScale((float)newValue);
+		}
 	}
 }

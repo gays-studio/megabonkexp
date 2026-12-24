@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 using Rewired;
 using TMPro;
 using UnityEngine;
@@ -9,12 +9,12 @@ public class SettingsCurrentController : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A35C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyInputManager.A_SetCurrentController += OnControllerChange;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A36F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyInputManager.A_SetCurrentController -= OnControllerChange;
 	}
 
 	private void OnControllerChange(Controller c)
@@ -29,6 +29,13 @@ public class SettingsCurrentController : MonoBehaviour
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A37E5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyInputManager.currentController == null)
+		{
+			t_controller.text = LocalizationUtility.GetLocalizedString("MainMenuOther", "NONE");
+		}
+		else
+		{
+			t_controller.text = MyInputManager.currentController.name;
+		}
 	}
 }

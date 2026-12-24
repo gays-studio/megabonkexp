@@ -1,7 +1,7 @@
 using Assets.Scripts.Game.MapGeneration;
 using Assets.Scripts.Game.Spawning.New.Timelines;
 using Assets.Scripts.MapGeneration.ProceduralTiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -24,7 +24,7 @@ public class StageData : ScriptableObject
 	[Header("Grass")]
 	public Material grassMaterial;
 
-	public int grassPerChunk;
+	public int grassPerChunk = 500;
 
 	[Header("TileTextures")]
 	public Material[] flatMaterials;
@@ -51,11 +51,11 @@ public class StageData : ScriptableObject
 	public Color fogColor;
 
 	[Header("Lighting")]
-	public Color ambienceColor;
+	public Color ambienceColor = new Color(0.745283f, 0.745283f, 0.745283f, 1f);
 
-	public Color lightColor;
+	public Color lightColor = MyColorUtility.GetHexToColor("#FFF4D6");
 
-	public float lightIntensity;
+	public float lightIntensity = 1f;
 
 	[Header("Gameplay")]
 	public StageTimeline stageTimeline;
@@ -74,45 +74,69 @@ public class StageData : ScriptableObject
 
 	public NoiseData proceduralNoiseData;
 
-	public float proceduralMapScale;
+	public float proceduralMapScale = 1f;
 
-	public float farClipPlane;
+	public float farClipPlane = 800f;
 
 	[Header("Challenges")]
 	public ChallengeData[] challenges;
 
 	public string GetName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BBD18) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizedName.GetLocalizedString();
 	}
 
 	public string GetDescription()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BBD38) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizedDescription.GetLocalizedString();
 	}
 
 	public Material GetSideMaterial(EFillType eFillType, bool useEdgeTextures = false)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21BBD56) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eFillType == EFillType.Top || eFillType == EFillType.Both)
+		{
+			if (useEdgeTextures)
+			{
+				return m_fillTopEdge;
+			}
+			return m_fillTop;
+		}
+		if (useEdgeTextures)
+		{
+			return m_fillMiddleEdge;
+		}
+		return m_fillMiddle;
 	}
 
 	public Material GetTopMaterial()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BBD88) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return flatMaterials[UnityEngine.Random.Range(0, flatMaterials.Length)];
 	}
 
 	public void ApplyFogAndSky(Light sunLight)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BBDC3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		RenderSettings.skybox = skybox;
+		RenderSettings.ambientLight = ambienceColor;
+		if (fogIntensity <= 0f)
+		{
+			RenderSettings.fog = false;
+		}
+		else
+		{
+			RenderSettings.fog = true;
+			RenderSettings.fogDensity = fogIntensity;
+			RenderSettings.fogColor = fogColor;
+		}
+		sunLight.color = lightColor;
+		sunLight.intensity = lightIntensity;
 	}
 
 	public GameObject SpawnParticles()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BBEC6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public StageData()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BBF3C) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (particles != null)
+		{
+			return UnityEngine.Object.Instantiate(particles);
+		}
+		return null;
 	}
 }

@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class MinimapIcon : MonoBehaviour
@@ -9,11 +9,23 @@ public class MinimapIcon : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B7568) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+		if (isStatic)
+		{
+			UnityEngine.Object.Destroy(this);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B7609) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (alignToCamera && MyPlayer.Instance != null)
+		{
+			float y = MyPlayer.Instance.minimapCamera.transform.eulerAngles.y;
+			base.transform.rotation = Quaternion.Euler(90f, 0f, 0f - y);
+		}
+		if (!isStatic)
+		{
+			base.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+		}
 	}
 }

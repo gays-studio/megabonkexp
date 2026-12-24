@@ -1,6 +1,7 @@
-using Assets.Scripts.Saves___Serialization.Progression.Achievements;
 using Assets.Scripts._Data.ShopItems;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Me/Shop Item", order = 1)]
@@ -27,76 +28,126 @@ public class ShopItemData : UnlockableBase
 
 	public override Texture GetIcon()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BD864) is corrupt (Return value is missing) and cannot be created as IL.");
+		return icon;
 	}
 
 	public override MyAchievement GetUnlockRequirement()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BD874) is corrupt (Return value is missing) and cannot be created as IL.");
+		return unlockRequirement;
 	}
 
 	public override UnlockableBase GetUnlockableRequirement()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BD882) is corrupt (Return value has a type of System.Int32, expecting an object of type Assets.Scripts.Saves___Serialization.Progression.Achievements.UnlockableBase) and cannot be created as IL.");
+		return null;
 	}
 
 	public override string GetUnlockableTypeDisplayString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BD8D0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Unlockables", "SHOP_ITEM");
 	}
 
 	public override string GetInternalName()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BD92A) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type ShopItemData)}) and cannot be created as IL.");
+		return eShopItem.ToString();
 	}
 
 	private int GetLevelPrice(int level)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BD94D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int num = price;
+		if (level == 0)
+		{
+			return num;
+		}
+		return Mathf.RoundToInt((float)num * Mathf.Pow(exponentialMultiplier, level)) + linearIncrease * level;
 	}
 
 	public override int GetPrice()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BDA84) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return GetLevelPrice(GetLevel());
 	}
 
 	public int GetRefundPrice()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BDBC4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return GetLevelPrice(GetLevel() - 1);
 	}
 
 	public int GetLevel()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BDAC1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return SaveManager.Instance.progression.shopItems[eShopItem];
 	}
 
 	public bool IsMaxLevel()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BDC05) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return GetLevel() >= GetMaxLevel();
 	}
 
 	public new bool CanBuy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BDE46) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (IsMaxLevel())
+		{
+			return false;
+		}
+		return SaveManager.Instance.progression.silver >= GetPrice();
 	}
 
 	public bool CanRefund()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BDF15) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (canRefund)
+		{
+			return GetLevel() > 0;
+		}
+		return false;
 	}
 
 	public int GetMaxLevel()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BDD69) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eShopItem == EShopItem.Tomes)
+		{
+			int num = 0;
+			if (MyAchievements.IsUnlockedInternalNameAch("a_tomeSlots"))
+			{
+				num++;
+			}
+			if (MyAchievements.IsUnlockedInternalNameAch("a_tomeSlots2"))
+			{
+				num++;
+			}
+			return num;
+		}
+		if (eShopItem == EShopItem.Weapons)
+		{
+			int num2 = 0;
+			if (MyAchievements.IsUnlockedInternalNameAch("a_weaponSlots"))
+			{
+				num2++;
+			}
+			if (MyAchievements.IsUnlockedInternalNameAch("a_weaponSlots2"))
+			{
+				num2++;
+			}
+			return num2;
+		}
+		return maxLevel;
 	}
 
 	public override int CompareTo(UnlockableBase other)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21BDF8C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ShopItemData shopItemData = other as ShopItemData;
+		if (shopItemData != null)
+		{
+			int num = sortingOrder.CompareTo(shopItemData.sortingOrder);
+			if (num != 0)
+			{
+				return num;
+			}
+		}
+		return GetPrice().CompareTo(other.GetPrice());
 	}
 
 	public ShopItemData()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BE090) is corrupt (Instance or field is null) and cannot be created as IL.");
+		maxLevel = 5;
+		canRefund = true;
+		exponentialMultiplier = 1f;
 	}
 }

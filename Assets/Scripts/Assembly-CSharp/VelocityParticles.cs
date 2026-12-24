@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class VelocityParticles : MonoBehaviour
@@ -13,11 +12,24 @@ public class VelocityParticles : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235619D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		previousPos = transform.position;
+		velocityModules = new ParticleSystem.VelocityOverLifetimeModule[particleSystems.Length];
+		for (int i = 0; i < particleSystems.Length; i++)
+		{
+			velocityModules[i] = particleSystems[i].velocityOverLifetime;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356286) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 b = (transform.position - previousPos) / Time.deltaTime;
+		velocity = Vector3.Lerp(velocity, b, Time.deltaTime * 20f);
+		for (int i = 0; i < velocityModules.Length; i++)
+		{
+			velocityModules[i].x = velocity.x;
+			velocityModules[i].y = velocity.y;
+			velocityModules[i].z = velocity.z;
+		}
+		previousPos = transform.position;
 	}
 }

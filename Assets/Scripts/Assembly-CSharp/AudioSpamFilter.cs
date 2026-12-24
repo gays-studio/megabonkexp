@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class AudioSpamFilter : MonoBehaviour
 {
@@ -17,42 +18,69 @@ public class AudioSpamFilter : MonoBehaviour
 
 	public RandomSfx randomSfx;
 
-	private static Dictionary<string, SpamFilterContainer> spamFilter;
+	private static Dictionary<string, SpamFilterContainer> spamFilter = new Dictionary<string, SpamFilterContainer>();
 
-	public float spamDelay;
+	public float spamDelay = 0.06f;
 
 	private string id;
 
 	private bool isStringInit;
 
-	public float minVolumeMultiplier;
+	public float minVolumeMultiplier = 0.5f;
 
-	public float maxInterval;
+	public float maxInterval = 0.4f;
 
 	public float overrideMinInterval;
 
 	public void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217D90D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isStringInit)
+		{
+			isStringInit = true;
+			id = base.gameObject.name;
+		}
+		if (!spamFilter.ContainsKey(id))
+		{
+			spamFilter.Add(id, new SpamFilterContainer());
+		}
+		if (spamFilter[id].unmuteTime > MyTime.time)
+		{
+			audioSource.Stop();
+			audioSource.enabled = false;
+			return;
+		}
+		float interval = MyTime.time - spamFilter[id].lastPlayedTime;
+		spamFilter[id].lastPlayedTime = MyTime.time;
+		spamFilter[id].unmuteTime = MyTime.time + spamDelay;
+		audioSource.enabled = true;
+		float minInterval = ((overrideMinInterval > 0f) ? overrideMinInterval : spamDelay);
+		float volumeMultiplier = FindVolumeMultiplier(minInterval, maxInterval, interval, minVolumeMultiplier);
+		randomSfx.Play(0f, volumeMultiplier);
 	}
 
 	public static float FindVolumeMultiplier(float minInterval, float maxInterval, float interval, float minVolumeMultiplierValue, bool log = false)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217DD0F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float num = 0f;
+		if (log)
+		{
+			MyLogger.LogError("minInterval: " + minInterval + ", maxInterval: " + maxInterval + ", interval: " + interval);
+		}
+		if (interval >= maxInterval)
+		{
+			return 1f;
+		}
+		num = (interval - minInterval) / (maxInterval - minInterval);
+		if (log)
+		{
+			MyLogger.LogError("lerpValue: " + num);
+		}
+		num = Easing.OutCirc(num);
+		return Mathf.Lerp(minVolumeMultiplierValue, 1f, num);
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217DF29) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public AudioSpamFilter()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217DF70) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static AudioSpamFilter()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217DFCF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		audioSource = GetComponent<AudioSource>();
+		randomSfx = GetComponent<RandomSfx>();
 	}
 }

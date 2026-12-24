@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class CameraFollowBean : MonoBehaviour
@@ -7,23 +6,23 @@ public class CameraFollowBean : MonoBehaviour
 
 	public Rigidbody[] rbs;
 
-	public float speed;
+	public float speed = 2f;
 
-	public float rotationSpeed;
+	public float rotationSpeed = 2f;
 
 	public Camera camera;
 
 	private bool falling;
 
-	private float upOffset;
+	private float upOffset = 2f;
 
-	private float rightOffset;
+	private float rightOffset = 14f;
 
 	public Animator animator;
 
-	public float force;
+	public float force = 200f;
 
-	public float rotationForce;
+	public float rotationForce = 200f;
 
 	public GameObject animation;
 
@@ -31,6 +30,14 @@ public class CameraFollowBean : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C1EB1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (falling)
+		{
+			upOffset = Mathf.Lerp(upOffset, 10f, Time.deltaTime * 0.35f);
+			rightOffset = Mathf.Lerp(rightOffset, 0f, Time.deltaTime * 0.2f);
+			camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, 90f, Time.deltaTime * 0.5f);
+		}
+		Vector3 vector = Vector3.right * rightOffset + Vector3.up * upOffset;
+		base.transform.position = Vector3.Lerp(base.transform.position, target.position + vector, Time.time * speed);
+		base.transform.rotation = Quaternion.Lerp(base.transform.rotation, Quaternion.LookRotation(target.position - base.transform.position), Time.deltaTime * rotationSpeed);
 	}
 }

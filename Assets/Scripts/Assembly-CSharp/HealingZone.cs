@@ -1,10 +1,12 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class HealingZone : MonoBehaviour
 {
-	private float healInterval;
+	private float healInterval = 0.5f;
 
 	private float nextHealTime;
 
@@ -12,55 +14,81 @@ public class HealingZone : MonoBehaviour
 
 	private float healPerInterval;
 
-	private float defaultHealingPerInterval;
+	private float defaultHealingPerInterval = 1f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CE179) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemInventory.A_ItemAdded += OnItemChanged;
+		ItemInventory.A_ItemRemoved += OnItemChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CE379) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemInventory.A_ItemAdded -= OnItemChanged;
+		ItemInventory.A_ItemRemoved -= OnItemChanged;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CE552) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		RefreshStats();
+		if (Physics.Raycast(base.transform.position + Vector3.up, Vector3.down, out var hitInfo, 2f, GameManager.Instance.whatIsGround))
+		{
+			base.transform.rotation = Quaternion.FromToRotation(base.transform.up, hitInfo.normal) * base.transform.rotation;
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CEAC4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyTime.time < nextHealTime))
+		{
+			nextHealTime = MyTime.time + healInterval;
+			if (!(Vector3.Distance(MyPlayer.Instance.transform.position, base.transform.position) > radius))
+			{
+				MyPlayer.Instance.inventory.playerHealth.Heal(healPerInterval, allowOverheal: true);
+			}
+		}
 	}
 
 	private void OnItemChanged(EItem item)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22CEC23) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (item == EItem.Beacon)
+		{
+			RefreshStats();
+		}
 	}
 
 	private void OnItemChanged(EItem arg1, bool arg2)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22CEC33) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (arg1 == EItem.Beacon)
+		{
+			RefreshStats();
+		}
 	}
 
 	private void RefreshStats()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CE815) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.Beacon) <= 0)
+		{
+			base.gameObject.SetActive(value: false);
+			return;
+		}
+		radius = 5f;
+		healPerInterval = 1f;
+		if (MyPlayer.Instance.inventory.itemInventory.GetItem(EItem.Beacon) is ItemBeacon itemBeacon)
+		{
+			radius = itemBeacon.GetRadius();
+			healPerInterval = itemBeacon.GetHealingPerInterval();
+		}
+		base.transform.localScale = Vector3.one * radius;
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22CEC45) is corrupt (Return value is missing) and cannot be created as IL.");
+		return radius;
 	}
 
 	private float GetHealAmount()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22CEC55) is corrupt (Return value is missing) and cannot be created as IL.");
-	}
-
-	public HealingZone()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22CEC60) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return healPerInterval;
 	}
 }

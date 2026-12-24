@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MeshData
@@ -13,16 +12,26 @@ public class MeshData
 
 	public MeshData(int meshWidth, int meshHeight)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x234E9BF) is corrupt (Local local7 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		vertices = new Vector3[meshWidth * meshHeight];
+		uvs = new Vector2[meshWidth * meshHeight];
+		triangles = new int[(meshWidth - 1) * (meshHeight - 1) * 6];
 	}
 
 	public void AddTriangle(int a, int b, int c)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234EA48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		triangles[triangleIndex] = a;
+		triangles[triangleIndex + 1] = b;
+		triangles[triangleIndex + 2] = c;
+		triangleIndex += 3;
 	}
 
 	public Mesh CreateMesh()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234D05D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Mesh mesh = new Mesh();
+		mesh.vertices = vertices;
+		mesh.triangles = triangles;
+		mesh.uv = uvs;
+		mesh.RecalculateNormals();
+		return mesh;
 	}
 }

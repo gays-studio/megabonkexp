@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 [CreateAssetMenu]
@@ -26,7 +25,7 @@ public class MeshSettings : UpdatableData
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234BE51) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return supportedChunkSizes[useFlatShading ? flatshadedChunkSizeIndex : chunkSizeIndex] + 5;
 		}
 	}
 
@@ -34,17 +33,17 @@ public class MeshSettings : UpdatableData
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234BEF1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return (float)(numVertsPerLine - 3) * meshScale;
 		}
 	}
 
 	public MeshSettings()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234BF70) is corrupt (Instance or field is null) and cannot be created as IL.");
+		meshScale = 2.5f;
 	}
 
 	static MeshSettings()
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x234BFC4) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		supportedChunkSizes = new int[9] { 48, 72, 96, 120, 144, 168, 192, 216, 240 };
 	}
 }

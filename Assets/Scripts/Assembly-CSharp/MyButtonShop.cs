@@ -1,5 +1,5 @@
 using System;
-using Cpp2IlInjected;
+using UnityEngine;
 
 public class MyButtonShop : MyButtonNormal
 {
@@ -11,7 +11,10 @@ public class MyButtonShop : MyButtonNormal
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2391CD6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(shopContainer == null) && !(shopContainer.data == null))
+		{
+			A_Select?.Invoke(shopContainer);
+		}
 	}
 
 	public override void StopHover()
@@ -20,11 +23,9 @@ public class MyButtonShop : MyButtonNormal
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2391DB6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public MyButtonShop()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2391E50) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(shopContainer == null) && !(shopContainer.data == null) && !(selectedAtTime > Time.time - 0.15f))
+		{
+			A_Clicked?.Invoke(shopContainer);
+		}
 	}
 }

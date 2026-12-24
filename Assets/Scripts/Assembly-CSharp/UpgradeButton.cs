@@ -1,8 +1,12 @@
 using System.Collections.Generic;
+using Assets.Scripts._Data;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Assets.Scripts._Data;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -51,45 +55,121 @@ public class UpgradeButton : MyButton
 
 	public void SetUpgrade(IUpgradable upgradable)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2382874) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isItem = false;
+		StopHover();
+		upgradeOffer = null;
+		this.upgradable = upgradable;
+		int level = upgradable.GetLevel();
+		rarity = ERarity.New;
+		if (level > 0)
+		{
+			rarity = Rarity.GetUpgradeOfferRarity(PlayerStats.GetStat(EStat.Luck));
+			upgradeOffer = upgradable.GetUpgradeOffer(rarity);
+		}
+		else
+		{
+			upgradeOffer = upgradable.GetUpgradeOffer(ERarity.Common);
+		}
+		Color color = MyColorUtility.RarityToColor(rarity);
+		t_rarity.color = color;
+		iconBorder.color = color;
+		iconBackground.color = color;
+		background.color = MyColorUtility.GetRarityColorBackground(rarity);
+		t_rarity.text = rarity.ToString();
+		t_name.text = upgradable.GetName();
+		t_description.text = upgradable.GetUpgradeDescription(upgradable.GetLevel(), upgradeOffer, rarity);
+		if (level > 0)
+		{
+			t_level.text = $"LVL {upgradable.GetLevel()}";
+		}
+		else
+		{
+			t_level.text = "NEW";
+		}
+		if (upgradable.GetIcon() != null)
+		{
+			icon.texture = upgradable.GetIcon();
+		}
+		GetComponent<Button>().interactable = false;
+		Invoke("EnableButton", 0.5f);
 	}
 
 	public void SetItem(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2382FCC) is corrupt (Instance or field is null) and cannot be created as IL.");
+		price = 0;
+		canAfford = true;
+		this.itemData = itemData;
+		isItem = true;
+		StopHover();
+		Color color = itemData.GetColor();
+		t_rarity.color = color;
+		iconBorder.color = color;
+		iconBackground.color = color;
+		background.color = MyColorUtility.GetRarityColorBackground(itemData.rarity);
+		t_rarity.text = itemData.rarity.ToString();
+		t_name.text = itemData.GetName();
+		t_description.text = itemData.GetShortDescription();
+		t_level.text = "";
+		icon.texture = itemData.GetIcon();
+		GetComponent<Button>().interactable = false;
+		Invoke("EnableButton", 0.5f);
 	}
 
 	public void SetItemPriced(ItemData itemData, int price)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2383279) is corrupt (Instance or field is null) and cannot be created as IL.");
+		canAfford = true;
+		SetItem(itemData);
+		this.price = price;
+		canAfford = MyPlayer.Instance.inventory.gold >= (float)price;
+		overlayCantAfford.SetActive(!canAfford);
+		t_level.text = $"<color=white><sprite name=gold> {price:N0}";
 	}
 
 	private void EnableButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238338D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetComponent<Button>().interactable = true;
 	}
 
 	public void SelectUpgrade()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23833FA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Time.time < upgradePicker.banishCooldownOverAtTime)
+		{
+			return;
+		}
+		if (isItem)
+		{
+			if (!canAfford)
+			{
+				AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_AFFORD"), base.transform.position, Color.red);
+				return;
+			}
+			upgradePicker.SelectItem(itemData);
+			if (price > 0)
+			{
+				MyPlayer.Instance.inventory.ChangeGold(-price);
+			}
+		}
+		else
+		{
+			upgradePicker.SelectUpgrade(upgradable, upgradeOffer, this, rarity);
+		}
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23839EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		banishOverlay.SetActive(upgradePicker.banishMode);
+		isHovering = true;
+		backgroundOverlay.enabled = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2383A34) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
+		backgroundOverlay.enabled = false;
+		banishOverlay.SetActive(value: false);
 	}
 
 	protected override void OnClick()
 	{
-	}
-
-	public UpgradeButton()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2383A80) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

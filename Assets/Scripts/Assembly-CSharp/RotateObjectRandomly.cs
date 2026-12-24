@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class RotateObjectRandomly : MonoBehaviour
@@ -18,11 +18,13 @@ public class RotateObjectRandomly : MonoBehaviour
 
 	public void FindNewRotation()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356959) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.rotation = Quaternion.identity;
+		speed = UnityEngine.Random.Range(minSpeed, maxSpeed);
+		rotation = new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f));
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356A6B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.Rotate(rotation * speed * MyTime.deltaTime);
 	}
 }

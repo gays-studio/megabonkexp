@@ -1,6 +1,7 @@
 using System;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
 using UnityEngine;
 
 public abstract class BaseInteractable : MonoBehaviour
@@ -19,31 +20,65 @@ public abstract class BaseInteractable : MonoBehaviour
 
 	public static Action<string> A_DebugDisable;
 
-	public bool showOutline;
+	public bool showOutline = true;
 
 	protected void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FCF7F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		textOffsetCalculated = base.transform.right * textOffset.x + base.transform.up * textOffset.y + base.transform.forward * textOffset.z;
+		if (!MapController.IsMainMenu() && isItemSource && ChallengesTracker.HasChallengeModifier("no_items"))
+		{
+			base.transform.root.gameObject.SetActive(value: false);
+		}
+		if (ShowInDebug())
+		{
+			A_DebugSpawn?.Invoke(GetDebugName());
+		}
 	}
 
 	public void StartHover(DetectInteractables detectInteractables)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2303A6A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(outline != null))
+		{
+			this.detectInteractables = detectInteractables;
+			if (showOutline)
+			{
+				outline = base.gameObject.AddComponent<Outline>();
+				outline.OutlineMode = Outline.Mode.OutlineVisible;
+				outline.OutlineColor = GetColor();
+				outline.OutlineWidth = 5f;
+			}
+		}
 	}
 
 	protected void RefreshInteractable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2303B87) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(detectInteractables == null))
+		{
+			detectInteractables.RefreshCurrentInteractable();
+			if (outline != null)
+			{
+				outline.OutlineColor = GetColor();
+			}
+		}
 	}
 
 	public void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2303C28) is corrupt (Instance or field is null) and cannot be created as IL.");
+		detectInteractables = null;
+		if (!(outline == null))
+		{
+			UnityEngine.Object.Destroy(outline);
+			outline = null;
+		}
 	}
 
 	protected void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2303CF7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (detectInteractables != null && base.gameObject != null)
+		{
+			detectInteractables.InteractableDestroyed();
+		}
+		StopHover();
 	}
 
 	public abstract bool Interact();
@@ -52,7 +87,7 @@ public abstract class BaseInteractable : MonoBehaviour
 
 	public virtual Color GetColor()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2303D5A) is corrupt (Return value is missing) and cannot be created as IL.");
+		return Color.white;
 	}
 
 	public virtual bool CanInteract()
@@ -62,21 +97,20 @@ public abstract class BaseInteractable : MonoBehaviour
 
 	public Vector3 GetOffset()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2303D7A) is corrupt (Return value is missing) and cannot be created as IL.");
+		return textOffsetCalculated;
 	}
 
 	public virtual bool ShowInDebug()
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	public virtual string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2303DA8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return string.Empty;
 	}
 
 	protected BaseInteractable()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22FE070) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

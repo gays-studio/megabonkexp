@@ -1,8 +1,7 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 public class MapEntry : MonoBehaviour
@@ -19,42 +18,51 @@ public class MapEntry : MonoBehaviour
 
 	public TextMeshProUGUI t_name;
 
-	public MapData mapData
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23AE894) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23AE8A4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public MapData mapData { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23AE929) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MapSelectionUi.A_MapSelected += OnMapSelected;
+		LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23AEA99) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MapSelectionUi.A_MapSelected -= OnMapSelected;
+		LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 	}
 
 	private void OnLocaleChanged(Locale obj)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AEB94) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Set(mapData);
 	}
 
 	private void OnMapSelected(SelectionGroupToggleSingleButton arg1, MapData arg2)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23AEFA9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (mapData.eMap == arg2.eMap && notificationIcon.activeSelf)
+		{
+			SaveManager.Instance.progression.newMaps.Remove(mapData.GetInternalName());
+			notificationIcon.SetActive(false);
+		}
 	}
 
 	public void Set(MapData mapData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23AEC10) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		this.mapData = mapData;
+		mapIcon.texture = mapData.mapIconBig;
+		t_name.text = "??";
+		if (mapData.GetUnlockRequirement() != null && !mapData.GetUnlockRequirement().IsCompleted())
+		{
+			t_description.text = "Unlock requirement:<size=85%>\n" + mapData.GetUnlockRequirement().GetUnlockRequirement();
+			locked.SetActive(true);
+		}
+		else
+		{
+			t_name.text = mapData.GetName();
+			t_description.text = mapData.GetDescription();
+			locked.SetActive(false);
+			notificationIcon.SetActive(SaveManager.Instance.progression.newMaps.Contains(mapData.GetInternalName()));
+		}
+		buttonScript.CanSelect(!locked.activeSelf);
 	}
 }

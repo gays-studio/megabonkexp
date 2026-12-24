@@ -1,4 +1,10 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning.New;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,19 +23,19 @@ public class FinalSwarmSilverUi : MonoBehaviour
 
 	private Material outlineGlowMat;
 
-	private string modifierName;
+	private string modifierName = "Swarm Silver Multiplier";
 
 	public GameObject contentParent;
 
-	private float maxTime;
+	private float maxTime = 240f;
 
-	private float maxMultiplier;
+	private float maxMultiplier = 8f;
 
 	private float lastMultiplier;
 
 	private float nextCheckTime;
 
-	private float checkInterval;
+	private float checkInterval = 1f;
 
 	public Gradient colorGradient;
 
@@ -37,66 +43,101 @@ public class FinalSwarmSilverUi : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2368F59) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		outlineGlowMat = outlineGlow.material;
+		RemoveSilverMultiplier();
+		MyPlayer.A_PlayerInventoryInitialized += OnPlayerInventoryInitialized;
+		SummonerController.A_FinalSwarmStarted += OnFinalSwarmStarted;
+		SummonerController.A_FinalSwarmStopped += OnFinalSwarmStopped;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23692BC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		RemoveSilverMultiplier();
+		MyPlayer.A_PlayerInventoryInitialized -= OnPlayerInventoryInitialized;
+		SummonerController.A_FinalSwarmStarted -= OnFinalSwarmStarted;
+		SummonerController.A_FinalSwarmStopped -= OnFinalSwarmStopped;
 	}
 
 	private void RemoveSilverMultiplier()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369145) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+		{
+			MyPlayer.Instance.inventory.statInventory.RemoveMovingStat(modifierName);
+		}
 	}
 
 	private void OnFinalSwarmStarted()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236948B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		contentParent.SetActive(value: true);
+		contentParent.transform.localScale = Vector3.zero;
 	}
 
 	private void OnFinalSwarmStopped()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369508) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		contentParent.SetActive(value: false);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369533) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (contentParent.activeInHierarchy)
+		{
+			UpdateMultiplier();
+			contentParent.transform.localScale = Vector3.Lerp(contentParent.transform.localScale, Vector3.one, Time.deltaTime * 10f);
+			coin.transform.localScale = Vector3.Lerp(coin.transform.localScale, Vector3.one, Time.deltaTime * 8f);
+			progressBar.transform.localScale = new Vector3(GetTimerLerp(), 1f, 1f);
+		}
 	}
 
 	private void UpdateMultiplier()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236996B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+		if (MyTime.time < nextCheckTime)
+		{
+			return;
+		}
+		nextCheckTime = MyTime.time + checkInterval;
+		float timerLerp = GetTimerLerp();
+		float num = (float)Math.Round(1f + (maxMultiplier - 1f) * Mathf.Max(0f, timerLerp), 2);
+		if (num > lastMultiplier)
+		{
+			MyPlayer.Instance.inventory.statInventory.ChangeMovingStat(modifierName, new StatModifier
+			{
+				modification = num,
+				stat = EStat.SilverIncreaseMultiplier,
+				modifyType = EStatModifyType.Multiplication
+			});
+			coin.transform.localScale = Vector3.one * 1.5f;
+			t_silverMultiplier.text = "x" + MyStringUtil.ShowOnlyDecimals(num);
+			t_difficulty.text = GetDifficultyText(timerLerp);
+			outlineGlowMat.SetColor("_Color", Color.Lerp(GetColor(timerLerp), Color.white, 0.5f));
+			t_difficulty.color = Color.Lerp(GetColor(timerLerp), Color.white, 0.5f);
+			progressBar.color = GetColor(timerLerp);
+		}
+		lastMultiplier = num;
 	}
 
 	private Color GetColor(float lerpValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369E48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return colorGradient.Evaluate(lerpValue);
 	}
 
 	private float GetSwarmTime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369E7B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyTime.finalSwarmTimer;
 	}
 
 	private float GetTimerLerp()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369D11) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return Mathf.Clamp01(GetSwarmTime() / maxTime);
 	}
 
 	private string GetDifficultyText(float lerpValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2369E32) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		string key = ((lerpValue < 0.25f) ? "DIFFICULTY_EASY" : ((lerpValue < 0.5f) ? "DIFFICULTY_NORMAL" : ((!(lerpValue < 0.75f)) ? "DIFFICULTY_COOKED" : "DIFFICULTY_HARD")));
+		return LocalizationUtility.GetLocalizedString("Other", key);
 	}
 
 	private void OnPlayerInventoryInitialized(PlayerInventory pInv)
 	{
 		RemoveSilverMultiplier();
-	}
-
-	public FinalSwarmSilverUi()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2369F25) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

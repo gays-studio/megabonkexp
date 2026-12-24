@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -18,16 +18,35 @@ public class AttackHit : MonoBehaviour
 
 	public void Play(bool hitEnemy, bool useSfx)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2319CFD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		if (timeout <= 0f)
+		{
+			throw new Exception("Need a timeout on projectile hit effect");
+		}
+		if (useSfx && randomSfx.s.enabled)
+		{
+			if (hitEnemy)
+			{
+				randomSfx.sounds[0] = enemyHitSfx;
+			}
+			else
+			{
+				randomSfx.sounds[0] = wallHitSfx;
+			}
+			randomSfx.Play();
+		}
+		ps.Play();
+		Invoke("ReleaseToPool", timeout);
 	}
 
 	private void ReleaseToPool()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2319E6C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		pool.Release(base.gameObject);
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2319ED9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		randomSfx = GetComponent<RandomSfx>();
+		ps = GetComponent<ParticleSystem>();
 	}
 }

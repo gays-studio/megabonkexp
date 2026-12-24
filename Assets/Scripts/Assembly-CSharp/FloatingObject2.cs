@@ -1,28 +1,24 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class FloatingObject2 : MonoBehaviour
 {
 	private Vector3 defaultPosition;
 
-	public float heightOffset;
+	public float heightOffset = 0.2f;
 
-	public float rotationSpeed;
+	public float rotationSpeed = 10f;
 
-	public int moveSpeed;
+	public int moveSpeed = 1;
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2354606) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultPosition = base.transform.position;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235463E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public FloatingObject2()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23547CE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.transform.Rotate(Vector3.up, Time.deltaTime * rotationSpeed, Space.World);
+		float f = base.transform.eulerAngles.y * Mathf.Deg2Rad * (float)moveSpeed;
+		base.transform.position = defaultPosition + Vector3.up * Mathf.Sin(f) * heightOffset;
 	}
 }

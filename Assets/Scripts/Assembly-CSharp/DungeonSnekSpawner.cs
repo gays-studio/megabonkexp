@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 
 public class DungeonSnekSpawner : MonoBehaviour
@@ -9,6 +9,16 @@ public class DungeonSnekSpawner : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23023B0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		bool flag = MyAchievements.IsAchievementDone("a_snek");
+		if (RsgController.isCurrentMapRandomSeed && !flag)
+		{
+			snek.SetActive(value: true);
+			chest.SetActive(value: false);
+		}
+		else
+		{
+			snek.SetActive(value: false);
+			chest.SetActive(value: true);
+		}
 	}
 }

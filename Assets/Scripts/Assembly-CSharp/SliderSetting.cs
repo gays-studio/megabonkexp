@@ -1,7 +1,7 @@
 using System;
 using Assets.Scripts.Settings___Saves.SaveFiles;
-using Cpp2IlInjected;
 using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class SliderSetting : BetterSetting
@@ -14,31 +14,66 @@ public class SliderSetting : BetterSetting
 
 	public override void SetSetting(Action<string, object, CFSettings> saveAction, string settingName, object currentValue, Settings settings, CFSettings cfSettings)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A3E4D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (5)) and cannot be created as IL.");
+		base.SetSetting(saveAction, settingName, currentValue, settings, cfSettings);
+		useWholeNumbers = ConfigSettingsUtility.GetSliderWholeNumbers(settingName);
+		slider.wholeNumbers = useWholeNumbers;
+		valueText.contentType = (useWholeNumbers ? TMP_InputField.ContentType.IntegerNumber : TMP_InputField.ContentType.DecimalNumber);
+		ConfigSettingsUtility.GetSliderRange(settingName, out var min, out var max);
+		slider.minValue = min;
+		slider.maxValue = max;
+		ShowValue();
 	}
 
 	public void UpdateValueSlider()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A3F21) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		_settingValue = slider.value;
+		valueText.text = _settingValue.ToString();
+		ShowValue();
+		SaveValue();
 	}
 
 	public void UpdateValueInputField()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A3FFE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float value = float.Parse(valueText.text);
+		_settingValue = Mathf.Clamp(value, slider.minValue, slider.maxValue);
+		slider.value = GetValue();
+		ShowValue();
+		SaveValue();
 	}
 
 	public override void ControllerInputDir(int dir, float multiplier)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A41A2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (IsDisabled())
+		{
+			return;
+		}
+		float num;
+		if (useWholeNumbers)
+		{
+			num = 1f;
+		}
+		else
+		{
+			num = ConfigSettingsUtility.GetSliderIncrement(_settingName);
+			if (num == -1f)
+			{
+				num = (slider.maxValue - slider.minValue) / 100f;
+			}
+			num *= multiplier;
+		}
+		slider.value = Mathf.Clamp(slider.value + num * (float)dir, slider.minValue, slider.maxValue);
+		UpdateValueSlider();
 	}
 
 	private float GetValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A411B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return (float)_settingValue;
 	}
 
 	protected override void ShowValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21A432A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float value = GetValue();
+		valueText.SetTextWithoutNotify(useWholeNumbers ? $"{value:N0}" : $"{value:F2}");
+		slider.SetValueWithoutNotify(value);
 	}
 }

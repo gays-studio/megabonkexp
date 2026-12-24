@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class RsgPiece : MonoBehaviour
@@ -32,36 +31,87 @@ public class RsgPiece : MonoBehaviour
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234A93F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Transform[] componentsInChildren = GetComponentsInChildren<Transform>();
+		foreach (Transform transform in componentsInChildren)
+		{
+			if (transform.gameObject.name == "Start")
+			{
+				start = transform;
+			}
+			else if (transform.gameObject.name == "End")
+			{
+				end = transform;
+			}
+		}
 	}
 
 	public Bounds GetBounds()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2347E8D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (boundsCollider == null)
+		{
+			boundsCollider = base.gameObject.AddComponent<BoxCollider>();
+			if (mirrored)
+			{
+				Vector3 center = boundsCollider.center;
+				boundsCollider.center = new Vector3(0f - center.x, center.y, center.z);
+			}
+			bounds = boundsCollider.bounds;
+			bounds.Expand(-0.05f);
+			boundsCollider.enabled = false;
+		}
+		return bounds;
 	}
 
 	public float GetLowestCordY()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234A819) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (lowestPoint == null)
+		{
+			if (!(end.position.y <= start.position.y))
+			{
+				return start.position.y;
+			}
+			return end.position.y;
+		}
+		return lowestPoint.position.y;
 	}
 
 	public void Mirror()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23479D1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mirrored = true;
+		children.transform.localScale = new Vector3(-1f, 1f, 1f);
 	}
 
 	public void SetCollider()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234A78E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		newCollider.sharedMesh = (mirrored ? MirrorMesh(meshFilter.sharedMesh) : meshFilter.sharedMesh);
 	}
 
 	private Mesh MirrorMesh(Mesh mesh)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234AA6E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Mesh mesh2 = new Mesh();
+		Vector3[] vertices = mesh.vertices;
+		for (int i = 0; i < vertices.Length; i++)
+		{
+			vertices[i].x = 0f - vertices[i].x;
+		}
+		mesh2.vertices = vertices;
+		int[] triangles = mesh.triangles;
+		for (int j = 0; j < triangles.Length; j += 3)
+		{
+			int num = triangles[j];
+			triangles[j] = triangles[j + 2];
+			triangles[j + 2] = num;
+		}
+		mesh2.triangles = triangles;
+		mesh2.RecalculateNormals();
+		mesh2.RecalculateBounds();
+		return mesh2;
 	}
 
 	public RsgPiece()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234AB90) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mirror = true;
+		complexity = 0.5f;
+		traverseTime = 15;
 	}
 }

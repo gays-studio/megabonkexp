@@ -1,21 +1,23 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class RotateObject : MonoBehaviour
 {
-	public bool useMeTime;
+	public bool useMeTime = true;
 
 	public float speed;
 
-	public Vector3 axis;
+	public Vector3 axis = new Vector3(0f, 1f, 0f);
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356850) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public RotateObject()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2356920) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (useMeTime)
+		{
+			base.transform.Rotate(axis, speed * MyTime.deltaTime);
+		}
+		else
+		{
+			base.transform.Rotate(axis, speed * Time.deltaTime, Space.World);
+		}
 	}
 }

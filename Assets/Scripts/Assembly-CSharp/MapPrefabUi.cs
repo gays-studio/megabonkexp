@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,10 +16,13 @@ public class MapPrefabUi : MonoBehaviour, ISelectHandler, IEventSystemHandler
 
 	public void SetMap(MapData mapData)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23AA94A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.mapData = mapData;
+		i_map.texture = mapData.icon;
+		t_name.text = mapData.GetName();
 	}
 
 	public void OnSelect(BaseEventData eventData)
 	{
+		A_SelectMap?.Invoke(mapData);
 	}
 }

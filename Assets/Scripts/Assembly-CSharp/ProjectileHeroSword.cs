@@ -1,7 +1,11 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ProjectileHeroSword : ProjectileBase
@@ -14,13 +18,13 @@ public class ProjectileHeroSword : ProjectileBase
 
 	private Quaternion movingProjectileRotation;
 
-	private float movingProjectileDuration;
+	private float movingProjectileDuration = 0.3f;
 
 	private float startTime;
 
-	public Vector3 colliderOffset;
+	public Vector3 colliderOffset = new Vector3(0f, 0f, 0.5f);
 
-	public float testMultiplier;
+	public float testMultiplier = 1f;
 
 	private float forwardOffset;
 
@@ -30,43 +34,99 @@ public class ProjectileHeroSword : ProjectileBase
 
 	private float actualProjectileSpeed;
 
-	private new HashSet<Collider> hitEnemies;
+	private new HashSet<Collider> hitEnemies = new HashSet<Collider>();
 
 	private Vector3 movingProjectilePosition;
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232926F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		Vector3 v = MyPlayer.Instance.playerRenderer.transform.forward;
+		if (enemy != null)
+		{
+			v = (enemy.GetFeetPosition() - MyPlayer.Instance.GetFeetPosition()).normalized;
+		}
+		Vector3 up = MyPlayer.Instance.playerRenderer.transform.up;
+		Vector3 vector = Vector3.ProjectOnPlane(VectorExtensions.XZVector(v), up);
+		forwardOffset = weaponBase.weaponData.spawnOffset.z * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		posOffset = Vector3.up * weaponBase.weaponData.spawnOffset.y + vector * forwardOffset;
+		base.transform.position = MyPlayer.Instance.transform.position + posOffset;
+		base.transform.rotation = Quaternion.LookRotation(vector, up);
+		movingProjectile.transform.position = base.transform.position;
+		movingProjectile.transform.rotation = base.transform.rotation;
+		movingProjectilePosition = movingProjectile.transform.position;
+		movingProjectileDir = vector;
+		movingProjectileRotation = movingProjectile.transform.rotation;
+		hitboxPos = base.transform.position;
+		actualProjectileSpeed = projectileSpeed * (1f + (WeaponUtility.GetAttackSizeMultiplier(weaponBase) - 1f) * 0.5f);
+		startTime = MyTime.time;
+		hitEnemies.Clear();
+		CheckZone(weaponBase, projectileRadius, weaponAttack.prefabHit);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2329C83) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.forward;
 	}
 
 	protected override void MyFixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2329DB2) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+		if (MyTime.time > startTime + movingProjectileDuration)
+		{
+			return;
+		}
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, hitboxPos, projectileRadius, out var buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			CheckColliderCustom(buffer[i], 0.5f);
+		}
+		float num = actualProjectileSpeed * MyTime.fixedDeltaTime;
+		int num2 = Physics.SphereCastNonAlloc(hitboxPos, projectileRadius, movingProjectileDir.normalized, ProjectileBase.raycastBuffer, num, GameManager.Instance.whatIsEnemy, QueryTriggerInteraction.Ignore);
+		for (int j = 0; j < num2; j++)
+		{
+			if (!(ProjectileBase.raycastBuffer[j].collider == null))
+			{
+				CheckColliderCustom(ProjectileBase.raycastBuffer[j].collider, 0.5f);
+			}
+		}
+		hitboxPos += movingProjectileDir * num;
 	}
 
 	protected override void MyUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232A539) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = MyPlayer.Instance.transform.position + posOffset;
+		movingProjectilePosition += movingProjectileDir * actualProjectileSpeed * MyTime.deltaTime;
+		movingProjectile.transform.position = movingProjectilePosition;
+		movingProjectile.transform.rotation = movingProjectileRotation;
 	}
 
 	public void CheckZone(WeaponBase weaponBase, float radius, GameObject hitEffect = null)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2329A6C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 vector = (base.transform.right * colliderOffset.x + base.transform.up * colliderOffset.y + base.transform.forward * colliderOffset.z) * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position + vector, radius, out var buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			CheckColliderCustom(buffer[i], 1f);
+		}
 	}
 
 	private void CheckColliderCustom(Collider collider, float damageMultiplier)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232A209) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(collider == null) && !hitEnemies.Contains(collider) && EnemyManager.Instance.GetEnemy(collider, out var enemy))
+		{
+			hitEnemies.Add(collider);
+			Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+			DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, normalized);
+			damageContainer.damage *= damageMultiplier;
+			enemy.DamageFromPlayerWeapon(damageContainer);
+			weaponAttack.ProjectileHit(collider.ClosestPointOnBounds(base.transform.position), movingProjectileDir, hitEnemy: true, useSfx: true);
+		}
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232A6C5) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	protected override void StepMovement()
@@ -79,15 +139,10 @@ public class ProjectileHeroSword : ProjectileBase
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void FindMovementDirection()
 	{
-	}
-
-	public ProjectileHeroSword()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x232A74B) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

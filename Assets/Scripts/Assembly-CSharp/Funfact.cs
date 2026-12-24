@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 using TMPro;
 using UnityEngine;
 
@@ -6,25 +6,58 @@ public class Funfact : MonoBehaviour
 {
 	public TextMeshProUGUI t_text;
 
-	private string[] facts;
+	private string[] facts = new string[27]
+	{
+		"i hate this game",
+		"bonking at the speed of light is highly discouraged",
+		"shh they're not bugs, they're features",
+		"to bonk or not to bonk",
+		"scientists agree: bonking is 74% effective.",
+		"the local skeletons are on a union break.",
+		"im in your walls",
+		"no, you cant speedrun this game",
+		"bonking is a lifestyle, not a choice.",
+		"just one more run",
+		"bonk or be bonked",
+		"now with 10% more bonk!",
+		"100% organically sourced bonks!",
+		"bonk responsibly",
+		"bonk with friends",
+		"hello :)",
+		"i think im gonna bonk",
+		"bonk bonk bonk",
+		"a severe case of skill issue",
+		"no refunds",
+		"beep boop, I am human",
+		"do not eat yellow snow",
+		"do not eat the enemies",
+		"(real)",
+		"megaing my bonk",
+		"moldy cheese my beloved",
+		"there might be bonk"
+	};
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239B84B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_text.text = GetRandomFact();
 	}
 
 	private string GetRandomFact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239B8A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return facts[UnityEngine.Random.Range(0, facts.Length)];
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239B8E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public Funfact()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x239BBCA) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		if (t_text.enabled && !LocalizationUtility.IsEnglish())
+		{
+			t_text.enabled = false;
+		}
+		else if (!t_text.enabled && LocalizationUtility.IsEnglish())
+		{
+			t_text.enabled = true;
+		}
+		base.transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * 2.5f) * 0.04f);
+		base.transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * 2f) * 10f, 0f);
 	}
 }

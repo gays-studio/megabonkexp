@@ -1,5 +1,6 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Me/Progression/Challenge/ChallengeModifiers/Speedrun", order = 1)]
@@ -9,46 +10,46 @@ public class ChallengeModifierSpeedrun : ChallengeModifier
 
 	private bool isFinalBossKilled;
 
-	public float timeLeftOnStage
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BD3A5) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public float timeLeftOnStage { get; private set; }
 
 	public override void Init(ChallengeData challengeData)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BCE5F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		GameManager.A_StageStarted += OnStageStarted;
+		InteractableBossSpawner.A_BossDefeated += OnStageBossDied;
+		FinalFightController.A_BossDefeated += OnFinalBossDefeated;
 	}
 
 	public override void Cleanup()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BD10F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		GameManager.A_StageStarted -= OnStageStarted;
+		InteractableBossSpawner.A_BossDefeated -= OnStageBossDied;
+		FinalFightController.A_BossDefeated -= OnFinalBossDefeated;
 	}
 
 	private void OnFinalBossDefeated(bool obj)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BD320) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFinalBossKilled = true;
 	}
 
 	private void OnStageBossDied(bool obj)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BD34E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MapController.IsTierFinalStage())
+		{
+			isFinalBossKilled = true;
+		}
 	}
 
 	private void OnStageStarted()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BD3E6) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFinalBossKilled = false;
+		timeLeftOnStage = Mathf.RoundToInt(timeLimitMinutes * 60f - MyTime.runTimer);
 	}
 
 	public override void Tick()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BD5CF) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(GameManager.Instance == null) && GameManager.Instance.IsPlaying() && !isFinalBossKilled && !(MyPlayer.Instance == null) && MyPlayer.Instance.inventory != null && !MyPlayer.Instance.inventory.playerHealth.IsDead() && !(MyTime.runTimer < timeLimitMinutes * 60f))
+		{
+			MyPlayer.Instance.inventory.playerHealth.KillPlayer();
+		}
 	}
 }

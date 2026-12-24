@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,12 +24,16 @@ public class SkinSelection : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239860A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SkinContainer.A_Hover += OnSkinHover;
+		SkinContainer.A_HoverMouse += OnSkinHoverMouse;
+		SkinContainer.A_HoverMouseExit += OnSkinHoverMouseExit;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23988BA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SkinContainer.A_Hover -= OnSkinHover;
+		SkinContainer.A_HoverMouse -= OnSkinHoverMouse;
+		SkinContainer.A_HoverMouseExit -= OnSkinHoverMouseExit;
 	}
 
 	private void Start()
@@ -38,7 +42,16 @@ public class SkinSelection : MonoBehaviour
 
 	private void OnSkinHover(SkinContainer skinContainer)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x2398B79) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		lastSelectedSkinContainer = skinContainer;
+		for (int i = 0; i < containers.Count; i++)
+		{
+			if (containers[i] == skinContainer)
+			{
+				SetCurrentlySelected(i, skinContainer.skin.character);
+				break;
+			}
+		}
+		SetConfirmButtonNav();
 	}
 
 	private void OnSkinHoverMouse(SkinContainer skinContainer)
@@ -47,12 +60,22 @@ public class SkinSelection : MonoBehaviour
 
 	private void OnSkinHoverMouseExit(SkinContainer skinContainer)
 	{
-		OnSkinHover(skinContainer);
+		OnSkinHover(lastSelectedSkinContainer);
 	}
 
 	private void SetCurrentlySelected(int index, ECharacter character)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2398C68) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		bool num = MyAchievements.IsPurchased(containers[index].skin);
+		currentlySelected = index;
+		if (num)
+		{
+			SaveManager.Instance.config.preferences.characterSkins[character] = currentlySelected;
+		}
+		previousSelected?.SetSelected(false);
+		containers[index].SetSelected(true);
+		previousSelected = containers[index];
+		lastSelectedSkinContainer = containers[index];
+		A_ForceSkinDisplay?.Invoke(lastSelectedSkinContainer);
 	}
 
 	public void DisableNavigation()
@@ -61,26 +84,91 @@ public class SkinSelection : MonoBehaviour
 
 	public void CreateNavigation(Button backButton)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2399058) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		for (int i = 0; i < skins.Count; i++)
+		{
+			Button button = containers[i].GetButton();
+			Navigation navigation = new Navigation
+			{
+				mode = Navigation.Mode.Explicit
+			};
+			if (i > 0)
+			{
+				navigation.selectOnLeft = containers[i - 1].GetButton();
+			}
+			else
+			{
+				navigation.selectOnLeft = backButton;
+			}
+			if (i < containers.Count - 1)
+			{
+				navigation.selectOnRight = containers[i + 1].GetButton();
+			}
+			navigation.selectOnDown = b_confirm.GetButton();
+			button.navigation = navigation;
+		}
+		SetConfirmButtonNav();
 	}
 
 	public void EnableNavigation(Button backButton)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23956A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		CreateNavigation(backButton);
 	}
 
 	private void SetConfirmButtonNav()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2398EEA) is corrupt (Mismatched instance parameter. Expecting an instance of MyButton, actually {'this' (function parameter, type SkinSelection)}) and cannot be created as IL.");
+		Navigation navigation = b_confirm.GetButton().navigation;
+		navigation.mode = Navigation.Mode.Explicit;
+		navigation.selectOnUp = containers[currentlySelected].GetButton();
+		b_confirm.GetButton().navigation = navigation;
 	}
 
 	public void SetCharacter(MyButtonCharacter charButton)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2393A03) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ECharacter eCharacter = charButton.characterData.eCharacter;
+		skins = DataManager.Instance.GetSkins(eCharacter);
+		skins.Sort((SkinData a, SkinData b) => a.CompareTo(b));
+		if (containers == null)
+		{
+			containers = new List<SkinContainer>();
+			containers.Add(skinContainerPrefab.GetComponent<SkinContainer>());
+		}
+		int num = skins.Count - containers.Count;
+		for (int i = 0; i < num; i++)
+		{
+			GameObject gameObject = UnityEngine.Object.Instantiate(skinContainerPrefab, skinContainerPrefab.transform.parent);
+			containers.Add(gameObject.GetComponent<SkinContainer>());
+		}
+		for (int j = 0; j < containers.Count; j++)
+		{
+			if (j < skins.Count)
+			{
+				containers[j].gameObject.SetActive(true);
+				containers[j].SetSelected(false);
+				containers[j].SetSkin(skins[j]);
+			}
+			else
+			{
+				containers[j].gameObject.SetActive(false);
+			}
+		}
+		int num2 = SaveManager.Instance.config.preferences.characterSkins[eCharacter];
+		if (!MyAchievements.IsPurchased(containers[num2].skin))
+		{
+			num2 = 0;
+		}
+		SetCurrentlySelected(num2, eCharacter);
+		CreateNavigation(charButton.GetButton());
 	}
 
 	public void SetNotUnlocked()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23937F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (containers == null)
+		{
+			return;
+		}
+		foreach (SkinContainer container in containers)
+		{
+			container.gameObject.SetActive(false);
+		}
 	}
 }

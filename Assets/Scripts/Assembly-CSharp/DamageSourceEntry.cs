@@ -1,5 +1,6 @@
 using Assets.Scripts.Saves___Serialization.Progression.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,11 +19,20 @@ public class DamageSourceEntry : MonoBehaviour
 
 	public void Set(DamageSource dmgSource)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237A34A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.texture = dmgSource.GetIcon();
+		t_sourceName.text = LocalizationUtility.GetLocalizedDamageSource(dmgSource.damageSource);
+		t_dmg.text = FormatNumberWithSpaces(dmgSource.damage);
+		if (t_lvl != null)
+		{
+			t_lvl.text = $"{dmgSource.GetLevel()}";
+		}
+		float num = MyTime.time - dmgSource.addedAtTime;
+		float num2 = ((num > 0f) ? (dmgSource.damage / num) : 0f);
+		t_dps.text = FormatNumberWithSpaces(num2);
 	}
 
 	private string FormatNumberWithSpaces(float num)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237A626) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return DamageNumbers.FormatDamageNumber(num, "0.0");
 	}
 }

@@ -1,6 +1,8 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Pickups;
+using Assets.Scripts.Utility;
 using MilkShake;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class Explosion : MonoBehaviour
 {
@@ -10,9 +12,9 @@ public class Explosion : MonoBehaviour
 
 	public GameObject explosionFx;
 
-	public float sizeMultiplier;
+	public float sizeMultiplier = 1f;
 
-	public float lifeTime;
+	public float lifeTime = 1f;
 
 	public bool disableOnFinish;
 
@@ -28,26 +30,61 @@ public class Explosion : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2313434) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		material = GetComponent<MeshRenderer>().material;
+		startColor = material.GetColor("_MainColor");
+		startAlpha = startColor.a;
+		PlayerCamera.Instance.shaker.Shake(shakePreset);
+		if (explosionFx != null)
+		{
+			explosionFx.transform.SetParent(null);
+		}
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231352A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		startSize = base.transform.localScale;
+		desiredSize = Vector3.one * PowerupConstants.GetExplosionRadius() * sizeMultiplier;
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2313604) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.localScale = startSize;
+		myTime = 0f;
+		material.SetColor("_MainColor", startColor);
+		if (explosionFx != null)
+		{
+			explosionFx.gameObject.SetActive(true);
+			explosionFx.transform.position = base.transform.position;
+		}
 	}
 
 	private void OnDestroy()
 	{
-		Object.Destroy(this);
+		UnityEngine.Object.Destroy(material);
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23137E0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		myTime += MyTime.fixedDeltaTime;
+		float num = Easing.InOutCirc(myTime / lifeTime);
+		base.transform.localScale = Vector3.Lerp(startSize, desiredSize, num);
+		if (num >= 0.8f)
+		{
+			Color color = material.GetColor("_MainColor");
+			color.a = Mathf.Lerp(startAlpha, 0f, (num - 0.8f) / 0.2f);
+			material.SetColor("_MainColor", color);
+		}
+		if (myTime >= lifeTime)
+		{
+			if (disableOnFinish)
+			{
+				explosionFx.SetActive(false);
+				base.gameObject.SetActive(false);
+			}
+			else
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+			}
+		}
 	}
 }

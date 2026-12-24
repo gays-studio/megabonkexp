@@ -1,12 +1,15 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class CharacterMenu : Window
 {
 	public BackEscape windowBackEscape;
 
-	public static ECharacter selectedCharacter;
+	public static ECharacter selectedCharacter = ECharacter.Amog;
 
 	public Transform characterGridParent;
 
@@ -48,56 +51,189 @@ public class CharacterMenu : Window
 
 	private new void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2394BE5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.OnEnable();
+		if (selectedButton != null)
+		{
+			selectedButton.StartHover();
+		}
+		bool active = false;
+		foreach (HatData unsortedHat in DataManager.Instance.unsortedHats)
+		{
+			if (MyAchievements.IsPurchased(unsortedHat))
+			{
+				active = true;
+				break;
+			}
+		}
+		hatSelection.SetActive(active);
 	}
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x23941A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (characterButtons != null)
+		{
+			return;
+		}
+		characterButtons = new List<MyButtonCharacter>();
+		characterButtons.Add(characterPrefabUi.GetComponent<MyButtonCharacter>());
+		List<CharacterData> list = DataManager.Instance.unsortedCharacterData.ToList();
+		list.Sort();
+		int num = 0;
+		foreach (CharacterData item in list)
+		{
+			if (num >= characterButtons.Count)
+			{
+				MyButtonCharacter component = UnityEngine.Object.Instantiate(characterPrefabUi, characterGridParent).GetComponent<MyButtonCharacter>();
+				characterButtons.Add(component);
+			}
+			CharacterData characterData = DataManager.Instance.GetCharacterData(item.eCharacter);
+			characterButtons[num].SetCharacter(characterData);
+			num++;
+		}
+		for (int i = 0; i < MyAchievements.fakeCharacters; i++)
+		{
+			MyButtonCharacter component2 = UnityEngine.Object.Instantiate(characterPrefabUi, characterGridParent).GetComponent<MyButtonCharacter>();
+			characterButtons.Add(component2);
+			component2.SetCharacter(null);
+		}
+		FindAllButtonsInWindow();
+		SetupButtonNavigation();
+		foreach (MyButtonCharacter characterButton in characterButtons)
+		{
+			if (characterButton.characterData.eCharacter == SaveManager.Instance.config.preferences.selectedCharacter)
+			{
+				startBtn = characterButton;
+				break;
+			}
+		}
+		MyButtonCharacter.A_Select += OnSelectCharacter;
+		MyButtonCharacter.A_Confirm += OnConfirmCharacter;
 	}
 
 	private void SetupButtonNavigation()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2394E22) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		for (int i = 0; i < characterButtons.Count; i++)
+		{
+			Navigation navigation = new Navigation
+			{
+				mode = Navigation.Mode.Explicit
+			};
+			if (i - 4 >= 0)
+			{
+				navigation.selectOnUp = characterButtons[i - 4].GetButton();
+			}
+			if (i + 4 < characterButtons.Count)
+			{
+				navigation.selectOnDown = characterButtons[i + 4].GetButton();
+			}
+			if (i % 4 != 0)
+			{
+				navigation.selectOnLeft = characterButtons[i - 1].GetButton();
+			}
+			if (i % 4 != 3 && i + 1 < characterButtons.Count)
+			{
+				navigation.selectOnRight = characterButtons[i + 1].GetButton();
+			}
+			if (i < 4)
+			{
+				navigation.selectOnUp = b_back.GetButton();
+			}
+			characterButtons[i].GetButton().navigation = navigation;
+		}
 	}
 
 	private void OnSelectCharacter(MyButtonCharacter characterButton)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2395064) is corrupt (Mismatched instance parameter. Expecting an instance of MyButton, actually {'this' (function parameter, type CharacterMenu)}) and cannot be created as IL.");
+		Navigation navigation = b_confirm.GetButton().navigation;
+		navigation.selectOnLeft = characterButton.GetButton();
+		navigation.selectOnDown = b_hats.GetButton();
+		b_confirm.GetButton().navigation = navigation;
+		windowBackEscape.enabled = true;
+		selectedButton = characterButton;
+		b_purchase.gameObject.SetActive(value: false);
+		b_confirm.gameObject.SetActive(value: true);
+		if (MyAchievements.IsUnlocked(characterButton.characterData, out var _))
+		{
+			if (MyAchievements.IsPurchased(characterButton.characterData))
+			{
+				b_confirm.SetInteractable(interactable: true);
+			}
+			else
+			{
+				b_purchase.gameObject.SetActive(value: true);
+				b_confirm.gameObject.SetActive(value: false);
+			}
+			selectedCharacter = characterButton.characterData.eCharacter;
+		}
+		else
+		{
+			b_confirm.SetInteractable(interactable: false);
+		}
+		SaveManager.Instance.config.preferences.selectedCharacter = selectedCharacter;
 	}
 
 	private void DisableNavigationStatWindow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2395407) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Navigation navigation = b_confirm.GetButton().navigation;
+		navigation.mode = Navigation.Mode.None;
+		b_confirm.GetButton().navigation = navigation;
+		skinSelection.DisableNavigation();
 	}
 
 	private void EnableNavigationStatWindow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2395518) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Navigation navigation = b_confirm.GetButton().navigation;
+		navigation.mode = Navigation.Mode.Explicit;
+		navigation.selectOnLeft = selectedButton.GetButton();
+		navigation.selectOnDown = b_hatPrev.GetButton();
+		b_confirm.GetButton().navigation = navigation;
+		skinSelection.EnableNavigation(selectedButton.GetButton());
 	}
 
 	private void OnConfirmCharacter(MyButtonCharacter characterButton)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2395876) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!characterButton.canUseCharacter)
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(characterButton.cantUseCharacterReason, characterButton.transform.position, Color.red);
+			return;
+		}
+		if (b_purchase.gameObject.activeInHierarchy)
+		{
+			ButtonManager.ForceHoverButton(b_purchase);
+		}
+		else
+		{
+			ButtonManager.ForceHoverButton(b_confirm);
+		}
+		characterButton.StartHover();
+		windowBackEscape.enabled = false;
+		selectedButton = characterButton;
 	}
 
 	public void BuyCharacter()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23959CE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		mainMenu.GoToUnlocks();
+		shopUi.FocusCharacterPurchase(selectedButton.characterData);
 	}
 
 	private new void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2395A6A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (MyInputManager.GetButtonDown(MyInputManager.UICancel) && !windowBackEscape.enabled)
+		{
+			ButtonManager.ForceHoverButton(selectedButton);
+		}
 	}
 
 	private new void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2395AD6) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		base.OnDisable();
+		savedBtn = selectedButton;
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x2395B53) is corrupt (FieldRead is null) and cannot be created as IL.");
+		base.OnDestroy();
+		MyButtonCharacter.A_Select -= OnSelectCharacter;
+		MyButtonCharacter.A_Confirm -= OnConfirmCharacter;
 	}
 }

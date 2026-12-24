@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -23,26 +22,58 @@ public class ResolutionListener : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219B4E7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+		}
+		else
+		{
+			Instance = this;
+		}
 	}
 
 	public void NewResolution(int newResolution, int oldResolution, Action<int> revert, Action<int> accept)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2197D52) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!IsActive())
+		{
+			content.SetActive(value: true);
+			revertAction = revert;
+			acceptAction = accept;
+			oldValue = oldResolution;
+			newValue = newResolution;
+			timeout = 15f;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219B5A2) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type ResolutionListener)}) and cannot be created as IL.");
+		if (IsActive())
+		{
+			timeout -= Time.deltaTime;
+			timerText.text = $"{Mathf.FloorToInt(timeout):D2}";
+			if (timeout <= 0f)
+			{
+				Response(r: false);
+			}
+		}
 	}
 
 	public void Response(bool r)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219B6D7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (r)
+		{
+			acceptAction?.Invoke(newValue);
+		}
+		else
+		{
+			revertAction(oldValue);
+		}
+		content.SetActive(value: false);
+		SaveManager.Instance.SaveConfig();
 	}
 
 	private bool IsActive()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219B558) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return content.activeInHierarchy;
 	}
 }

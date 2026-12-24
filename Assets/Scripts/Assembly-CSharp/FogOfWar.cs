@@ -1,10 +1,13 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class FogOfWar : MonoBehaviour
 {
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2182495) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			base.transform.position = MyPlayer.Instance.transform.position;
+		}
 	}
 }

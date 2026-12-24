@@ -1,9 +1,16 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
+using Utility;
 
 public class ProjectileDragonsBreath : ConstantAttack
 {
@@ -29,11 +36,11 @@ public class ProjectileDragonsBreath : ConstantAttack
 
 	private float stopHitboxTime;
 
-	private Dictionary<Collider, float> enemyHitCooldowns;
+	private Dictionary<Collider, float> enemyHitCooldowns = new Dictionary<Collider, float>();
 
-	private float enemyHitCooldown;
+	private float enemyHitCooldown = 0.25f;
 
-	private float hitboxCooldown;
+	private float hitboxCooldown = 0.06f;
 
 	private float nextHitboxTime;
 
@@ -47,86 +54,225 @@ public class ProjectileDragonsBreath : ConstantAttack
 
 	private float cooldown;
 
-	private float minCooldown;
+	private float minCooldown = 1f;
 
 	private Vector3 attackDir;
 
 	private float nextFindTargetTime;
 
-	private float findTargetInterval;
+	private float findTargetInterval = 0.25f;
 
 	private Enemy enemyTarget;
 
-	private float lingerTime;
+	private float lingerTime = 0.2f;
 
 	private float scaleTimer;
 
-	private float scaleOverTime;
+	private float scaleOverTime = 0.8f;
 
 	private float oldRange;
 
-	private float scale;
+	private float scale = 2f;
 
-	private float oldScale;
+	private float oldScale = 2f;
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23265A9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		particles = ps.GetComponentsInChildren<ParticleSystem>();
+		velocities = new ParticleSystem.VelocityOverLifetimeModule[particles.Length];
+		for (int i = 0; i < particles.Length; i++)
+		{
+			velocities[i] = particles[i].velocityOverLifetime;
+		}
+		OnStatUpdate(EStat.SizeMultiplier);
+		OnStatUpdate(EStat.AttackSpeed);
+		OnStatUpdate(EStat.DurationMultiplier);
+		OnStatUpdate(EStat.ProjectileSpeedMultiplier);
+		startTime = MyTime.time + cooldown;
+		stopTime = startTime + duration;
+		defaultVolume = sfx.volume;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2326772) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!MyTime.paused)
+		{
+			base.transform.position = MyPlayer.Instance.transform.position;
+			SizeUpdate();
+			UpdateSfx();
+		}
 	}
 
 	private void FindClosestTarget()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2326B50) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, range + 5f, out var buffer);
+		if (enemiesInRadiusSafe <= 0)
+		{
+			return;
+		}
+		float num = float.MaxValue;
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			float num2 = Vector3.Distance(base.transform.position, buffer[i].transform.position);
+			if (num2 < num && EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+			{
+				enemyTarget = enemy;
+				num = num2;
+			}
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2326EB6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.time >= nextFindTargetTime)
+		{
+			FindClosestTarget();
+		}
+		StepActive();
+		if (!isActive && MyTime.time >= stopHitboxTime)
+		{
+			return;
+		}
+		if (isActive)
+		{
+			Quaternion to = MyPlayer.Instance.playerRenderer.transform.rotation;
+			if (enemyTarget != null)
+			{
+				to = Quaternion.LookRotation(enemyTarget.GetFeetPosition() - MyPlayer.Instance.GetFeetPosition());
+				if (enemyTarget.IsDeadOrDyingNextFrame())
+				{
+					enemyTarget = null;
+				}
+			}
+			else
+			{
+				FindClosestTarget();
+			}
+			base.transform.rotation = Quaternion.RotateTowards(base.transform.rotation, to, rotationSpeed * Time.fixedDeltaTime);
+			attackDir = base.transform.forward;
+		}
+		Vector3 velocity = MyPlayer.Instance.playerMovement.GetVelocity();
+		Vector3 wishDir = MyPlayer.Instance.playerMovement.GetWishDir();
+		ps.startSpeed = Vector3.Project(velocity, wishDir).magnitude + 15f;
+		if (!(nextHitboxTime <= MyTime.time))
+		{
+			return;
+		}
+		nextHitboxTime = MyTime.time + hitboxCooldown;
+		foreach (Collider item in RaycastUtility.ConeCastNew(base.transform.position, attackDir, range, 30f))
+		{
+			HitEnemy(item);
+		}
 	}
 
 	private bool HitEnemy(Collider collider)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23279C2) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (enemyHitCooldowns.TryGetValue(collider, out var value) && MyTime.time - value < enemyHitCooldown)
+		{
+			return false;
+		}
+		if (!EnemyManager.Instance.GetEnemy(collider, out var enemy) || enemy.IsDead())
+		{
+			return false;
+		}
+		Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+		DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, normalized);
+		enemy.DamageFromPlayerWeapon(damageContainer);
+		EffectManager.Instance.EnemyHitEffect(collider.ClosestPoint(base.transform.position), normalized, enemy, weaponBase.weaponData.eWeapon, null, useSfx: true);
+		enemyHitCooldowns[collider] = MyTime.time;
+		return true;
 	}
 
 	private void StepActive()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2327685) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isActive && MyTime.time >= stopTime)
+		{
+			isActive = false;
+			ParticleSystem[] array = particles;
+			for (int i = 0; i < array.Length; i++)
+			{
+				array[i].Stop();
+			}
+			previousStopTime = stopTime;
+			startTime = MyTime.time + cooldown;
+			stopTime = startTime + duration;
+			stopHitboxTime = MyTime.time + lingerTime;
+		}
+		else if (!isActive && MyTime.time > startTime)
+		{
+			isActive = true;
+			ParticleSystem[] array = particles;
+			for (int i = 0; i < array.Length; i++)
+			{
+				array[i].Play();
+			}
+			sfx.clip = sfxStart;
+			sfx.loop = false;
+			sfx.volume = defaultVolume;
+			sfx.Play();
+			base.transform.rotation = MyPlayer.Instance.playerRenderer.transform.rotation;
+		}
 	}
 
 	private bool IsAttacking()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2327D96) is corrupt (Return value is missing) and cannot be created as IL.");
+		return isActive;
 	}
 
 	private void SizeUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23268FB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (scaleTimer < 1f)
+		{
+			scaleTimer = Mathf.Min(1f, scaleTimer + MyTime.deltaTime / scaleOverTime);
+			float t = Easing.InOutCirc(scaleTimer);
+			float num = Mathf.Lerp(oldScale, scale, t);
+			base.transform.localScale = new Vector3(num, num, num);
+		}
 	}
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2327DA8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weapon == weaponBase.weaponData.eWeapon)
+		{
+			OnStatUpdate(stat);
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2327E05) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		switch (stat)
+		{
+		case EStat.SizeMultiplier:
+			UpdateSize();
+			break;
+		case EStat.DurationMultiplier:
+			duration = WeaponUtility.GetDuration(weaponBase);
+			break;
+		case EStat.ProjectileSpeedMultiplier:
+			rotationSpeed = PlayerStats.GetStat(EStat.ProjectileSpeedMultiplier) * 1500f;
+			break;
+		case EStat.AttackSpeed:
+			UpdateCooldown();
+			break;
+		}
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2327FC3) is corrupt (Instance or field is null) and cannot be created as IL.");
+		scaleTimer = 0f;
+		range = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * 8f;
+		oldScale = scale;
+		scale = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * 2f;
 	}
 
 	private void UpdateCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2328074) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		cooldown = WeaponUtility.GetWeaponCooldown(weaponBase);
+		minCooldown = weaponBase.weaponData.endCooldown * 0.5f;
+		if (cooldown < minCooldown)
+		{
+			cooldown = minCooldown;
+		}
 	}
 
 	public override bool IsManualRotation()
@@ -141,15 +287,25 @@ public class ProjectileDragonsBreath : ConstantAttack
 
 	private void UpdateSfx()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232699A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isActive && !sfx.isPlaying)
+		{
+			sfx.clip = sfxLoop;
+			sfx.loop = true;
+			sfx.Play();
+		}
+		else if (!isActive && sfx.isPlaying)
+		{
+			float t = Mathf.Clamp01((MyTime.time - previousStopTime) / 0.6f);
+			sfx.volume = Mathf.Lerp(defaultVolume, 0f, Mathf.Max(0f, t));
+			if (sfx.volume <= 0f)
+			{
+				sfx.Stop();
+				sfx.volume = 1f;
+			}
+		}
 	}
 
 	private void OnDrawGizmosSelected()
 	{
-	}
-
-	public ProjectileDragonsBreath()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2328139) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 	}
 }

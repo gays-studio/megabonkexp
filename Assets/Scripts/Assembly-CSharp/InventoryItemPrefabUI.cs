@@ -1,7 +1,9 @@
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,46 +24,139 @@ public class InventoryItemPrefabUI : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x237FF81) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		WeaponInventory.A_WeaponToggled += OnWeaponToggled;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23800A1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		WeaponInventory.A_WeaponToggled -= OnWeaponToggled;
 	}
 
 	private void OnWeaponToggled(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238018D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(weaponBase.weaponData != item))
+		{
+			RefreshEnabled(weaponBase.enabled);
+		}
 	}
 
 	public void SetBanished()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238039B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_level.text = string.Empty;
+		banishedIcon.SetActive(true);
+		icon.color = Color.gray;
 	}
 
 	public void SetItem(UnlockableBase item)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236D321) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type InventoryItemPrefabUI)}) and cannot be created as IL.");
+		this.item = item;
+		lockedOverlay.SetActive(false);
+		if (banishedIcon != null)
+		{
+			banishedIcon.SetActive(false);
+		}
+		icon.enabled = true;
+		icon.color = Color.white;
+		if (item == null)
+		{
+			icon.enabled = false;
+			t_level.text = "";
+			return;
+		}
+		icon.enabled = true;
+		icon.texture = item.GetIcon();
+		int level = GetLevel(item);
+		if (level >= 100)
+		{
+			t_level.text = $"{level}";
+		}
+		else
+		{
+			Dictionary<string, string> smartStrings = new Dictionary<string, string> { { "level", GetLevel(item).ToString() } };
+			t_level.text = LocalizationUtility.GetLocalizedString("Game_HUD", "LEVEL", smartStrings);
+		}
+		if (toolTipObject != null)
+		{
+			toolTipObject.text = "<size=120%>" + item.GetName() + ":</size> " + item.GetDescription();
+		}
+		if (item is WeaponData weaponData)
+		{
+			bool isEnabled = !MyPlayer.Instance.inventory.weaponInventory.weapons.ContainsKey(weaponData.eWeapon) || MyPlayer.Instance.inventory.weaponInventory.weapons[weaponData.eWeapon].enabled;
+			RefreshEnabled(isEnabled);
+		}
 	}
 
 	private void RefreshEnabled(bool isEnabled)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2380260) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (toolTipObject != null)
+		{
+			toolTipObject.text = "<size=120%>" + item.GetName() + ":</size> " + item.GetDescription();
+			if (!isEnabled)
+			{
+				toolTipObject.text += " (Disabled)";
+			}
+		}
+		if (isEnabled)
+		{
+			icon.color = Color.white;
+		}
+		else
+		{
+			icon.color = Color.black;
+		}
 	}
 
 	public void SetItem(EItem eItem)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237B78F) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'this' (function parameter, type InventoryItemPrefabUI)}) and cannot be created as IL.");
+		ItemData item = DataManager.Instance.GetItem(eItem);
+		if (item == null)
+		{
+			icon.enabled = false;
+			t_level.text = "";
+			return;
+		}
+		icon.enabled = true;
+		icon.texture = item.GetIcon();
+		int level = GetLevel(item);
+		if (level <= 0)
+		{
+			t_level.text = "";
+		}
+		else
+		{
+			t_level.text = "x" + level;
+		}
+		if (toolTipObject != null)
+		{
+			toolTipObject.text = "<size=120%>" + item.GetName() + ":</size> " + item.GetDescription();
+		}
 	}
 
 	private int GetLevel(UnlockableBase item)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238045A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (item == null)
+		{
+			return 1;
+		}
+		if (item is WeaponData weaponData)
+		{
+			return weaponData.GetLevel();
+		}
+		if (item is TomeData tomeData)
+		{
+			return tomeData.GetLevel();
+		}
+		if (item is ItemData itemData)
+		{
+			return MyPlayer.Instance.inventory.itemInventory.GetAmount(itemData.eItem);
+		}
+		return 1;
 	}
 
 	public void SetUnavailable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23805A0) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type InventoryItemPrefabUI)}) and cannot be created as IL.");
+		lockedOverlay.SetActive(true);
+		icon.enabled = false;
+		t_level.text = "";
 	}
 }

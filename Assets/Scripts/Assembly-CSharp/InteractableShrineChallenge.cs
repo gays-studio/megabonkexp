@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning.New.Summoners;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
+using Utility;
 
 public class InteractableShrineChallenge : BaseInteractable
 {
@@ -20,36 +24,78 @@ public class InteractableShrineChallenge : BaseInteractable
 
 	private bool hasGivenReward;
 
-	public static string debugName;
+	public static string debugName = "Challenges";
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x230B7C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(EnemyDied));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x230B8F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(EnemyDied));
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230BAC7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		ChallengeSummoner challengeSummoner = new ChallengeSummoner(0, new List<EEnemy>());
+		bool onlyElites = UnityEngine.Random.Range(0f, 1f) < 0.5f;
+		enemies = new HashSet<Enemy>();
+		Vector3 position = base.transform.position;
+		Vector3 normalized = VectorExtensions.XZVector(base.transform.position - MyPlayer.Instance.transform.position).normalized;
+		Vector3 vector = base.transform.position + normalized * 10f + Vector3.up * 100f;
+		Vector3 vector2 = RaycastUtility.RayToGround(vector, 9999f);
+		if (vector2 != vector)
+		{
+			position = vector2;
+		}
+		foreach (Enemy item in challengeSummoner.SpawnEnemies(onlyElites, position))
+		{
+			enemies.Add(item);
+		}
+		foreach (Enemy enemy in enemies)
+		{
+			enemy.MakeChallenge();
+		}
+		fx.SetActive(value: true);
+		UnityEngine.Object.Destroy(minimapIcon);
+		UnityEngine.Object.Destroy(alertIcon);
+		base.OnDestroy();
+		return true;
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x230C144) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		return !done;
 	}
 
 	private void EnemyDied(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230C1BA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!done || hasGivenReward)
+		{
+			return;
+		}
+		if (enemies.Contains(enemy))
+		{
+			enemies.Remove(enemy);
+		}
+		if (enemies.Count <= 0)
+		{
+			hasGivenReward = true;
+			EffectManager.Instance.SpawnChest(EffectManager.Instance.openChestNormal, enemy.GetCenterPosition());
+			UnityEngine.Object.Destroy(this);
+			A_Completed?.Invoke();
+		}
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230C330) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHRINE_CHALLENGE");
 	}
 
 	public override bool ShowInDebug()
@@ -59,16 +105,6 @@ public class InteractableShrineChallenge : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230C36B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableShrineChallenge()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230C3C0) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static InteractableShrineChallenge()
-	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x230C418) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		return debugName;
 	}
 }

@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,41 +27,74 @@ public class MyButtonOffersUtility : MyButton
 
 	private void SetColor(Color c)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x239031F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!colorInited)
+		{
+			defaultColor = background.color;
+			hoverColor = Color.Lerp(defaultColor, Color.black, 0.2f);
+			colorInited = true;
+		}
+		background.color = c;
 	}
 
 	public void Enable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23903BB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		disbaledOverlay.SetActive(false);
+		GetButton().interactable = true;
 	}
 
 	public void Disable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23903FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		disbaledOverlay.SetActive(true);
+		GetButton().interactable = true;
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x239044F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetColor(hoverColor);
+		background.color = hoverColor;
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x239052C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetColor(defaultColor);
+		background.color = defaultColor;
+		isHovering = false;
 	}
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2390643) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (cantAfford && refreshedAtTime < Time.time)
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_AFFORD"), new Vector3(base.transform.position.x, base.transform.position.y, 0f), MyColorUtility.interactDisabledOutlineColor, 0.75f);
+		}
 	}
 
 	public void SetAmount(int n, int price)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2387E21) is corrupt (Mismatched instance parameter. Expecting an instance of System.Int32, actually {'this' (function parameter, type MyButtonOffersUtility)}) and cannot be created as IL.");
+		t_amount.text = n.ToString();
+		if (price > 0)
+		{
+			t_price.text = $"<sprite name=gold> {price}";
+		}
+		else
+		{
+			t_price.text = "";
+		}
+		cantAfford = n > 0 && (float)price > MyPlayer.Instance.inventory.gold;
+		if (n > 0 && (float)price <= MyPlayer.Instance.inventory.gold)
+		{
+			Enable();
+		}
+		else
+		{
+			Disable();
+		}
+		t_price.enabled = n > 0;
+		refreshedAtTime = Time.time;
 	}
 
 	public MyButtonOffersUtility()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2390760) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

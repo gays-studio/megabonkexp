@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using Assets.Scripts.Menu.Shop.Leaderboards;
+using Assets.Scripts.Steam;
 using Assets.Scripts.Steam.LeaderboardsNew;
-using Cpp2IlInjected;
+using Steamworks;
 using TMPro;
 using UnityEngine;
 
@@ -18,27 +21,47 @@ public class LeaderboardUiNew : MonoBehaviour
 
 	public TextMeshProUGUI t_reset;
 
-	private SteamLeaderboardNew leaderboard;
+	private SteamLeaderboardNew leaderboard = SteamLeaderboardsManagerNew.leaderboardKillsWeekly;
 
-	private int numEntriesToShow;
+	private int numEntriesToShow = 10;
 
-	private bool isWeekly;
+	private bool isWeekly = true;
 
-	private bool isGlobal;
+	private bool isGlobal = true;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23A154E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamLeaderboardNew.A_LeaderboardReady = (Action<SteamLeaderboardNew>)Delegate.Combine(SteamLeaderboardNew.A_LeaderboardReady, new Action<SteamLeaderboardNew>(OnLeaderboardReady));
+		SteamLeaderboardsManagerNew.A_CheatersUpdated = (Action)Delegate.Combine(SteamLeaderboardsManagerNew.A_CheatersUpdated, new Action(Refresh));
+		leaderboardTypeButtons.A_ButtonSelected = (Action<int>)Delegate.Combine(leaderboardTypeButtons.A_ButtonSelected, new Action<int>(OnLeaderboardTypeSelected));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23A17DE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamLeaderboardNew.A_LeaderboardReady = (Action<SteamLeaderboardNew>)Delegate.Remove(SteamLeaderboardNew.A_LeaderboardReady, new Action<SteamLeaderboardNew>(OnLeaderboardReady));
+		SteamLeaderboardsManagerNew.A_CheatersUpdated = (Action)Delegate.Remove(SteamLeaderboardsManagerNew.A_CheatersUpdated, new Action(Refresh));
+		leaderboardTypeButtons.A_ButtonSelected = (Action<int>)Delegate.Remove(leaderboardTypeButtons.A_ButtonSelected, new Action<int>(OnLeaderboardTypeSelected));
 	}
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x23A1A8E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (leaderboardEntries != null)
+		{
+			return;
+		}
+		leaderboardEntries = new List<LeaderboardEntryUi>();
+		leaderboardEntries.Add(lbPrefab.GetComponent<LeaderboardEntryUi>());
+		for (int i = 0; i < numEntriesToShow - 1; i++)
+		{
+			GameObject gameObject = UnityEngine.Object.Instantiate(lbPrefab, lbPrefab.transform.parent);
+			leaderboardEntries.Add(gameObject.GetComponent<LeaderboardEntryUi>());
+		}
+		foreach (LeaderboardEntryUi leaderboardEntry in leaderboardEntries)
+		{
+			leaderboardEntry.gameObject.SetActive(value: false);
+		}
+		buffering.SetActive(value: true);
+		OnLeaderboardTypeSelected(lastSelectedTypeIndex);
 	}
 
 	private void Start()
@@ -48,21 +71,61 @@ public class LeaderboardUiNew : MonoBehaviour
 
 	private void OnLeaderboardReady(SteamLeaderboardNew leaderboardReady)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A1E74) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (leaderboardReady == leaderboard)
+		{
+			Refresh();
+		}
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A1F29) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		TryInit();
+		foreach (LeaderboardEntryUi leaderboardEntry in leaderboardEntries)
+		{
+			leaderboardEntry.gameObject.SetActive(value: false);
+		}
+		if (leaderboard == null || !leaderboard.IsReadyToDisplay())
+		{
+			return;
+		}
+		List<LeaderboardEntry> entriesKills = LeaderboardUtility.GetEntriesKills(isGlobal, isWeekly, numEntriesToShow);
+		LeaderboardEntry localEntry = leaderboard.localEntry;
+		Leaderboards.CanShowScore(entriesKills[0].leaderboardEntry.m_steamIDUser.m_SteamID, entriesKills[0].leaderboardEntry.m_nScore, entriesKills[0].details, out var _);
+		SteamFriends.GetFriendPersonaName(entriesKills[0].leaderboardEntry.m_steamIDUser);
+		bool flag = false;
+		for (int i = 0; i < numEntriesToShow && i < entriesKills.Count; i++)
+		{
+			LeaderboardEntry leaderboardEntry2 = entriesKills[i];
+			leaderboardEntries[i].Set(leaderboardEntry2, i);
+			if (leaderboardEntry2.leaderboardEntry.m_steamIDUser.m_SteamID == SteamUser.GetSteamID().m_SteamID)
+			{
+				flag = true;
+			}
+			if (localEntry != null && !flag && i == numEntriesToShow - 1)
+			{
+				int rankIndex = (isGlobal ? localEntry.leaderboardEntry.m_nGlobalRank : leaderboard.localEntryRankFriends);
+				leaderboardEntries[i].Set(localEntry, rankIndex);
+				flag = true;
+			}
+		}
+		buffering.gameObject.SetActive(value: false);
 	}
 
 	private void OnLeaderboardTypeSelected(int index)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A1DF7) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public LeaderboardUiNew()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23A2366) is corrupt (Instance or field is null) and cannot be created as IL.");
+		switch (index)
+		{
+		case 0:
+			isWeekly = true;
+			isGlobal = true;
+			t_reset.gameObject.SetActive(value: true);
+			break;
+		case 1:
+			isWeekly = false;
+			isGlobal = false;
+			t_reset.gameObject.SetActive(value: false);
+			break;
+		}
+		Refresh();
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class BossMeteor : MonoBehaviour
@@ -13,11 +12,19 @@ public class BossMeteor : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D0CFB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = Vector3.MoveTowards(base.transform.position, destination.position, speed * Time.deltaTime);
+		if (!(destination.transform.position.y < base.transform.position.y))
+		{
+			explosionFx.SetActive(true);
+			explosionFx.transform.SetParent(null);
+			UnityEngine.Object.Destroy(base.gameObject);
+			cinematic.shaker.Shake(cinematic.impactShake);
+			ControllerShaker.Shake(0, 0.8f, 1f);
+		}
 	}
 
 	public BossMeteor()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D1020) is corrupt (Instance or field is null) and cannot be created as IL.");
+		speed = 200f;
 	}
 }

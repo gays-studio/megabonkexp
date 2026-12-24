@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.UI;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ShrineLogs : MonoBehaviour
@@ -15,21 +16,52 @@ public class ShrineLogs : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2386EE8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isInitialized = true;
+		foreach (StatModifier item in shownLog)
+		{
+			AddLog(item, isNew: false);
+		}
 	}
 
 	public static void Reset()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2387486) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		backLog = new List<StatModifier>();
+		shownLog = new List<StatModifier>();
 	}
 
 	public void AddLog(StatModifier statModifier, bool isNew = true)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238709D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isInitialized)
+		{
+			shownLog.Add(statModifier);
+			return;
+		}
+		if (isNew)
+		{
+			shownLog.Add(statModifier);
+		}
+		string text = MyColorUtility.requirementCompletedColor;
+		if (statModifier.modifyType == EStatModifyType.Multiplication)
+		{
+			if (statModifier.modification < 1f)
+			{
+				text = MyColorUtility.requirementMissingColor;
+			}
+		}
+		else if (statModifier.modification < 0f)
+		{
+			text = MyColorUtility.requirementMissingColor;
+		}
+		string s = "<color=" + text + ">" + StatUtility.GetModificationString(statModifier, addOneToMultiplication: false) + "</color> " + EnumUtility.EnumToReadable(statModifier.stat);
+		GameObject gameObject = UnityEngine.Object.Instantiate(prefab, prefab.transform.parent);
+		gameObject.gameObject.SetActive(true);
+		gameObject.GetComponent<ShrineLogEntry>().Set(s);
+		UiUtility.RebuildUi(transform);
 	}
 
 	static ShrineLogs()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2387576) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		backLog = new List<StatModifier>();
+		shownLog = new List<StatModifier>();
 	}
 }

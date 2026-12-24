@@ -1,27 +1,49 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class WorldColliderTrigger : MonoBehaviour
 {
-	private float maxSlopeAngle;
+	private float maxSlopeAngle = 45f;
 
 	private void OnCollisionStay(Collision collision)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FE167) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (collision.contacts.Length == 0 || collision.gameObject == null || (collision.gameObject.layer != LayerMask.NameToLayer("Player") && collision.gameObject.layer != LayerMask.NameToLayer("Enemy")) || collision.contactCount <= 0)
+		{
+			return;
+		}
+		ContactPoint[] contacts = collision.contacts;
+		for (int i = 0; i < contacts.Length; i++)
+		{
+			Vector3 normal = contacts[i].normal;
+			if (!IsFloor(normal))
+			{
+				continue;
+			}
+			if (collision.gameObject.layer == LayerMask.NameToLayer("Player"))
+			{
+				Vector3 enemySpawnPositionAroundPoint = SpawnPositions.GetEnemySpawnPositionAroundPoint(MyPlayer.Instance.playerMovement.lastGroundedPosition, 0f, 20f, 50, onlyGround: true, 5f);
+				if (enemySpawnPositionAroundPoint != SpawnPositions.INVALID_POS)
+				{
+					MyPlayer.Instance.playerMovement.TeleportPlayerBackToBounds(enemySpawnPositionAroundPoint);
+				}
+			}
+			else if (collision.gameObject.layer == LayerMask.NameToLayer("Enemy") && EnemyManager.Instance.GetEnemy(collision.collider, out var enemy))
+			{
+				enemy.TeleportToPlayer();
+			}
+			break;
+		}
 	}
 
 	private bool IsFloor(Vector3 v)
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22FE5CD) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return Mathf.Abs(v.y + 1f) < 0.075f;
 	}
 
 	private bool IsCeiling(Vector3 v)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22FE720) is corrupt (FieldRead was null) and cannot be created as IL.");
-	}
-
-	public WorldColliderTrigger()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22FE7B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return Vector3.Angle(Vector3.up, v) < maxSlopeAngle;
 	}
 }

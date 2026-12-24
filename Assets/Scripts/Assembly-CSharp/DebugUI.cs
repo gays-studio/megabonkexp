@@ -1,6 +1,9 @@
-using Cpp2IlInjected;
+using System;
+using System.Linq;
+using Assets.Scripts.Actors.Player;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Profiling;
 
 public class DebugUI : MonoBehaviour
 {
@@ -14,29 +17,48 @@ public class DebugUI : MonoBehaviour
 
 	private int frameCount;
 
-	private float fpsUpdateInterval;
+	private float fpsUpdateInterval = 0.25f;
 
-	private float[] speedSamples;
+	private float[] speedSamples = new float[2];
 
 	private int speedSampleIndex;
 
-	private float sampleSpeedInterval;
+	private float sampleSpeedInterval = 0.1f;
 
-	private float sampleRamInterval;
+	private float sampleRamInterval = 0.5f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235FE0C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+		InvokeRepeating("SampleSpeed", 0f, sampleSpeedInterval);
+		InvokeRepeating("SampleRam", 0f, sampleRamInterval);
+		if (SaveManager.Instance != null && SaveManager.Instance.config != null)
+		{
+			t_fps.gameObject.SetActive(SaveManager.Instance.config.cfGameSettings.debug_fps == 1);
+			t_speed.gameObject.SetActive(SaveManager.Instance.config.cfGameSettings.debug_speed == 1);
+			t_ram.gameObject.SetActive(SaveManager.Instance.config.cfGameSettings.debug_ram == 1);
+		}
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23602B3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnSettingUpdated(string setting, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23603C1) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (setting == "debug_fps")
+		{
+			t_fps.gameObject.SetActive((int)newValue == 1);
+		}
+		else if (setting == "debug_speed")
+		{
+			t_speed.gameObject.SetActive((int)newValue == 1);
+		}
+		else if (setting == "debug_ram")
+		{
+			t_ram.gameObject.SetActive((int)newValue == 1);
+		}
 	}
 
 	private void Update()
@@ -46,21 +68,46 @@ public class DebugUI : MonoBehaviour
 
 	private void UpdateFps()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23604D5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (t_fps.gameObject.activeInHierarchy)
+		{
+			fpsTimer += Time.unscaledDeltaTime;
+			frameCount++;
+			if (fpsTimer >= fpsUpdateInterval)
+			{
+				float f = (float)frameCount / fpsTimer;
+				t_fps.text = $"FPS: {Mathf.RoundToInt(f)}";
+				fpsTimer = 0f;
+				frameCount = 0;
+			}
+		}
 	}
 
 	private void SampleSpeed()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23606E9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (t_speed.gameObject.activeInHierarchy && !(MyPlayer.Instance == null) && !(MyPlayer.Instance.playerMovement.GetRb() == null))
+		{
+			if (MyPlayer.Instance == null)
+			{
+				t_speed.text = "SPD: 0";
+				return;
+			}
+			speedSamples[speedSampleIndex % speedSamples.Length] = MyPlayer.Instance.playerMovement.GetSpeedHorizontal();
+			speedSampleIndex++;
+			float num = speedSamples.Average();
+			t_speed.text = $"SPD: {num:F1}";
+		}
 	}
 
 	private void SampleRam()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236094A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public DebugUI()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2360B30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (t_ram.gameObject.activeInHierarchy)
+		{
+			long totalReservedMemoryLong = Profiler.GetTotalReservedMemoryLong();
+			int systemMemorySize = SystemInfo.systemMemorySize;
+			float num = (float)totalReservedMemoryLong / 1048576f;
+			int num2 = ((systemMemorySize > 0) ? systemMemorySize : 16000);
+			float num3 = num / (float)num2 * 100f;
+			t_ram.text = $"RAM: {num:N0} MB ({num3:N0}%)";
+		}
 	}
 }

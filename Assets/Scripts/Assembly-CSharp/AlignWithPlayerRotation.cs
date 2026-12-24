@@ -1,10 +1,13 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class AlignWithPlayerRotation : MonoBehaviour
 {
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DD3F9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			base.transform.up = MyPlayer.Instance.playerRenderer.transform.up;
+		}
 	}
 }

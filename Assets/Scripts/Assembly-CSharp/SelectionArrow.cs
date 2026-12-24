@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Managers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,81 +17,135 @@ public class SelectionArrow : MonoBehaviour
 
 	public static SelectionArrow Instance;
 
-	public float sizeOffset;
+	public float sizeOffset = 30f;
 
 	private Vector2 newSize;
 
-	private float fps;
+	private float fps = 5f;
 
 	private float nextUpdateTime;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B5948) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		defaultParent = base.transform.parent;
+		ButtonManager.A_ButtonHover = (Action<MyButton>)Delegate.Combine(ButtonManager.A_ButtonHover, new Action<MyButton>(OnButtonHover));
+		CurrentSettings.A_ResolutionChanged = (Action<int>)Delegate.Combine(CurrentSettings.A_ResolutionChanged, new Action<int>(OnResolutionChanged));
+		Window.A_WindowOpenedFirstTime = (Action)Delegate.Combine(Window.A_WindowOpenedFirstTime, new Action(Refresh));
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B5C68) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Invoke("FirstSelection", 0.02f);
 	}
 
 	private void FirstSelection()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B5C91) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		OnButtonHover(ButtonManager.GetCurrentButton());
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B602B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ButtonManager.A_ButtonHover = (Action<MyButton>)Delegate.Remove(ButtonManager.A_ButtonHover, new Action<MyButton>(OnButtonHover));
+		CurrentSettings.A_ResolutionChanged = (Action<int>)Delegate.Remove(CurrentSettings.A_ResolutionChanged, new Action<int>(OnResolutionChanged));
+		Window.A_WindowOpenedFirstTime = (Action)Delegate.Remove(Window.A_WindowOpenedFirstTime, new Action(Refresh));
 	}
 
 	private void OnButtonHover(MyButton btn)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B5D8E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (btn == null)
+		{
+			return;
+		}
+		OnButtonHover(btn.GetComponent<RectTransform>());
+		ScrollRect componentInParent = btn.GetComponentInParent<ScrollRect>();
+		if (componentInParent != null)
+		{
+			RectTransform rectTransform = ((componentInParent.viewport != null) ? componentInParent.viewport : ((RectTransform)componentInParent.transform));
+			mask.position = rectTransform.position;
+			mask.rotation = rectTransform.rotation;
+			mask.sizeDelta = rectTransform.rect.size;
+		}
+		else
+		{
+			mask.localPosition = Vector3.zero;
+			RectTransform rectTransform2 = (RectTransform)defaultParent;
+			mask.sizeDelta = rectTransform2.rect.size;
+		}
 	}
 
 	private void OnButtonHover(RectTransform button)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6295) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(button == null))
+		{
+			selectedRect = button;
+			UpdatePosition();
+			rectTransform.sizeDelta = newSize;
+		}
 	}
 
 	private void UpdatePosition()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6329) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(selectedRect == null))
+		{
+			newSize = selectedRect.sizeDelta * selectedRect.localScale.x + new Vector2(sizeOffset, sizeOffset);
+			Vector3 position = selectedRect.TransformPoint(selectedRect.rect.center);
+			rectTransform.position = position;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B63E6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		CheckVisibility();
+		if (renderer.enabled)
+		{
+			UpdatePosition();
+			if (!(Time.time < nextUpdateTime))
+			{
+				nextUpdateTime = Time.time + 1f / fps;
+				rectTransform.sizeDelta = newSize + Vector2.one * (1f + Mathf.Sin(Time.time * 6f) * 5f);
+			}
+		}
 	}
 
 	private void CheckVisibility()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6527) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(renderer == null))
+		{
+			if (selectedRect == null && renderer.enabled)
+			{
+				renderer.enabled = false;
+			}
+			else if (selectedRect != null && !renderer.enabled)
+			{
+				renderer.enabled = true;
+			}
+		}
 	}
 
 	public void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B65E4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		OnButtonHover(selectedRect);
 	}
 
 	public void Hide()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23B65F4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		selectedRect = null;
+		CheckVisibility();
 	}
 
 	private void OnResolutionChanged(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6614) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		OnButtonHover(selectedRect);
 	}
 
 	private void OnWindowOpened(Window window)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6624) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
-	}
-
-	public SelectionArrow()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6630) is corrupt (Instance or field is null) and cannot be created as IL.");
+		OnButtonHover(selectedRect);
 	}
 }

@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Managers;
 using MilkShake;
 using UnityEngine;
 
@@ -14,21 +15,31 @@ public class PlayerFx : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217332B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerMovement.A_Landed = (Action<float>)Delegate.Combine(PlayerMovement.A_Landed, new Action<float>(OnLanded));
+		PlayerMovement.A_Jumped = (Action<PlayerMovement>)Delegate.Combine(PlayerMovement.A_Jumped, new Action<PlayerMovement>(OnJumped));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217352B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerMovement.A_Landed = (Action<float>)Delegate.Remove(PlayerMovement.A_Landed, new Action<float>(OnLanded));
+		PlayerMovement.A_Jumped = (Action<PlayerMovement>)Delegate.Remove(PlayerMovement.A_Jumped, new Action<PlayerMovement>(OnJumped));
 	}
 
 	private void OnJumped(PlayerMovement obj)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21736E9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = ParticleSpawner.SpawnParticles(jumpFx, playerMovement.feet.position, jumpFx.transform.rotation).GetComponent<ParticleSystem>().velocityOverLifetime;
+		velocityOverLifetime.x = playerMovement.GetRb().velocity.x * 0.5f;
+		velocityOverLifetime.z = playerMovement.GetRb().velocity.z * 0.5f;
 	}
 
 	private void OnLanded(float fallSpeed)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21738D2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(fallSpeed < 8f))
+		{
+			ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = ParticleSpawner.SpawnParticles(landFx, playerMovement.feet.position, Quaternion.LookRotation(Vector3.up)).GetComponent<ParticleSystem>().velocityOverLifetime;
+			velocityOverLifetime.x = playerMovement.GetRb().velocity.x * 1.4f;
+			velocityOverLifetime.z = playerMovement.GetRb().velocity.z * 1.4f;
+			PlayerCamera.Instance.shaker.Shake(landingShake);
+		}
 	}
 }

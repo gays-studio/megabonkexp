@@ -1,6 +1,8 @@
 using System;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,42 +39,81 @@ public class MyButtonCharacter : MyButton
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238F2A2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnlocksFooter.A_Purchased = (Action<UnlockableBase>)Delegate.Combine(UnlocksFooter.A_Purchased, new Action<UnlockableBase>(OnItemPurchased));
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238F399) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(data == null))
+		{
+			t_name.text = data.GetName();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238F462) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnlocksFooter.A_Purchased = (Action<UnlockableBase>)Delegate.Remove(UnlocksFooter.A_Purchased, new Action<UnlockableBase>(OnItemPurchased));
 	}
 
 	private void OnItemPurchased(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238F517) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetCharacter(data);
 	}
 
 	public void SetCharacter(CharacterData data)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238F5E8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		this.data = data;
+		canUseCharacter = false;
+		if (data == null || !data.isEnabled)
+		{
+			t_name.text = "???";
+			i_icon.texture = IconManager.Instance.questionMark;
+			characterData = null;
+			cantUseCharacterReason = "Character not enabled..";
+			return;
+		}
+		characterData = data;
+		t_name.text = characterData.GetName();
+		i_icon.texture = characterData.GetIcon();
+		star.SetActive(SaveManager.Instance.progression.GetCharacterProgression(characterData.eCharacter).HasStar());
+		if (MyAchievements.IsUnlocked(characterData, out var _))
+		{
+			i_icon.color = Color.white;
+			canUseCharacter = true;
+			if (MyAchievements.IsPurchased(characterData))
+			{
+				requiresPurchaseOverlay.SetActive(value: false);
+				return;
+			}
+			requiresPurchaseOverlay.SetActive(value: true);
+			t_price.text = string.Format("<size=110%><sprite name=silver></size> {0:N0}", characterData.GetPrice());
+			return;
+		}
+		i_icon.color = Color.black;
+		cantUseCharacterReason = LocalizationUtility.GetLocalizedString("PopupText", "CHARACTER_NOT_UNLOCKED");
+		if (characterData.IsBlackedOutInCharacterSelectionScreen())
+		{
+			unavailableOverlay.SetActive(value: true);
+			t_name.text = "??";
+		}
 	}
 
 	public void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238F527) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetCharacter(data);
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FA50) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
+		hoverOverlay.SetActive(value: true);
+		A_Select?.Invoke(this);
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FAA1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
+		hoverOverlay.SetActive(value: false);
 	}
 
 	protected override void OnClick()
@@ -81,11 +122,11 @@ public class MyButtonCharacter : MyButton
 
 	private new void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238FB25) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public MyButtonCharacter()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FC50) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.Update();
+		if (isHovering && MyInputManager.GetButtonDown(MyInputManager.UISubmit) && ButtonManager.GetCurrentButton() == this)
+		{
+			PlaySfx();
+			A_Confirm?.Invoke(this);
+		}
 	}
 }

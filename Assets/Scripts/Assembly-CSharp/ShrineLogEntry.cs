@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI;
 using TMPro;
 using UnityEngine;
 
@@ -10,6 +10,9 @@ public class ShrineLogEntry : MonoBehaviour
 
 	public void Set(string s)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2386E1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		text.text = s;
+		textSizer.Refresh();
+		textSizer.Recalculate();
+		UiUtility.RebuildUi(base.transform);
 	}
 }

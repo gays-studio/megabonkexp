@@ -1,4 +1,8 @@
-using Cpp2IlInjected;
+using System;
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.UI.Localization;
+using Inventory__Items__Pickups;
 using Inventory__Items__Pickups.Xp_and_Levels;
 using TMPro;
 using UnityEngine;
@@ -20,42 +24,65 @@ public class XpBarUI : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2375237) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetLevelText(0);
+		defaultColor = xpBar.color;
+		PlayerXp.A_XpAdded = (Action<PlayerXp, int>)Delegate.Combine(PlayerXp.A_XpAdded, new Action<PlayerXp, int>(OnXpIncrease));
+		PlayerXp.A_LevelUp = (Action<int>)Delegate.Combine(PlayerXp.A_LevelUp, new Action<int>(OnLevelUp));
+		LevelupScreen.A_LevelupEnabled = (Action)Delegate.Combine(LevelupScreen.A_LevelupEnabled, new Action(OnLevelupShow));
+		LevelupScreen.A_LevelUpClose = (Action)Delegate.Combine(LevelupScreen.A_LevelUpClose, new Action(OnLevelupHide));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23757F5) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerXp.A_XpAdded = (Action<PlayerXp, int>)Delegate.Remove(PlayerXp.A_XpAdded, new Action<PlayerXp, int>(OnXpIncrease));
+		PlayerXp.A_LevelUp = (Action<int>)Delegate.Remove(PlayerXp.A_LevelUp, new Action<int>(OnLevelUp));
+		LevelupScreen.A_LevelupEnabled = (Action)Delegate.Remove(LevelupScreen.A_LevelupEnabled, new Action(OnLevelupShow));
+		LevelupScreen.A_LevelUpClose = (Action)Delegate.Remove(LevelupScreen.A_LevelUpClose, new Action(OnLevelupHide));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2375BD5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+		{
+			Refresh(MyPlayer.Instance.inventory.playerXp);
+		}
 	}
 
 	private void Refresh(PlayerXp playerXp)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2375C7A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		OnXpIncrease(playerXp, 0);
+		SetLevelText(playerXp.level);
 	}
 
 	private void SetLevelText(int level)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2375671) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		t_levelText.text = LocalizationUtility.GetLocalizedString("Game_HUD", "LEVEL", new Dictionary<string, string> { { "level", level.ToString() } });
 	}
 
 	private void OnInventoryInitialized(PlayerInventory pInventory)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2375D37) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Refresh(pInventory.playerXp);
 	}
 
 	private void OnXpIncrease(PlayerXp pXp, int amount)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2375CC9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int num = XpUtility.XpOnCurrentLevel(pXp.GetXpInt());
+		int num2 = XpUtility.XpToNextLevelTotal(pXp.GetXpInt());
+		desiredRatio = (float)num / (float)num2;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2375DBA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (LevelupScreen.isLevelingUp)
+		{
+			xpBar.transform.localScale = Vector3.Lerp(xpBar.transform.localScale, Vector3.one, Time.deltaTime * 8f);
+		}
+		else
+		{
+			xpBar.transform.localScale = Vector3.Lerp(xpBar.transform.localScale, new Vector3(desiredRatio, 1f, 1f), Time.deltaTime * 8f);
+		}
 	}
 
 	private void OnLevelUp(int level)
@@ -65,11 +92,12 @@ public class XpBarUI : MonoBehaviour
 
 	private void OnLevelupShow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2375EEB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		xpBar.material = rainbow;
 	}
 
 	private void OnLevelupHide()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2375F1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		xpBar.material = defaultMaterial;
+		xpBar.transform.localScale = new Vector3(0f, 1f, 1f);
 	}
 }

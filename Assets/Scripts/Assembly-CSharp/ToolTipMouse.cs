@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.UI.Mouse;
 using TMPro;
 using UnityEngine;
 
@@ -12,35 +13,49 @@ public class ToolTipMouse : MonoBehaviour
 
 	private float lerpValue;
 
-	private float scaleTime;
+	private float scaleTime = 0.1f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B1129) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ToolTipsText.A_OpenTooltip = (Action<string, Vector2>)Delegate.Combine(ToolTipsText.A_OpenTooltip, new Action<string, Vector2>(OpenTooltip));
+		ToolTipsText.A_CloseTooltip = (Action<string>)Delegate.Combine(ToolTipsText.A_CloseTooltip, new Action<string>(CloseTooltip));
+		parent.transform.localScale = Vector3.zero;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B1379) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ToolTipsText.A_OpenTooltip = (Action<string, Vector2>)Delegate.Remove(ToolTipsText.A_OpenTooltip, new Action<string, Vector2>(OpenTooltip));
+		ToolTipsText.A_CloseTooltip = (Action<string>)Delegate.Remove(ToolTipsText.A_CloseTooltip, new Action<string>(CloseTooltip));
 	}
 
 	private void OpenTooltip(string linkID, Vector2 position)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B152B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		lerpValue = -1f / scaleTime;
+		parent.transform.localScale = Vector3.zero;
+		t_tooltip.text = Tooltip.GetIdInfo(linkID);
+		parent.gameObject.SetActive(value: true);
+		opening = true;
+		parent.transform.localScale = Vector3.zero;
+		parent.transform.position = position;
 	}
 
 	private void CloseTooltip(string linkID)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B1670) is corrupt (Instance or field is null) and cannot be created as IL.");
+		opening = false;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B169A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public ToolTipMouse()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B17B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		float num = Time.deltaTime / scaleTime;
+		if (!opening)
+		{
+			num = 0f - num;
+		}
+		lerpValue = Mathf.Clamp(lerpValue + num, -1f, 1f);
+		parent.transform.localScale = Vector3.one * Mathf.Lerp(0f, 1f, lerpValue);
+		if (!opening && lerpValue <= 0f)
+		{
+			parent.SetActive(value: false);
+		}
 	}
 }

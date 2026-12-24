@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -17,15 +16,15 @@ public class TextSizer : MonoBehaviour
 
 	public TMP_Text Text;
 
-	public bool ResizeTextObject;
+	public bool ResizeTextObject = true;
 
 	public Vector2 Padding;
 
-	public Vector2 MaxSize;
+	public Vector2 MaxSize = new Vector2(1000f, float.PositiveInfinity);
 
 	public Vector2 MinSize;
 
-	public Mode ControlAxes;
+	public Mode ControlAxes = Mode.Both;
 
 	private string _lastText;
 
@@ -35,7 +34,7 @@ public class TextSizer : MonoBehaviour
 
 	private bool _forceRefresh;
 
-	private bool _isTextNull;
+	private bool _isTextNull = true;
 
 	private RectTransform _textRectTransform;
 
@@ -45,7 +44,11 @@ public class TextSizer : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21B3478) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((ControlAxes & Mode.Horizontal) != 0)
+			{
+				return MinSize.x;
+			}
+			return _selfRectTransform.rect.width - Padding.x;
 		}
 	}
 
@@ -53,7 +56,11 @@ public class TextSizer : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21B34A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((ControlAxes & Mode.Vertical) != 0)
+			{
+				return MinSize.y;
+			}
+			return _selfRectTransform.rect.height - Padding.y;
 		}
 	}
 
@@ -61,7 +68,11 @@ public class TextSizer : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21B34E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((ControlAxes & Mode.Horizontal) != 0)
+			{
+				return MaxSize.x;
+			}
+			return _selfRectTransform.rect.width - Padding.x;
 		}
 	}
 
@@ -69,13 +80,17 @@ public class TextSizer : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21B3518) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((ControlAxes & Mode.Vertical) != 0)
+			{
+				return MaxSize.y;
+			}
+			return _selfRectTransform.rect.height - Padding.y;
 		}
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		Refresh();
 	}
 
 	protected virtual void Update()
@@ -85,21 +100,48 @@ public class TextSizer : MonoBehaviour
 
 	public void Recalculate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21B2CDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!_isTextNull && (Text.text != _lastText || _lastSize != _selfRectTransform.rect.size || _forceRefresh || ControlAxes != _lastControlAxes))
+		{
+			Vector2 preferredValues = Text.GetPreferredValues(MaxX, MaxY);
+			preferredValues.x = Mathf.Clamp(preferredValues.x, MinX, MaxX);
+			preferredValues.y = Mathf.Clamp(preferredValues.y, MinY, MaxY);
+			preferredValues += Padding;
+			if ((ControlAxes & Mode.Horizontal) != 0)
+			{
+				_selfRectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, preferredValues.x);
+				if (ResizeTextObject)
+				{
+					_textRectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, preferredValues.x);
+				}
+			}
+			if ((ControlAxes & Mode.Vertical) != 0)
+			{
+				_selfRectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, preferredValues.y);
+				if (ResizeTextObject)
+				{
+					_textRectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, preferredValues.y);
+				}
+			}
+			_lastText = Text.text;
+			_lastSize = _selfRectTransform.rect.size;
+			_lastControlAxes = ControlAxes;
+			_forceRefresh = false;
+		}
 	}
 
 	public virtual void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B35AF) is corrupt (Instance or field is null) and cannot be created as IL.");
+		_forceRefresh = true;
+		_isTextNull = Text == null;
+		if ((bool)Text)
+		{
+			_textRectTransform = Text.GetComponent<RectTransform>();
+		}
+		_selfRectTransform = GetComponent<RectTransform>();
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
-	}
-
-	public TextSizer()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B3670) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Refresh();
 	}
 }

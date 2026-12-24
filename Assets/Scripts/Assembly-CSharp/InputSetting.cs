@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using UnityEngine;
 
 public class InputSetting : BetterSetting
 {
@@ -8,17 +8,18 @@ public class InputSetting : BetterSetting
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219F0F9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.Awake();
+		CurrentSettings.A_ControllerTypeChanged += OnControllerChange;
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219F283) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_ControllerTypeChanged -= OnControllerChange;
 	}
 
 	private void OnControllerChange(EControllerType controllerType)
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		ShowValue();
 	}
 
 	public override void ControllerInputDir(int dir, float multiplier)
@@ -27,15 +28,22 @@ public class InputSetting : BetterSetting
 
 	protected override void ShowValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219F3A4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int[] array = (int[])_settingValue;
+		for (int i = 0; i < array.Length && i < keyDisplays.Length; i++)
+		{
+			keyDisplays[i].SetKey((KeyCode)array[i]);
+		}
 	}
 
 	public void StartListening(int slot)
 	{
+		listenSlot = slot;
 	}
 
 	public void SetKey(int keyCode)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219F527) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		((int[])_settingValue)[listenSlot] = keyCode;
+		SaveValue();
+		ShowValue();
 	}
 }

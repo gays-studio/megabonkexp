@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,25 +13,30 @@ public class MyButtonNormal : MyButton
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x23900C9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetColor(hoverColor);
+		background.color = hoverColor;
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2390239) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetColor(defaultColor);
+		background.color = defaultColor;
+		isHovering = false;
 	}
 
 	private void SetColor(Color c)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x239018F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!colorInited)
+		{
+			defaultColor = background.color;
+			hoverColor = Color.Lerp(defaultColor, Color.black, 0.2f);
+			colorInited = true;
+		}
+		background.color = c;
 	}
 
 	protected override void OnClick()
 	{
-	}
-
-	public MyButtonNormal()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2390300) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

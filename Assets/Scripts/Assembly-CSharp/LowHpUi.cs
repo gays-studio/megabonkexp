@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,11 +16,13 @@ public class LowHpUi : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236F8B1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Color color = vignette.color;
+		color.a = MyPlayer.Instance.playerEffects.GetDangerRatio() * maxOpacity;
+		vignette.color = color;
 	}
 
 	public LowHpUi()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236F900) is corrupt (Instance or field is null) and cannot be created as IL.");
+		maxOpacity = 1f;
 	}
 }

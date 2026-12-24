@@ -1,34 +1,33 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class AlertIcon : MonoBehaviour
 {
-	private float fps;
+	private float fps = 7f;
 
 	private float nextUpdateTime;
 
-	private float rotationAmount;
+	private float rotationAmount = 4f;
 
-	private float rotationSpeed;
+	private float rotationSpeed = 3f;
 
-	private float scaleAmount;
+	private float scaleAmount = 0.05f;
 
-	private float scaleSpeed;
+	private float scaleSpeed = 6f;
 
 	private float defaultZRot;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2361806) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultZRot = base.transform.localEulerAngles.z;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236183C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public AlertIcon()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2361970) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (Time.time >= nextUpdateTime)
+		{
+			nextUpdateTime = Time.time + 1f / fps;
+			base.transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * scaleSpeed) * scaleAmount);
+			base.transform.localEulerAngles = new Vector3(0f, 0f, defaultZRot + Mathf.Sin(Time.time * rotationSpeed) * rotationAmount);
+		}
 	}
 }

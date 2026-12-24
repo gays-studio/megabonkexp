@@ -1,5 +1,15 @@
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Saves___Serialization.Progression;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Tools;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using UnityEngine;
 
 public class AlwaysManager : MonoBehaviour
@@ -20,37 +30,77 @@ public class AlwaysManager : MonoBehaviour
 
 	public Material playerMaterialPreset;
 
-	private int index;
+	private int index = 73;
 
 	private Enemy testEnemy;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2333477) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
+		Debug.Log("Playing on version " + Application.version + "\n Unity Version " + Application.unityVersion);
+		JsonConvert.DefaultSettings = delegate
+		{
+			JsonSerializerSettings jsonSerializerSettings = new JsonSerializerSettings();
+			jsonSerializerSettings.Converters.Add(new StringEnumConverter());
+			return jsonSerializerSettings;
+		};
+		saveManager.Init();
+		dataManager.Load();
+		steamManager.Load();
+		rewiredManager.SetActive(value: true);
+		eventSystem.gameObject.SetActive(value: true);
+		EnemyTargeting.Init();
+		XpUtility.Init();
+		Progression.Init();
+		MyTime.Init();
+		MoneyUtility.Init();
+		FxUtility.Init();
+		Potato.Init();
+		DebuffFactory.Init();
+		InteractablesStatus.Init();
+		SaveManager.Instance.Load(loadBackup: false);
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2334FCB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		WindowManager.RefreshCursor();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23350A3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Instance != this))
+		{
+			Potato.Update();
+			WindowManager.Update();
+			MyTime.Update();
+			MyAchievements.Update();
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2335199) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyTime.FixedUpdate();
+		ChallengesTracker.Tick();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2335267) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public AlwaysManager()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2335360) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(Instance != this))
+		{
+			MyTime.Cleanup();
+			Progression.Cleanup();
+			MoneyUtility.Cleanup();
+			FxUtility.Cleanup();
+			Potato.Cleanup();
+			EnemyTargeting.Cleanup();
+			DebuffFactory.Cleanup();
+			InteractablesStatus.Cleanup();
+		}
 	}
 }

@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class MicrowaveItemButton : MyButton
@@ -12,30 +15,38 @@ public class MicrowaveItemButton : MyButton
 
 	public void Set(MicrowaveUi microwaveUi, EItem eItem)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238A0B8) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'this' (function parameter, type MicrowaveItemButton)}) and cannot be created as IL.");
+		this.microwaveUi = microwaveUi;
+		itemData = DataManager.Instance.GetItem(eItem);
+		icon.texture = itemData.icon;
 	}
 
 	public void SelectUpgrade()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x238A199) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (itemData.maxAmount > 0 && MyPlayer.Instance.inventory.itemInventory.GetAmount(itemData.eItem) >= itemData.maxAmount)
+		{
+			Dictionary<string, string> dictionary = new Dictionary<string, string>();
+			dictionary.Add("maxAmount", itemData.maxAmount.ToString());
+			dictionary.Add("itemName", itemData.GetName());
+			string localizedString = LocalizationUtility.GetLocalizedString("PopupText", "MICROWAVE_MAX_ITEMS", dictionary);
+			AlwaysUi.Instance.UiTextPopup.SetText(localizedString, base.transform.position, Color.red);
+		}
+		else
+		{
+			microwaveUi.SelectUpgrade(itemData.eItem);
+		}
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238A430) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238A440) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
 	}
 
 	protected override void OnClick()
 	{
-	}
-
-	public MicrowaveItemButton()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238A460) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

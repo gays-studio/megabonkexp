@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,36 +18,122 @@ public class KeyDisplay : MonoBehaviour
 
 	public void SetKey(KeyCode key)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219936C) is corrupt (Mismatched instance parameter. Expecting an instance of ControllerManager, actually {'local3' (type System.Int32)}) and cannot be created as IL.");
+		if (ControllerManager.Instance.GetGlyph(key, out var glyphTexture))
+		{
+			SetGlyph(glyphTexture);
+		}
+		else
+		{
+			SetNonGlyph(key);
+		}
 	}
 
 	private void SetGlyph(Texture glyphTexture)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21993AE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.gameObject.SetActive(false);
+		glyph.gameObject.SetActive(true);
+		glyph.texture = glyphTexture;
+		glyph.gameObject.SetActive(true);
 	}
 
 	private void SetNonGlyph(KeyCode keycode)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2199481) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		background.gameObject.SetActive(true);
+		glyph.gameObject.SetActive(false);
+		text.text = GetKeyName(keycode);
+		Invoke("Refresh", Time.deltaTime);
+		textSizer.Recalculate();
+		textSizer.Refresh();
+		text.ForceMeshUpdate();
+		textSizer.Recalculate();
+		textSizer.Refresh();
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219977E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.rectTransform.sizeDelta = text.rectTransform.sizeDelta;
 	}
 
 	public static string GetKeyName(KeyCode key)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2199660) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		string text = key.ToString();
+		if (text == "-1")
+		{
+			return "MWheel Down";
+		}
+		if (text == "-2")
+		{
+			return "MWheel Up";
+		}
+		if (text.StartsWith("Mouse") && int.TryParse(text.Substring("Mouse".Length), out var result))
+		{
+			text = $"Mouse{result + 1}";
+		}
+		return text.Replace("Alpha", "");
 	}
 
 	public static string GetControllerButtonName(KeyCode keycode)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2199845) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		string text = keycode.ToString();
+		if (text.StartsWith("Joystick") && buttonMappings.TryGetValue(keycode, out var value))
+		{
+			return value;
+		}
+		return text;
 	}
 
 	static KeyDisplay()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21999C2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		buttonMappings = new Dictionary<KeyCode, string>
+		{
+			{
+				KeyCode.JoystickButton0,
+				"A"
+			},
+			{
+				KeyCode.JoystickButton1,
+				"B"
+			},
+			{
+				KeyCode.JoystickButton2,
+				"X"
+			},
+			{
+				KeyCode.JoystickButton3,
+				"Y"
+			},
+			{
+				KeyCode.JoystickButton4,
+				"LB"
+			},
+			{
+				KeyCode.JoystickButton5,
+				"RB"
+			},
+			{
+				KeyCode.JoystickButton6,
+				"Back"
+			},
+			{
+				KeyCode.JoystickButton7,
+				"Start"
+			},
+			{
+				KeyCode.JoystickButton8,
+				"L3"
+			},
+			{
+				KeyCode.JoystickButton9,
+				"R3"
+			},
+			{
+				KeyCode.JoystickButton10,
+				"LT"
+			},
+			{
+				KeyCode.JoystickButton11,
+				"RT"
+			}
+		};
 	}
 }

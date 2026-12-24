@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class FlipAnimationFox : MonoBehaviour
@@ -19,21 +18,61 @@ public class FlipAnimationFox : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2188452) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		AnimatorStateInfo currentAnimatorStateInfo = animator.GetCurrentAnimatorStateInfo(0);
+		if (currentAnimatorStateInfo.IsName("Jump"))
+		{
+			float normalizedTime = currentAnimatorStateInfo.normalizedTime;
+			if (!isJumping)
+			{
+				isJumping = true;
+				OnJumpAnimationStart();
+			}
+			else if (normalizedTime < lastAnimationTime)
+			{
+				OnJumpAnimationFinishOrInterrupted();
+				OnJumpAnimationStart();
+			}
+			lastAnimationTime = normalizedTime;
+		}
+		else if (isJumping)
+		{
+			isJumping = false;
+			OnJumpAnimationFinishOrInterrupted();
+		}
 	}
 
 	private void OnJumpAnimationStart()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21885CB) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		jumpCount++;
+		if (jumpCount % 2 == 0)
+		{
+			flipTransform.localScale = new Vector3(-1f, 1f, 1f);
+			FlipHandhelds(flip: true);
+		}
+		else
+		{
+			flipTransform.localScale = Vector3.one;
+			FlipHandhelds(flip: false);
+		}
 	}
 
 	private void OnJumpAnimationFinishOrInterrupted()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218868A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		flipTransform.localScale = Vector3.one;
+		FlipHandhelds(flip: false);
 	}
 
 	private void FlipHandhelds(bool flip)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21886DF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		GameObject[] array = defaultHandhelds;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].SetActive(!flip);
+		}
+		array = flippedHandhelds;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].SetActive(flip);
+		}
 	}
 }

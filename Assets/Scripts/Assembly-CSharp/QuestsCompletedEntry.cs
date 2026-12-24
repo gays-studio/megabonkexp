@@ -1,5 +1,5 @@
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Animation;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +20,12 @@ public class QuestsCompletedEntry : MonoBehaviour
 
 	public void Set(MyAchievement achievement)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237BEFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.texture = achievement.GetIcon();
+		t_name.text = achievement.GetDisplayName();
+		t_description.text = achievement.GetUnlockRequirement();
+		t_unlock.text = achievement.GetUnlockedString();
+		base.transform.localScale = Vector3.zero;
+		uiAnimation.Scale(1f, 0.2f, EEasing.InOutCirc);
+		myButton.gameObject.SetActive(true);
 	}
 }

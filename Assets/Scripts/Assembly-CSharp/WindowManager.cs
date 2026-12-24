@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Managers;
+using UnityEngine;
+using UnityEngine.EventSystems;
 
 public static class WindowManager
 {
-	public static List<Window> openWindows;
+	public static List<Window> openWindows = new List<Window>();
 
 	public static Window activeWindow;
 
@@ -12,46 +15,88 @@ public static class WindowManager
 
 	public static void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B3712) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (activeWindow != null && !Cursor.visible && Input.mousePositionDelta.magnitude > 0.1f)
+		{
+			Cursor.visible = true;
+			Cursor.lockState = CursorLockMode.None;
+		}
 	}
 
 	public static void CloseAll()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B38CF) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		foreach (Window item in openWindows.ToList())
+		{
+			if (!(item == null) && !(item.gameObject == null))
+			{
+				item.Close();
+			}
+		}
+		openWindows.Clear();
+		RefreshCursor();
 	}
 
 	public static void WindowOpened(Window newWindow)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B3C11) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (activeWindow != null)
+		{
+			activeWindow.UnfocusWindow();
+		}
+		newWindow.FocusWindow();
+		activeWindow = newWindow;
+		openWindows.Add(newWindow);
+		RefreshCursor();
+		A_WindowOpened?.Invoke(newWindow);
 	}
 
 	public static void WindowClosed(Window closedWindow)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B3D51) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		openWindows.Remove(closedWindow);
+		if (openWindows.Count > 0)
+		{
+			activeWindow = openWindows[openWindows.Count - 1];
+			activeWindow.FocusWindow();
+		}
+		else
+		{
+			activeWindow = null;
+			AlwaysUi.Instance?.selectionArrow?.Hide();
+			EventSystem.current?.SetSelectedGameObject(null);
+			ButtonManager.SetNull();
+		}
+		RefreshCursor();
 	}
 
 	public static void RefreshCursor()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B3B3A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (activeWindow != null && !MyInputManager.IsUsingController())
+		{
+			Cursor.visible = true;
+			Cursor.lockState = CursorLockMode.None;
+		}
+		else
+		{
+			Cursor.visible = false;
+			Cursor.lockState = CursorLockMode.Locked;
+		}
 	}
 
 	public static bool HasOpenWindow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B3F9B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return openWindows.Count > 0;
 	}
 
 	public static int GetNumOpenWindows()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B402B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return openWindows.Count;
 	}
 
 	public static void OnGUI()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B4130) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
-	}
-
-	static WindowManager()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B42EF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		for (int i = 0; i < openWindows.Count; i++)
+		{
+			GUI.color = ((openWindows[i] == activeWindow) ? Color.green : Color.white);
+			GUI.Box(new Rect(10f, (float)i * 30f + 10f, 200f, 30f), openWindows[i].name);
+		}
+		GUI.color = Color.white;
 	}
 }

@@ -1,68 +1,10 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.MapGeneration;
 using UnityEngine;
 
 public class MapGenerationFinalBoss : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CGenerateMap_003Ed__15 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public MapGenerationFinalBoss _003C_003E4__this;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D5E54) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D5EA4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CGenerateMap_003Ed__15(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22D58C9) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D5E70) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public MapData testMapData;
 
 	public StageData testStageData;
@@ -93,17 +35,45 @@ public class MapGenerationFinalBoss : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D577D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		StartCoroutine(GenerateMap());
 	}
 
-	[IteratorStateMachine(typeof(_003CGenerateMap_003Ed__15))]
 	private IEnumerator GenerateMap()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D57FD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnityEngine.Random.Range(0, int.MaxValue);
+		gameManager.CreateInstances();
+		StageData currentStage = MapController.currentStage;
+		MapData currentMap = MapController.currentMap;
+		Vector3 zero = Vector3.zero;
+		Vector3 vector = Vector3.one * 300f;
+		spawnPosition = spawnTransform.position;
+		spawnDirection = spawnTransform.forward;
+		worldMeshRenderer.sharedMaterial = currentMap.finalStageMaterial;
+		MeshRenderer[] array = renderersForMaterial;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].sharedMaterial = currentMap.finalStageMaterial;
+		}
+		if (currentStage.grassMaterial != null && currentStage.grassPerChunk > 0)
+		{
+			grassRenderer.Set(currentStage.grassMaterial, currentStage.grassPerChunk);
+			grassRenderer.gameObject.SetActive(value: true);
+		}
+		colliderBox.transform.position = zero + Vector3.down * vector.y * 0.5f + Vector3.down * 5f;
+		colliderBox.transform.localScale = new Vector3(vector.x, vector.y + 200f, vector.z);
+		MapInfo.mapBoundsLower = zero - vector * 0.5f;
+		MapInfo.mapBoundsUpper = zero + vector * 0.5f;
+		currentStage.ApplyFogAndSky(sunLight);
+		currentStage.SpawnParticles();
+		RenderSettings.fogDensity = 0.005f;
+		minimapMesh.Set(worldMeshFilter.sharedMesh, currentStage.fogColor);
+		yield break;
 	}
 
 	public GameObject Spawn()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D1B4C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GameObject gameObject = UnityEngine.Object.Instantiate(spawnPortal, spawnPosition, Quaternion.LookRotation(-spawnDirection));
+		gameObject.GetComponent<SpawnPlayerPortal>().StartPortal();
+		return gameObject;
 	}
 }

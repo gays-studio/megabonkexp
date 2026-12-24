@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 
 public class ConsistentRandom : Random
 {
@@ -13,45 +12,115 @@ public class ConsistentRandom : Random
 
 	private int inextp;
 
-	private int[] SeedArray;
+	private int[] SeedArray = new int[56];
 
 	public ConsistentRandom()
+		: this(Environment.TickCount)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234B9D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
 	}
 
 	public ConsistentRandom(int seed)
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x23472C0) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		int num = ((seed == int.MinValue) ? int.MaxValue : Math.Abs(seed));
+		int num2 = 161803398 - num;
+		SeedArray[55] = num2;
+		int num3 = 1;
+		for (int i = 1; i < 55; i++)
+		{
+			int num4 = 21 * i % 55;
+			SeedArray[num4] = num3;
+			num3 = num2 - num3;
+			if (num3 < 0)
+			{
+				num3 += int.MaxValue;
+			}
+			num2 = SeedArray[num4];
+		}
+		for (int j = 1; j < 5; j++)
+		{
+			for (int k = 1; k < 56; k++)
+			{
+				SeedArray[k] -= SeedArray[1 + (k + 30) % 55];
+				if (SeedArray[k] < 0)
+				{
+					SeedArray[k] += int.MaxValue;
+				}
+			}
+		}
+		inext = 0;
+		inextp = 21;
 	}
 
 	protected override double Sample()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234B9F7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		return (double)InternalSample() * 4.656612875245797E-10;
 	}
 
 	private int InternalSample()
 	{
-		throw new AnalysisFailedException("An action of type ConditionalMoveAction at (0x234BA8B) is corrupt (Local il2cppMethodInfo is a function parameter but is missing its parameter definition) and cannot be created as IL.");
+		int num = inext;
+		int num2 = inextp;
+		if (++num >= 56)
+		{
+			num = 1;
+		}
+		if (++num2 >= 56)
+		{
+			num2 = 1;
+		}
+		int num3 = SeedArray[num] - SeedArray[num2];
+		if (num3 == int.MaxValue)
+		{
+			num3--;
+		}
+		if (num3 < 0)
+		{
+			num3 += int.MaxValue;
+		}
+		SeedArray[num] = num3;
+		inext = num;
+		inextp = num2;
+		return num3;
 	}
 
 	public override int Next()
 	{
-		throw new AnalysisFailedException("An action of type ConditionalMoveAction at (0x234BB0B) is corrupt (Local il2cppMethodInfo is a function parameter but is missing its parameter definition) and cannot be created as IL.");
+		return InternalSample();
 	}
 
 	private double GetSampleForLargeRange()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234BB77) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		int num = InternalSample();
+		if (InternalSample() % 2 == 0)
+		{
+			num = -num;
+		}
+		return ((double)num + 2147483646.0) / 4294967293.0;
 	}
 
 	public override int Next(int minValue, int maxValue)
 	{
-		throw new AnalysisFailedException("An action of type SubtractRegFromRegAction at (0x234BC7F) is corrupt (Missing an argument) and cannot be created as IL.");
+		if (minValue > maxValue)
+		{
+			throw new ArgumentOutOfRangeException("minValue");
+		}
+		long num = (long)maxValue - (long)minValue;
+		if (num <= int.MaxValue)
+		{
+			return (int)(Sample() * (double)num) + minValue;
+		}
+		return (int)((long)(GetSampleForLargeRange() * (double)num) + minValue);
 	}
 
 	public override void NextBytes(byte[] buffer)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234BD17) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (buffer == null)
+		{
+			throw new ArgumentNullException("buffer");
+		}
+		for (int i = 0; i < buffer.Length; i++)
+		{
+			buffer[i] = (byte)(InternalSample() % 256);
+		}
 	}
 }

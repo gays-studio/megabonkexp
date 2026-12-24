@@ -1,7 +1,10 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MapMenu : MonoBehaviour
 {
@@ -23,32 +26,74 @@ public class MapMenu : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239682C) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		mapButtons = new List<MyButtonMap>();
+		mapButtons.Add(mapPrefabUi.GetComponent<MyButtonMap>());
+		List<MapData> list = DataManager.Instance.maps.ToList();
+		for (int i = 0; i < MyAchievements.fakeMaps; i++)
+		{
+			list.Add(null);
+		}
+		int num = 0;
+		foreach (MapData item in list)
+		{
+			if (num >= mapButtons.Count)
+			{
+				MyButtonMap component = UnityEngine.Object.Instantiate(mapPrefabUi, mapGridParent).GetComponent<MyButtonMap>();
+				mapButtons.Add(component);
+			}
+			mapButtons[num].SetMap(item);
+			num++;
+		}
+		OnSelectMap(mapButtons[0]);
+		MyButtonMap.A_Select += OnSelectMap;
+		MyButtonMap.A_Confirm += OnConfirmMap;
+		Invoke("RefreshArrow", 0.1f);
 	}
 
 	private void RefreshArrow()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397042) is corrupt (Mismatched instance parameter. Expecting an instance of SelectionArrow, actually {'this' (function parameter, type MapMenu)}) and cannot be created as IL.");
+		AlwaysUi.Instance.selectionArrow.Refresh();
 	}
 
 	private void OnSelectMap(MyButtonMap mapButton)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2396E8B) is corrupt (Mismatched instance parameter. Expecting an instance of MyButton, actually {'this' (function parameter, type MapMenu)}) and cannot be created as IL.");
+		Navigation navigation = b_confirm.GetButton().navigation;
+		navigation.selectOnUp = mapButton.GetButton();
+		b_confirm.GetButton().navigation = navigation;
+		selectedMap = mapButton.mapData;
+		windowBackEscape.enabled = true;
+		selectedButton = mapButton;
+		if (mapButton.mapData == null)
+		{
+			b_confirm.SetInteractable(interactable: false);
+			t_buttonDisabledText.text = "Unavailable\nin demo :(";
+		}
+		else
+		{
+			b_confirm.SetInteractable(interactable: true);
+		}
 	}
 
 	private void OnConfirmMap(MyButtonMap mapButton)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397098) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		ButtonManager.ForceHoverButton(b_confirm);
+		mapButton.StartHover();
+		windowBackEscape.enabled = false;
+		selectedButton = mapButton;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x239713A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (MyInputManager.GetButtonDown(MyInputManager.UICancel) && !windowBackEscape.enabled)
+		{
+			ButtonManager.ForceHoverButton(selectedButton);
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23971FF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonMap.A_Select -= OnSelectMap;
+		MyButtonMap.A_Confirm -= OnConfirmMap;
 	}
 
 	public void StartMap()

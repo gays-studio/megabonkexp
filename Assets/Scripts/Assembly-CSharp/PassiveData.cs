@@ -1,5 +1,4 @@
 using Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -18,16 +17,19 @@ public class PassiveData : ScriptableObject
 
 	public string GetName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BBFB8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizedName.GetLocalizedString();
 	}
 
 	public string GetDescription()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BBFDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return dummyPassive.GetDescription(localizedDescription);
 	}
 
 	public void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BB0A6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (dummyPassive == null)
+		{
+			dummyPassive = PassiveAbilityFactory.CreatePassiveAbility(this);
+		}
 	}
 }

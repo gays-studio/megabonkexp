@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class RandomSfx : MonoBehaviour
@@ -21,31 +20,62 @@ public class RandomSfx : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21816FD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Init();
+		if (playOnAwake)
+		{
+			Play();
+		}
 	}
 
 	private void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2181793) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (defaultVolume == -1f)
+		{
+			if (s == null)
+			{
+				s = GetComponent<AudioSource>();
+			}
+			if (s != null)
+			{
+				defaultVolume = s.volume;
+			}
+		}
 	}
 
 	public void Play(float delay = 0f, float volumeMultiplier = 1f)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CE4F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Init();
+		if (sounds != null && sounds.Length != 0)
+		{
+			s.volume = defaultVolume * volumeMultiplier * (1f + UnityEngine.Random.Range(0f - randomVolume, randomVolume));
+			s.clip = sounds[UnityEngine.Random.Range(0, sounds.Length)];
+			s.pitch = UnityEngine.Random.Range(minPitch, maxPitch);
+			if (s.enabled)
+			{
+				s.PlayDelayed(delay);
+			}
+		}
 	}
 
 	public void Stop()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2181818) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		s.Stop();
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2181882) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (s == null)
+		{
+			s = GetComponent<AudioSource>();
+		}
 	}
 
 	public RandomSfx()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21818CE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		maxPitch = 0.94f;
+		minPitch = 1.06f;
+		randomVolume = 0.1f;
+		playOnAwake = true;
+		defaultVolume = -1f;
 	}
 }

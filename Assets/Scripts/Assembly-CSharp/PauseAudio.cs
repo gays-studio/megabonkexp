@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class PauseAudio : MonoBehaviour
@@ -9,21 +9,30 @@ public class PauseAudio : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2181313) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause += OnPause;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2181443) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause -= OnPause;
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x218152D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		source = GetComponent<AudioSource>();
 	}
 
 	private void OnPause(bool paused)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218155D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (source.isPlaying && paused)
+		{
+			source.Pause();
+			isPaused = true;
+		}
+		else if (isPaused)
+		{
+			source.UnPause();
+			isPaused = false;
+		}
 	}
 }

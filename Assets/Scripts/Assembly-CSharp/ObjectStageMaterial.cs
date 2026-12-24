@@ -1,5 +1,5 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class ObjectStageMaterial : MonoBehaviour
@@ -18,11 +18,23 @@ public class ObjectStageMaterial : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22DA1D1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int stageIndex = MapController.GetStageIndex();
+		StageMaterial[] array = stageMaterials;
+		foreach (StageMaterial stageMaterial in array)
+		{
+			if (stageMaterial.stageIndex == stageIndex)
+			{
+				meshRenderer.material = stageMaterial.material;
+				break;
+			}
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DA302) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (meshRenderer == null)
+		{
+			meshRenderer = GetComponent<MeshRenderer>();
+		}
 	}
 }

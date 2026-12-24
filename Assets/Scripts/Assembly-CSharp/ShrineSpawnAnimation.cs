@@ -1,12 +1,13 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using MilkShake;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class ShrineSpawnAnimation : MonoBehaviour
 {
 	public float offset;
 
-	private float moveOverTime;
+	private float moveOverTime = 3f;
 
 	public ShakePreset shakePreset;
 
@@ -20,16 +21,21 @@ public class ShrineSpawnAnimation : MonoBehaviour
 
 	public void Activate()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21893C8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		started = true;
+		base.gameObject.SetActive(value: true);
+		base.transform.position += Vector3.down * offset;
+		fromPos = base.transform.position;
+		toPos = base.transform.position + Vector3.up * offset;
+		PlayerCamera.Instance.shaker.Shake(shakePreset);
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218958A) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ShrineSpawnAnimation()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21896B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (started && timer < moveOverTime)
+		{
+			timer = Mathf.Min(moveOverTime, timer + MyTime.fixedDeltaTime);
+			float t = timer / moveOverTime;
+			base.transform.position = Vector3.Lerp(fromPos, toPos, Easing.OutCirc(t));
+		}
 	}
 }

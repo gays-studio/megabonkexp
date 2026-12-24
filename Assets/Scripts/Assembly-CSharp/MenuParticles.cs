@@ -1,5 +1,5 @@
+using System;
 using Coffee.UIExtensions;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MenuParticles : MonoBehaviour
@@ -14,12 +14,20 @@ public class MenuParticles : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x23426AA) is corrupt (FieldRead is null) and cannot be created as IL.");
+		Instance = this;
 	}
 
 	public void CoinEffect(Vector3 position)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2342752) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		GameObject obj = UnityEngine.Object.Instantiate(coinEffect, cointEffectParent.transform);
+		obj.transform.position = new Vector3(position.x, position.y, 0f);
+		ParticleSystem ps = obj.transform.GetChild(0).GetComponent<ParticleSystem>();
+		coinAttractor.AddParticleSystem(ps);
+		DestroyObject component = obj.GetComponent<DestroyObject>();
+		component.OnDestroy = (Action)Delegate.Combine(component.OnDestroy, (Action)delegate
+		{
+			coinAttractor.RemoveParticleSystem(ps);
+		});
 	}
 
 	public void OnCoinCollected()

@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModifiers;
 using UnityEngine;
 
 public class InvertedSettingTroll : MonoBehaviour
@@ -13,26 +14,52 @@ public class InvertedSettingTroll : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2198D09) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		betterSetting = GetComponent<BetterSetting>();
+		Refresh();
+		CurrentSettings.A_SettingUpdated += OnSettingUpdated;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21991F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
 	}
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21992E5) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "vsync")
+		{
+			Refresh();
+		}
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2198E3A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance == null || SaveManager.Instance.config == null)
+		{
+			return;
+		}
+		float time = Time.time;
+		if (!ChallengeModifierInvertedControls.disableInvertedControlsOptions)
+		{
+			betterSetting.Enable();
+		}
+		else if (trollStage == 0 || time - startedTrollingTime > trollCooldownSeconds)
+		{
+			if (GameManager.Instance != null)
+			{
+				startedTrollingTime = Time.time;
+				trollStage = 1;
+				betterSetting.Disable(LocalizationUtility.GetLocalizedString("Other", "TROLL_INVERTED_CONTROLS") ?? "");
+			}
+			else
+			{
+				betterSetting.Disable(LocalizationUtility.GetLocalizedString("Other", "TROLL_INVERTED_CONTROLS_2") ?? "");
+			}
+		}
 	}
 
 	public InvertedSettingTroll()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2199310) is corrupt (Instance or field is null) and cannot be created as IL.");
+		trollCooldownSeconds = 20f;
 	}
 }

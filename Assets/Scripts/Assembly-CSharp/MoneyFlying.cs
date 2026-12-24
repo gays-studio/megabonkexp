@@ -1,11 +1,15 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class MoneyFlying : MonoBehaviour
 {
-	public static int maxMoneyObjects;
+	public static int maxMoneyObjects = 30;
 
-	public int value;
+	public int value = 1;
 
 	private bool pickedUp;
 
@@ -27,7 +31,7 @@ public class MoneyFlying : MonoBehaviour
 
 	private float rndSpeed;
 
-	private float rndMaxSpeed;
+	private float rndMaxSpeed = 40f;
 
 	private float rndTime;
 
@@ -35,41 +39,92 @@ public class MoneyFlying : MonoBehaviour
 
 	public void Set(int value, Vector3 pos)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2302476) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		base.transform.position = pos;
+		lastPosition = pos;
+		this.value = value;
+		pickedUp = false;
+		speed = -20f;
+		target = MyPlayer.Instance.transform;
+		randomDir = (UnityEngine.Random.insideUnitSphere + Vector3.up).normalized;
+		rndSpeed = rndMaxSpeed;
+		rndTime = 0f;
+		RefreshVisuals();
 	}
 
 	public void AddValue(int value)
 	{
+		this.value += value;
 		RefreshVisuals();
 	}
 
 	private void RefreshVisuals()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230270E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Color startColor = colorTier1;
+		float num = 0.4f;
+		if (value >= MoneyUtility.moneyTiers[0])
+		{
+			startColor = colorTier3;
+			num = 1f;
+		}
+		else if (value >= MoneyUtility.moneyTiers[1])
+		{
+			startColor = colorTier2;
+			num = 0.8f;
+		}
+		if (num != currentSize)
+		{
+			ps.startColor = startColor;
+			ps.transform.localScale = Vector3.one * num;
+			currentSize = num;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230289D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		lastPosition = base.transform.position;
+		Vector3 normalized = (target.position - base.transform.position).normalized;
+		base.transform.position += normalized * MyTime.deltaTime * speed;
+		bool flag = MyTime.finalSwarmTimer > 10f;
+		float num = (flag ? 150f : 50f);
+		if (speed < num)
+		{
+			speed = Mathf.Lerp(speed, num, MyTime.deltaTime * (flag ? 4f : 2f));
+		}
+		if (rndTime < 1f)
+		{
+			rndTime += Time.deltaTime;
+			rndSpeed = Mathf.Lerp(rndMaxSpeed, 0f, Easing.OutCirc(rndTime));
+			base.transform.position += randomDir * MyTime.deltaTime * rndSpeed;
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2302CCB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!pickedUp)
+		{
+			float num = ((MyTime.finalSwarmTimer > 10f) ? 2f : 0.25f);
+			if (DistancePointToSegment(target.position, lastPosition, base.transform.position) <= num)
+			{
+				Pickup();
+			}
+		}
 	}
 
 	private float DistancePointToSegment(Vector3 p, Vector3 a, Vector3 b)
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x230304D) is corrupt (Return value has a type of System.Void*, expecting an object of type System.Single) and cannot be created as IL.");
+		Vector3 vector = b - a;
+		Vector3 lhs = p - a;
+		float num = Mathf.Clamp01(Vector3.Dot(lhs, vector) / vector.sqrMagnitude);
+		Vector3 b2 = a + vector * num;
+		return Vector3.Distance(p, b2);
 	}
 
 	private void Pickup()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23030C6) is corrupt (Mismatched instance parameter. Expecting an instance of AudioManager, actually {'this' (function parameter, type MoneyFlying)}) and cannot be created as IL.");
-	}
-
-	public MoneyFlying()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2303190) is corrupt (Instance or field is null) and cannot be created as IL.");
+		AudioManager.Instance.PlayGold();
+		GameManager.Instance.GetPlayerInventory().ChangeGold(value);
+		base.gameObject.SetActive(value: false);
+		PoolManager.Instance.goldPool.Release(base.gameObject);
 	}
 }

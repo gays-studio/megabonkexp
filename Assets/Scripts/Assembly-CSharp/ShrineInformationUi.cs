@@ -1,5 +1,6 @@
+using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.UI;
 using UnityEngine;
 
 public class ShrineInformationUi : MonoBehaviour
@@ -10,16 +11,26 @@ public class ShrineInformationUi : MonoBehaviour
 
 	private List<ShrineInformationPrefab> entries;
 
-	private int ticksUntilInit;
+	private int ticksUntilInit = 5;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2364D75) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdate));
+		MapGenerationController.A_GenerationComplete = (Action)Delegate.Combine(MapGenerationController.A_GenerationComplete, new Action(OnMapGenerated));
+		InteractablesStatus.A_InteractableUsed = (Action<string>)Delegate.Combine(InteractablesStatus.A_InteractableUsed, new Action<string>(OnInteractableStatusUpdate));
+		InteractablesStatus.A_InteractableSpawned = (Action<string>)Delegate.Combine(InteractablesStatus.A_InteractableSpawned, new Action<string>(OnInteractableSpawned));
+		GameManager.A_DungeonStarted = (Action)Delegate.Combine(GameManager.A_DungeonStarted, new Action(Refresh));
+		GameManager.A_DungeonEnded = (Action)Delegate.Combine(GameManager.A_DungeonEnded, new Action(Refresh));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2365245) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdate));
+		MapGenerationController.A_GenerationComplete = (Action)Delegate.Remove(MapGenerationController.A_GenerationComplete, new Action(OnMapGenerated));
+		InteractablesStatus.A_InteractableUsed = (Action<string>)Delegate.Remove(InteractablesStatus.A_InteractableUsed, new Action<string>(OnInteractableStatusUpdate));
+		InteractablesStatus.A_InteractableSpawned = (Action<string>)Delegate.Remove(InteractablesStatus.A_InteractableSpawned, new Action<string>(OnInteractableSpawned));
+		GameManager.A_DungeonStarted = (Action)Delegate.Remove(GameManager.A_DungeonStarted, new Action(Refresh));
+		GameManager.A_DungeonEnded = (Action)Delegate.Remove(GameManager.A_DungeonEnded, new Action(Refresh));
 	}
 
 	private void Start()
@@ -29,12 +40,20 @@ public class ShrineInformationUi : MonoBehaviour
 
 	private void OnInteractableSpawned(string debugName)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2365860) is corrupt (Instance or field is null) and cannot be created as IL.");
+		ticksUntilInit = 5;
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x2365875) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (ticksUntilInit > 0)
+		{
+			ticksUntilInit--;
+		}
+		if (ticksUntilInit == 0)
+		{
+			ticksUntilInit = -1;
+			Init();
+		}
 	}
 
 	private void OnMapGenerated()
@@ -45,12 +64,31 @@ public class ShrineInformationUi : MonoBehaviour
 
 	private void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23659F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (entries != null)
+		{
+			foreach (ShrineInformationPrefab entry in entries)
+			{
+				UnityEngine.Object.Destroy(entry.gameObject);
+			}
+		}
+		prefab.SetActive(value: true);
+		entries = new List<ShrineInformationPrefab>();
+		List<KeyValuePair<string, InteractablesStatus.InteractableStatusContainer>> list = new List<KeyValuePair<string, InteractablesStatus.InteractableStatusContainer>>(InteractablesStatus.interactablesByName);
+		list.Sort((KeyValuePair<string, InteractablesStatus.InteractableStatusContainer> a, KeyValuePair<string, InteractablesStatus.InteractableStatusContainer> b) => string.Compare(a.Key, b.Key, StringComparison.Ordinal));
+		foreach (KeyValuePair<string, InteractablesStatus.InteractableStatusContainer> item in list)
+		{
+			ShrineInformationPrefab component = UnityEngine.Object.Instantiate(prefab, prefab.transform.parent).GetComponent<ShrineInformationPrefab>();
+			component.Set(item.Value, item.Key);
+			entries.Add(component);
+		}
+		prefab.SetActive(value: false);
+		Refresh();
+		Invoke("Rebuild", 0.1f);
 	}
 
 	private void Rebuild()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23661E3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UiUtility.RebuildUi(base.transform);
 	}
 
 	private void OnInteractableStatusUpdate(string name)
@@ -60,21 +98,34 @@ public class ShrineInformationUi : MonoBehaviour
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23660BE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!parent.gameObject.activeSelf || entries == null)
+		{
+			return;
+		}
+		foreach (ShrineInformationPrefab entry in entries)
+		{
+			entry.Refresh();
+		}
+		UiUtility.RebuildUi(base.transform);
 	}
 
 	private void CheckVisible()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2365666) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null))
+		{
+			parent.gameObject.SetActive(SaveManager.Instance.config.cfGameSettings.debug_shrines == 1);
+			if (parent.gameObject.activeSelf)
+			{
+				Refresh();
+			}
+		}
 	}
 
 	private void OnSettingUpdate(string name, object oldVal, object newVal)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2366245) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
-	}
-
-	public ShrineInformationUi()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2366270) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(name != "debug_shrines"))
+		{
+			CheckVisible();
+		}
 	}
 }

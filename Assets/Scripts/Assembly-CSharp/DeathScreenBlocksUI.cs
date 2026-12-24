@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class DeathScreenBlocksUI : MonoBehaviour
 {
@@ -15,16 +15,25 @@ public class DeathScreenBlocksUI : MonoBehaviour
 
 	public void StartTransition(float transitionTime)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2379605) is corrupt (Instance or field is null) and cannot be created as IL.");
+		this.transitionTime = transitionTime;
+		started = true;
+		gameObject.SetActive(true);
+		material.SetFloat("_Progress", 0f);
+		audio.Play();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23796E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (started)
+		{
+			timer += Time.deltaTime / transitionTime;
+			float value = Easing.InQuad(timer);
+			material.SetFloat("_Progress", value);
+		}
 	}
 
 	public DeathScreenBlocksUI()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2379740) is corrupt (Instance or field is null) and cannot be created as IL.");
+		transitionTime = 3f;
 	}
 }

@@ -1,5 +1,4 @@
 using Actors.Enemies;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class EnemyDisplay : MonoBehaviour
@@ -12,30 +11,43 @@ public class EnemyDisplay : MonoBehaviour
 
 	public LayerMask layerMask;
 
-	private float cameraDistance;
+	private float cameraDistance = 1f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239D7B2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonLog.A_EnemySelected += SetEnemy;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239D8C2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonLog.A_EnemySelected -= SetEnemy;
 	}
 
 	public void SetEnemy(EEnemy eEnemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x239D9D0) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'this' (function parameter, type EnemyDisplay)}) and cannot be created as IL.");
+		EnemyData enemyData = DataManager.Instance.GetEnemyData(eEnemy);
+		if (enemyData == null)
+		{
+			animatedMesh.gameObject.SetActive(false);
+		}
+		else
+		{
+			animatedMesh.gameObject.SetActive(true);
+			animatedMesh.SetAnimation(enemyData.animation);
+			meshRenderer.material = enemyData.material;
+		}
+		EncapsulateEnemyRenderer();
+		animatedMesh.gameObject.layer = LayerMask.NameToLayer("UiCamera");
 	}
 
 	private void EncapsulateEnemyRenderer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239DADD) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public EnemyDisplay()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x239DD40) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Bounds bounds = meshRenderer.bounds;
+		Vector3 vector = bounds.max - bounds.min;
+		float num = Mathf.Max(vector.x, vector.y, vector.z);
+		float num2 = 2f * Mathf.Tan(0.5f * Mathf.Deg2Rad * camera.fieldOfView);
+		float num3 = cameraDistance * num / num2;
+		num3 += 0.5f * num;
+		camera.transform.position = bounds.center - num3 * camera.transform.forward;
 	}
 }

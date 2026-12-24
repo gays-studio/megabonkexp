@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class MinimapArrow : MonoBehaviour
@@ -14,11 +14,30 @@ public class MinimapArrow : MonoBehaviour
 
 	private void UpdateBossArrow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2370B5C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float num = Vector3.Distance(VectorExtensions.XZVector(MyPlayer.Instance.transform.position), VectorExtensions.XZVector(target.position));
+		bool enabled = meshRenderer.enabled;
+		float num2 = MyPlayer.Instance.minimapCamera.orthographicSize * 0.95f;
+		if (enabled && num < num2)
+		{
+			meshRenderer.enabled = false;
+			return;
+		}
+		if (!enabled && num > num2)
+		{
+			meshRenderer.enabled = true;
+			return;
+		}
+		if (enabled)
+		{
+			Vector3 vector = VectorExtensions.XZVector(target.position - MyPlayer.Instance.transform.position);
+			float num3 = Mathf.Atan2(vector.z, vector.x) * Mathf.Rad2Deg;
+			base.transform.rotation = Quaternion.Euler(90f, 0f - num3 + 90f, 0f);
+			base.transform.position = MyPlayer.Instance.minimapCamera.transform.position + vector.normalized * MyPlayer.Instance.minimapCamera.orthographicSize * 0.8f + Vector3.down * 20f;
+		}
 	}
 
 	private bool IsVisible()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2371098) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return meshRenderer.enabled;
 	}
 }

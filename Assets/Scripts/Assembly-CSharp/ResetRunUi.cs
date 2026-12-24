@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,26 +21,66 @@ public class ResetRunUi : MonoBehaviour
 
 	private float GetHoldTime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2372DFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return SaveManager.Instance.config.cfGameSettings.quick_reset_time;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2372EF6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance?.inventory == null || PlayerInput.IsConsoleOpen() || UiManager.Instance.encounterWindows.HasEncounter() || (MyTime.paused && !MyPlayer.Instance.IsDead()) || TransitionUI.Instance.isTransitioning)
+		{
+			if (holding)
+			{
+				StopProgress();
+			}
+			return;
+		}
+		if (restarting)
+		{
+			return;
+		}
+		if (holding)
+		{
+			UpdateBar();
+		}
+		if (SaveManager.Instance?.config != null && SaveManager.Instance.config.cfGameSettings.quick_reset != 0)
+		{
+			if (MyInputManager.GetButtonDown(MyInputManager.QuickReset))
+			{
+				StartProgress();
+			}
+			if (!MyInputManager.GetButton(MyInputManager.QuickReset) && holding)
+			{
+				StopProgress();
+			}
+		}
 	}
 
 	private void StartProgress()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237336B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		content.gameObject.SetActive(true);
+		startedHoldingTime = Time.time;
+		holding = true;
+		UpdateBar();
+		text.gameObject.SetActive(true);
+		text.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		text.CrossFadeAlpha(1f, 0.15f, ignoreTimeScale: true);
 	}
 
 	private void StopProgress()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237325B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		content.gameObject.SetActive(false);
+		holding = false;
+		text.gameObject.SetActive(false);
 	}
 
 	private void UpdateBar()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23732C6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		float fillAmount = Mathf.Clamp01((Time.time - startedHoldingTime) / GetHoldTime());
+		progressBar.fillAmount = fillAmount;
+		if (fillAmount >= 1f)
+		{
+			MapController.RestartRun();
+			StopProgress();
+		}
 	}
 }

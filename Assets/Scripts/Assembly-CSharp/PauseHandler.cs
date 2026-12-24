@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using Rewired;
 using Steamworks;
 using UnityEngine;
@@ -11,21 +10,32 @@ public class PauseHandler : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2385C85) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SteamManager.IsInitialized())
+		{
+			m_GameOverlayActivated = Callback<GameOverlayActivated_t>.Create(OnGameOverlayActivated);
+		}
+		ReInput.ControllerDisconnectedEvent += OnControllerDisconnected;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2385E7A) is corrupt (Mismatched instance parameter. Expecting an instance of Steamworks.Callback`1, actually {'this' (function parameter, type PauseHandler)}) and cannot be created as IL.");
+		m_GameOverlayActivated?.Dispose();
+		ReInput.ControllerDisconnectedEvent -= OnControllerDisconnected;
 	}
 
 	private void OnControllerDisconnected(ControllerStatusChangedEventArgs args)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2385F09) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance.config.cfControlSettings.pause_on_controller_disconnect != 0 && args.controllerType == ControllerType.Joystick)
+		{
+			pauseUi.Pause();
+		}
 	}
 
 	private void OnGameOverlayActivated(GameOverlayActivated_t pCallback)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23860A4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pCallback.m_bActive != 0)
+		{
+			pauseUi.Pause();
+		}
 	}
 }

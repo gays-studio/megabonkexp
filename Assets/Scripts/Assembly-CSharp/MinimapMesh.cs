@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.MapGeneration;
 using UnityEngine;
 
 public class MinimapMesh : MonoBehaviour
@@ -9,11 +9,17 @@ public class MinimapMesh : MonoBehaviour
 
 	public void Set(Mesh mesh, Color fogColor)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234EF33) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		meshFilter.sharedMesh = mesh;
+		Material sharedMaterial = meshRenderer.sharedMaterial;
+		sharedMaterial.SetFloat("_MinDistance", MapInfo.mapBoundsLower.y);
+		sharedMaterial.SetFloat("_MaxDistance", MapInfo.mapBoundsUpper.y);
 	}
 
 	private Color GetSaturatedColor(Color color)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234F01D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+		Color.RGBToHSV(color, out var H, out var S, out var V);
+		S = 1f;
+		return Color.HSVToRGB(H, S, V, hdr: true);
 	}
 }

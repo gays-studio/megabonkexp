@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class SlideEffect : MonoBehaviour
@@ -9,20 +9,41 @@ public class SlideEffect : MonoBehaviour
 
 	public GameObject dirtParticles;
 
-	private float minSpeed;
+	private float minSpeed = 8f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2355C43) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.SetParent(null);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2355C8A) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public SlideEffect()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2356160) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (MyPlayer.Instance?.playerMovement.GetRb() == null || MyPlayer.Instance.character == ECharacter.TonyMcZoom)
+		{
+			base.gameObject.SetActive(false);
+			return;
+		}
+		float speed = playerMovement.GetSpeed();
+		if (playerMovement.IsSliding() && speed >= minSpeed)
+		{
+			if (!parent.activeInHierarchy)
+			{
+				parent.SetActive(true);
+			}
+			base.transform.position = playerMovement.GetRbFeetPosition() + playerMovement.GetRb().velocity.normalized * 0.8f;
+			base.transform.rotation = Quaternion.LookRotation(playerMovement.GetRb().velocity.normalized);
+			if (playerMovement.grounded && !dirtParticles.activeInHierarchy)
+			{
+				dirtParticles.SetActive(true);
+			}
+			else if (!playerMovement.grounded && dirtParticles.activeInHierarchy)
+			{
+				dirtParticles.SetActive(false);
+			}
+		}
+		else if (parent.activeInHierarchy)
+		{
+			parent.SetActive(false);
+		}
 	}
 }

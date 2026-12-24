@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using MK.Toon;
 using UnityEngine;
 
 public class TestDeleteMe : MonoBehaviour
@@ -11,7 +11,12 @@ public class TestDeleteMe : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235DC63) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Renderer[] componentsInChildren = GetComponentsInChildren<Renderer>();
+		activeMaterials = new Material[componentsInChildren.Length];
+		for (int i = 0; i < componentsInChildren.Length; i++)
+		{
+			activeMaterials[i] = componentsInChildren[i].sharedMaterial;
+		}
 	}
 
 	private void Update()
@@ -20,21 +25,43 @@ public class TestDeleteMe : MonoBehaviour
 
 	private void SetColorBleed()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DD7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Material[] array = activeMaterials;
+		foreach (Material material in array)
+		{
+			Properties.iridescence.SetValue(material, Iridescence.On);
+			Properties.iridescenceColor.SetValue(material, Color.red);
+			Properties.iridescenceSize.SetValue(material, 0.18f);
+		}
 	}
 
 	private void SetNothing()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DEBE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Material[] array = activeMaterials;
+		foreach (Material material in array)
+		{
+			Properties.iridescence.SetValue(material, Iridescence.Off);
+		}
 	}
 
 	private void SetColorFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DF7F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Material[] array = activeMaterials;
+		foreach (Material material in array)
+		{
+			Properties.iridescence.SetValue(material, Iridescence.On);
+			Properties.iridescenceColor.SetValue(material, colorFreeze);
+			Properties.iridescenceSize.SetValue(material, 0.18f);
+		}
 	}
 
 	private void SetPoison()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235E0BF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Material[] array = activeMaterials;
+		foreach (Material material in array)
+		{
+			Properties.iridescence.SetValue(material, Iridescence.On);
+			Properties.iridescenceColor.SetValue(material, poisonColor);
+			Properties.iridescenceSize.SetValue(material, 0.5f);
+		}
 	}
 }

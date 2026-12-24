@@ -1,11 +1,13 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.UI;
+using Utility;
 
 public class BossLamp : MonoBehaviour
 {
-	private float chargeTime;
+	private float chargeTime = 3f;
 
 	private float chargeProgress;
 
@@ -55,9 +57,9 @@ public class BossLamp : MonoBehaviour
 
 	private bool charging;
 
-	private float pitchStart;
+	private float pitchStart = 0.5f;
 
-	private float pitchEnd;
+	private float pitchEnd = 1.5f;
 
 	private bool isTurnedOn;
 
@@ -67,55 +69,139 @@ public class BossLamp : MonoBehaviour
 
 	private bool wasLoopAudioPlayingWhenPaused;
 
-	private int randomDeactivateTimeMin;
+	private int randomDeactivateTimeMin = 20;
 
-	private int randomDeactivateTimeMax;
+	private int randomDeactivateTimeMax = 75;
 
 	private float timeToDeactivate;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234AC33) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause += OnPause;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234AD63) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause -= OnPause;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234AE60) is corrupt (Instance or field is null) and cannot be created as IL.");
+		hasPlayer = false;
+		minimapIcon.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+		circleParent.alpha = 0f;
+		zonePropertyBlock = new MaterialPropertyBlock();
+		zoneRenderer.GetPropertyBlock(zonePropertyBlock);
+		startColor = zoneColor;
+		startColor.a = 0f;
+		zonePropertyBlock.SetColor("_MainColor", Color.clear);
+		zoneRenderer.SetPropertyBlock(zonePropertyBlock);
+		zoneRenderer.enabled = false;
+		zoneRadius = zoneRenderer.gameObject.GetComponent<SphereCollider>().bounds.extents.x + 0.25f;
 	}
 
 	public bool HasPlayer()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2346685) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		float num = Vector3.Distance(zoneRenderer.transform.position, MyPlayer.Instance.transform.position);
+		if (isTurnedOn)
+		{
+			return num < zoneRadius;
+		}
+		return false;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B017) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (chargeProgress >= 1f || (chargeProgress <= 0f && !charging))
+		{
+			return;
+		}
+		if (charging)
+		{
+			chargeProgress += MyTime.deltaTime / chargeTime;
+		}
+		else
+		{
+			chargeProgress -= MyTime.deltaTime / (chargeTime * 0.25f);
+		}
+		if (chargeProgress >= 1f)
+		{
+			chargeProgress = 1f;
+			Complete();
+		}
+		else if (chargeProgress <= 0f)
+		{
+			chargeProgress = 0f;
+		}
+		audioLoop.pitch = Mathf.LerpUnclamped(pitchStart, pitchEnd, chargeProgress);
+		circleProgress.fillAmount = chargeProgress;
+		zonePropertyBlock.SetColor("_MainColor", Color.Lerp(startColor, zoneColor, chargeProgress));
+		zoneRenderer.SetPropertyBlock(zonePropertyBlock);
+		if (chargeProgress <= 0f)
+		{
+			chargeProgress = 0f;
+			zoneRenderer.enabled = false;
+		}
 	}
 
 	private void OnPause(bool paused)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B477) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (paused)
+		{
+			wasLoopAudioPlayingWhenPaused = audioLoop.isPlaying;
+			audioLoop.Pause();
+		}
+		else if (wasLoopAudioPlayingWhenPaused)
+		{
+			audioLoop.Play();
+		}
 	}
 
 	private void Complete()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234B205) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type BossLamp)}) and cannot be created as IL.");
+		light.SetActive(true);
+		isTurnedOn = true;
+		audioLoop.Stop();
+		audioComplete.Play();
+		circleParent.alpha = 0f;
+		finishedFx.Play();
+		minimapIcon.SetActive(false);
+		altarIcon.SetActive(false);
+		UnityEngine.Object.Instantiate(lampExplosionPrefab, base.transform.position, Quaternion.identity);
+		ControllerShaker.Shake(0, 0.4f, 0.2f);
+		ExtendRandomDeactivateTime();
+		lampRenderer.sharedMaterial = lampPostMaterial;
+		A_Activate?.Invoke();
 	}
 
 	public void Deactivate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2346A77) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isTurnedOn)
+		{
+			isTurnedOn = false;
+			charging = false;
+			chargeProgress = 0f;
+			light.SetActive(false);
+			zoneRenderer.enabled = false;
+			lampRenderer.sharedMaterial = lampPostMaterialOff;
+			randomGoOutEffect.Play();
+			minimapIcon.SetActive(true);
+			A_Deactivate?.Invoke();
+		}
 	}
 
 	private void OnTriggerEnter()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x234B588) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isTurnedOn && !charging)
+		{
+			circleParent.alpha = 1f;
+			zoneRenderer.enabled = true;
+			charging = true;
+			audioLoop.pitch = 1f;
+			audioLoop.volume = 1f;
+			audioStart.Play();
+			audioLoop.Play();
+		}
 	}
 
 	private void FixedUpdate()
@@ -125,21 +211,31 @@ public class BossLamp : MonoBehaviour
 
 	private void CheckRandomDeactivate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B686) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isTurnedOn && !HasPlayer() && !(GraveyardBossRoom.GetDarknessIntensityMultiplier() < 0.85f))
+		{
+			timeToDeactivate -= MyTime.fixedDeltaTime;
+			if (timeToDeactivate <= 0f)
+			{
+				Deactivate();
+			}
+		}
 	}
 
 	private void ExtendRandomDeactivateTime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B4F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		timeToDeactivate = MyRandom.random.Next(randomDeactivateTimeMin, randomDeactivateTimeMax);
 	}
 
 	private void OnTriggerExit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B79E) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public BossLamp()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234B8B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (isTurnedOn)
+		{
+			ExtendRandomDeactivateTime();
+			return;
+		}
+		circleParent.alpha = 0f;
+		charging = false;
+		audioAbort.Play();
+		audioLoop.Stop();
 	}
 }

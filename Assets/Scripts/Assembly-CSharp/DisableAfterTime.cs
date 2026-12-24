@@ -1,23 +1,22 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class DisableAfterTime : MonoBehaviour
 {
-	public float disableDelay;
+	public float disableDelay = 1.5f;
 
 	private float disableAtTime;
 
 	private void OnEnable()
 	{
+		disableAtTime = MyTime.time + disableDelay;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23542D1) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public DisableAfterTime()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2354360) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (MyTime.time > disableAtTime)
+		{
+			base.gameObject.SetActive(value: false);
+		}
 	}
 }

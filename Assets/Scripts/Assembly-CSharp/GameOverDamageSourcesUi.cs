@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
 using UnityEngine;
 
 public class GameOverDamageSourcesUi : MonoBehaviour
@@ -9,6 +10,15 @@ public class GameOverDamageSourcesUi : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237BABE) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		foreach (DamageSource item in RunStats.damageSources.Values.OrderByDescending((DamageSource ds) => ds.damage).ToList())
+		{
+			if (!(item.damageSource == "Unknown") && !(item.damageSource == "Unkown") && !string.IsNullOrEmpty(item.damageSource))
+			{
+				GameObject obj = UnityEngine.Object.Instantiate(damageSourcePrefab, damageSourceParent);
+				obj.SetActive(value: true);
+				obj.transform.SetParent(damageSourceParent);
+				obj.GetComponent<DamageSourceEntry>().Set(item);
+			}
+		}
 	}
 }

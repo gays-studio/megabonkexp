@@ -1,7 +1,13 @@
+using System;
+using System.Collections.Generic;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using Assets.Scripts._Data.MapsAndStages;
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.Localization;
 
 [CreateAssetMenu(menuName = "Me/Progression/Challenge", order = 1)]
 public class ChallengeData : MyAchievement
@@ -11,7 +17,7 @@ public class ChallengeData : MyAchievement
 
 	public int tier;
 
-	public float silverMultiplier;
+	public float silverMultiplier = 1f;
 
 	public string suggestionAuthor;
 
@@ -25,31 +31,69 @@ public class ChallengeData : MyAchievement
 
 	public override string GetDisplayName()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BC042) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Localization.LocalizedReference, actually {'this' (function parameter, type ChallengeData)}) and cannot be created as IL.");
+		if (localizedName == null || localizedName.IsEmpty)
+		{
+			return base.unlockable.GetName();
+		}
+		string localizedString = localizedName.GetLocalizedString();
+		if (tier > 0)
+		{
+			return localizedString + $" {tier + 1}";
+		}
+		return localizedString;
 	}
 
 	public override string GetUnlockRequirement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BC1B5) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		LocalizedString localizedStringReference = LocalizationUtility.GetLocalizedStringReference("Other", "TIER_SMART");
+		string localizedString = localizedStringReference.GetLocalizedString(new Dictionary<string, string> {
+		{
+			"tier",
+			(tier + 1).ToString()
+		} });
+		return "[" + DataManager.Instance.GetMap(map).GetName() + " " + localizedString + " - " + GetDisplayName();
 	}
 
 	public bool CanShow()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BC462) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (prerequisiteChallenge != null && !MyAchievements.IsUnlocked(prerequisiteChallenge))
+		{
+			return false;
+		}
+		return (int)MyStats.GetStat(EMyStat.challengesCompleted.ToString()) >= requiresNumChallengesCompleted;
 	}
 
 	public string GetSilverMultiplier()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BC51A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return MyStringUtil.ShowOnlyDecimals(silverMultiplier);
 	}
 
 	public override int CompareTo(MyAchievement otherAch)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BC566) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ChallengeData()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BC6A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		ChallengeData challengeData = (ChallengeData)otherAch;
+		if (challengeData == null)
+		{
+			return base.CompareTo(otherAch);
+		}
+		if (object.ReferenceEquals(this, challengeData))
+		{
+			return 0;
+		}
+		int num = map.CompareTo(challengeData.map);
+		if (num != 0)
+		{
+			return num;
+		}
+		num = tier.CompareTo(challengeData.tier);
+		if (num != 0)
+		{
+			return num;
+		}
+		num = sortingOrder.CompareTo(challengeData.sortingOrder);
+		if (num != 0)
+		{
+			return num;
+		}
+		return string.Compare(internalName, challengeData.internalName, StringComparison.Ordinal);
 	}
 }

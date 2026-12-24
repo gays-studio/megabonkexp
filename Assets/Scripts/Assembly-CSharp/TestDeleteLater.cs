@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class TestDeleteLater : MonoBehaviour
@@ -18,7 +18,28 @@ public class TestDeleteLater : MonoBehaviour
 
 	private void MakeRagdoll()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BF341) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type TestDeleteLater)}) and cannot be created as IL.");
+		ragdoll.gameObject.SetActive(true);
+		ragdoll.transform.SetParent(null);
+		ragdoll.transform.position = MyPlayer.Instance.playerRenderer.transform.position;
+		MyPlayer.Instance.playerRenderer.gameObject.SetActive(false);
+		Vector3 velocity = MyPlayer.Instance.playerMovement.GetVelocity();
+		Collider[] componentsInChildren = GetComponentsInChildren<Collider>(includeInactive: true);
+		for (int i = 0; i < componentsInChildren.Length; i++)
+		{
+			componentsInChildren[i].enabled = false;
+		}
+		MyPlayer.Instance.playerMovement.GetRb().isKinematic = true;
+		Rigidbody[] componentsInChildren2 = ragdoll.GetComponentsInChildren<Rigidbody>(includeInactive: true);
+		foreach (Rigidbody obj in componentsInChildren2)
+		{
+			obj.velocity = velocity;
+			obj.interpolation = RigidbodyInterpolation.Interpolate;
+			obj.maxAngularVelocity = 99999f;
+			obj.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+			obj.AddTorque(UnityEngine.Random.insideUnitSphere * 10f, ForceMode.Impulse);
+		}
+		MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(EWeapon.CorruptSword, enable: false);
+		MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(EWeapon.HeroSword, enable: false);
 	}
 
 	private void LateUpdate()
@@ -27,6 +48,6 @@ public class TestDeleteLater : MonoBehaviour
 
 	public void HoverboardFlying()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BF6D7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		new Hoverboard().Do();
 	}
 }

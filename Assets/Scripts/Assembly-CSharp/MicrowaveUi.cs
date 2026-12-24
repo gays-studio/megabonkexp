@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -15,27 +15,60 @@ public class MicrowaveUi : BaseEncounterWindow
 
 	public override void Open(EEncounter encounterType)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238A5F1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		EItemRarity rarity = InteractableMicrowave.currentlyInteracting.rarity;
+		if (itemPrefabs == null)
+		{
+			itemPrefabs = new List<MicrowaveItemButton>();
+			itemPrefabs.Add(itemPrefab.GetComponent<MicrowaveItemButton>());
+		}
+		List<EItem> list = new List<EItem>();
+		foreach (EItem key in MyPlayer.Instance.inventory.itemInventory.items.Keys)
+		{
+			if (DataManager.Instance.GetItem(key).rarity == rarity)
+			{
+				list.Add(key);
+			}
+		}
+		foreach (MicrowaveItemButton itemPrefab in itemPrefabs)
+		{
+			itemPrefab.gameObject.SetActive(value: false);
+		}
+		for (int i = 0; i < list.Count; i++)
+		{
+			if (itemPrefabs.Count <= i)
+			{
+				MicrowaveItemButton component = UnityEngine.Object.Instantiate(this.itemPrefab, this.itemPrefab.transform.parent).GetComponent<MicrowaveItemButton>();
+				itemPrefabs.Add(component);
+			}
+			itemPrefabs[i].gameObject.SetActive(value: true);
+			itemPrefabs[i].Set(this, list[i]);
+		}
+		t_price.text = $"<size=110%><sprite name=gold></size> {InteractableMicrowave.currentlyInteracting.GetPrice()}";
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238ADA5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.gameObject.activeInHierarchy && MyInputManager.GetButtonDown(MyInputManager.UICancel))
+		{
+			CloseScreen();
+		}
 	}
 
 	public void SelectUpgrade(EItem eItem)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238A37F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		InteractableMicrowave.currentlyInteracting.UseMicrowave(eItem);
+		CloseScreen();
 	}
 
 	public void CloseScreen()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238AE92) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.UI.InGame.Levelup.EncounterWindows, actually {'this' (function parameter, type MicrowaveUi)}) and cannot be created as IL.");
+		UiManager.Instance.encounterWindows.RewardFinished();
 	}
 
 	public override void OnClose()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238AEA3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: false);
 	}
 
 	public override void ChooseOffer(int index)

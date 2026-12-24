@@ -1,7 +1,13 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class IceAura : ConstantAttack
 {
@@ -17,9 +23,9 @@ public class IceAura : ConstantAttack
 
 	private float scaleTimer;
 
-	private float scaleOverTime;
+	private float scaleOverTime = 1f;
 
-	private float minCooldown;
+	private float minCooldown = 0.06f;
 
 	public ParticleSystem psRing;
 
@@ -37,56 +43,117 @@ public class IceAura : ConstantAttack
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2193146) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultRadius = base.transform.localScale.x;
+		UpdateSize();
+		UpdateCooldown();
 	}
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21932B8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.weaponData.eWeapon == weapon)
+		{
+			OnStatUpdate(stat);
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21932F3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (stat == EStat.AttackSpeed)
+		{
+			UpdateCooldown();
+		}
+		else if (stat == EStat.SizeMultiplier)
+		{
+			UpdateSize();
+		}
 	}
 
 	public override float GetAuraRotationSpeed()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2193318) is corrupt (ConstantDefinition: TypeSignature loading not supported for generic types because it's a mess.) and cannot be created as IL.");
+		return 2f;
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21931A9) is corrupt (Instance or field is null) and cannot be created as IL.");
+		oldRadius = radius;
+		scaleTimer = 0f;
+		radius = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * defaultRadius;
+		base.transform.localScale = new Vector3(radius, radius, radius);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21933BC) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (scaleTimer < 1f)
+		{
+			scaleTimer = Mathf.Min(1f, scaleTimer + MyTime.deltaTime / scaleOverTime);
+			float t = Easing.InOutCirc(scaleTimer);
+			float num = Mathf.Lerp(oldRadius, radius, t);
+			base.transform.localScale = new Vector3(num, num, num);
+		}
 	}
 
 	private void UpdateCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2193264) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		cooldown = WeaponUtility.GetWeaponCooldown(weaponBase);
+		if (cooldown < minCooldown)
+		{
+			cooldown = minCooldown;
+		}
+		attackMuzzle.Set(1, cooldown);
+		RefreshParticles();
 	}
 
 	private void RefreshParticles()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2193462) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		InitParticles();
+		float num = Mathf.Clamp01((0.4f - cooldown) / 0.34f);
+		float t = Mathf.Max(0f, num);
+		emissionSmoke.SetBursts(new ParticleSystem.Burst[1]
+		{
+			new ParticleSystem.Burst(0f, (short)Mathf.RoundToInt(Mathf.Lerp(11f, 2f, t)))
+		});
+		emissionSnow.SetBursts(new ParticleSystem.Burst[1]
+		{
+			new ParticleSystem.Burst(0f, (short)Mathf.RoundToInt(Mathf.Lerp(15f, 2f, t)))
+		});
 	}
 
 	private void InitParticles()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2193885) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!inited)
+		{
+			emissionSmoke = psSmoke.emission;
+			emissionSnow = psSnow.emission;
+		}
 	}
 
 	private float GetFreezeTime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21938E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return weaponBase.GetValue(EStat.DurationMultiplier);
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21939F5) is corrupt (Mismatched instance parameter. Expecting an instance of AttackMuzzle, actually {'this' (function parameter, type IceAura)}) and cannot be created as IL.");
+		if (nextCheckDamageTime > MyTime.time)
+		{
+			return;
+		}
+		nextCheckDamageTime = MyTime.time + cooldown;
+		attackMuzzle.Play();
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, radius, out var buffer);
+		bool useSfx = true;
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy) && !enemy.IsDeadOrDyingNextFrame())
+			{
+				Vector3 normalized = (enemy.transform.position - base.transform.position).normalized;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, normalized);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				enemy.AddDebuff(EDebuff.Freeze, damageContainer, GetFreezeTime());
+				Vector3 hitPos = buffer[i].ClosestPoint(MyPlayer.Instance.transform.position);
+				EffectManager.Instance.EnemyHitEffect(hitPos, normalized, (bool)enemy, weaponBase.weaponData.eWeapon, null, useSfx);
+				useSfx = false;
+			}
+		}
 	}
 }

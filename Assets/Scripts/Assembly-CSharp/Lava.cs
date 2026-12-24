@@ -1,6 +1,8 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class Lava : MonoBehaviour
@@ -25,13 +27,13 @@ public class Lava : MonoBehaviour
 
 	public GameObject splashFx;
 
-	private float nextDamageTime;
+	private float nextDamageTime = -99f;
 
-	private float damageInterval;
+	private float damageInterval = 1f;
 
-	private float damage;
+	private float damage = 1f;
 
-	private string damageSource;
+	private string damageSource = "Lava";
 
 	private Collider collider;
 
@@ -39,52 +41,87 @@ public class Lava : MonoBehaviour
 
 	private Vector3 lastPos;
 
-	private float threshold;
+	private float threshold = 0.15f;
 
 	private float nextSplashTime;
 
-	private float splashInterval;
+	private float splashInterval = 1f;
 
-	public Color color
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22DFBDA) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public Color color { get; private set; }
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DFC29) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		collider = GetComponent<Collider>();
+		lastPos = base.transform.position;
+		Invoke("UpdateBounds", 0.25f);
 	}
 
 	private void UpdateBounds()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22DFC9C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bounds = collider.bounds;
+		lastPos = base.transform.position;
 	}
 
 	private void CheckBounds()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DFD0A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.transform.position != lastPos)
+		{
+			UpdateBounds();
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DFE19) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		CheckBounds();
+		if (isPlayerUnder && MyTime.time >= nextDamageTime)
+		{
+			damage *= 1.15f;
+			MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, 0f, Vector3.zero, ignoreShield: false, damageSource, DcFlags.BypassAll);
+			nextDamageTime = MyTime.time + damageInterval;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E00D9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public Lava()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E07BE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (PlayerCamera.Instance == null)
+		{
+			return;
+		}
+		bool flag = bounds.Contains(PlayerCamera.Instance.transform.position);
+		if (flag && !isCameraUnder)
+		{
+			isCameraUnder = true;
+			A_CameraEnterWater?.Invoke();
+		}
+		else if (!flag && isCameraUnder)
+		{
+			isCameraUnder = false;
+			A_CameraExitWater?.Invoke();
+		}
+		bool flag2 = bounds.Contains(MyPlayer.Instance.GetFeetPosition() + Vector3.up * 0.5f);
+		if (flag2 && !isPlayerUnder)
+		{
+			if (MyTime.time > nextDamageTime + 4f)
+			{
+				damage = Mathf.FloorToInt(Mathf.Clamp((float)MyPlayer.Instance.inventory.playerHealth.maxHp * 0.05f, 0f, PlayerHealth.maxMaxHp) + 1f);
+			}
+			isPlayerUnder = true;
+			if (MyTime.time > nextSplashTime && MyPlayer.Instance.playerMovement.GetFallSpeed() < -1f && splashFx != null)
+			{
+				UnityEngine.Object.Instantiate(splashFx, MyPlayer.Instance.GetFeetPosition(), Quaternion.identity);
+				nextSplashTime = MyTime.time + splashInterval;
+			}
+			A_PlayerEnterWater?.Invoke();
+		}
+		else if (!flag2 && isPlayerUnder)
+		{
+			isPlayerUnder = false;
+			A_PlayerExitWater?.Invoke();
+			if (MyTime.time > nextSplashTime && MyPlayer.Instance.playerMovement.GetFallSpeed() > 1f && splashFx != null)
+			{
+				UnityEngine.Object.Instantiate(splashFx, MyPlayer.Instance.GetFeetPosition(), Quaternion.identity);
+				nextSplashTime = MyTime.time + splashInterval;
+			}
+		}
 	}
 }

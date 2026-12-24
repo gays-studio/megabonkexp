@@ -1,7 +1,10 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Debug;
+using Assets.Scripts.UI.HUD.Chatbox;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class Chatbox : MonoBehaviour
@@ -47,71 +50,154 @@ public class Chatbox : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2367776) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if ((bool)Instance)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		messages.text = storedChat;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x236785E) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		storedChat = messages.text;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2367895) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance == null)
+		{
+			if (overlay.alpha >= 0f)
+			{
+				overlay.alpha = 0f;
+			}
+		}
+		else
+		{
+			CheckInput();
+			CheckFade();
+		}
 	}
 
 	private void CheckFade()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2367AB9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isTyping && (!(overlay.alpha <= 0f) || !(chatFadeTimer <= 0f)))
+		{
+			chatFadeTimer -= Time.deltaTime;
+			if (chatFadeTimer >= 1f)
+			{
+				overlay.alpha = 1f;
+			}
+			else
+			{
+				overlay.alpha = chatFadeTimer;
+			}
+		}
 	}
 
 	private void CheckInput()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23679EE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (WindowManager.HasOpenWindow() || DebugConsole.Instance.IsActive())
+		{
+			return;
+		}
+		if (Input.GetKeyDown(KeyCode.Return))
+		{
+			if (isTyping)
+			{
+				SendMessage();
+			}
+			else
+			{
+				StartTyping();
+			}
+		}
+		if (Input.GetKeyDown(KeyCode.Escape))
+		{
+			StopTyping();
+		}
 	}
 
 	private void StartTyping()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2367B54) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isTyping = true;
+		inputField.Select();
+		inputField.placeholder.gameObject.SetActive(false);
+		chatFadeTimer = chatFadeTime;
+		overlay.alpha = 1f;
 	}
 
 	private void StopTyping()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2367D1C) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isTyping = false;
+		inputField.text = "";
+		inputField.ReleaseSelection();
+		EventSystem.current.SetSelectedGameObject(null);
+		inputField.placeholder.gameObject.SetActive(true);
 	}
 
 	private void SendMessage()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2367C13) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		string text = inputField.text;
+		StopTyping();
+		if (TrySendMessage() && !string.IsNullOrWhiteSpace(text) && !(text == ""))
+		{
+			text = ChatUtility.SanitizeString(text);
+			if (!(text == ""))
+			{
+				ScrollRect.verticalNormalizedPosition = 0f;
+				AppendMessage(SteamManager.steamId, text);
+			}
+		}
 	}
 
 	public void AppendMessage(ulong fromUser, string msg)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2367F65) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		string text = ChatboxUtility.ColorPlayerName(fromUser);
+		string text2 = ChatUtility.SanitizeString(msg);
+		text2 = ChatUtility.RemoveRichEmbedding(text2);
+		messages.text = messages.text + "\n" + text + " : " + text2;
+		if (messages.text.Length > 4500)
+		{
+			messages.text = messages.text.Substring(2500);
+		}
+		chatFadeTimer = chatFadeTime;
+		A_NewMessage?.Invoke(fromUser, msg, text2);
 	}
 
 	public bool TrySendMessage()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2367DE6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		int num = Mathf.FloorToInt((Time.time - chatSentAtTime) / 1.5f);
+		float num2 = Mathf.Min(currentTokens + (float)num, 5f);
+		if (num2 <= 0f)
+		{
+			AppendMessage(EChatUserType.Server, "Your message was not sent. You're sending too many messages.");
+			return false;
+		}
+		currentTokens = Mathf.Min(num2 - 1f, 5f);
+		chatSentAtTime = Time.time;
+		return true;
 	}
 
 	public void AppendMessage(EChatUserType fromUser, string msg)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2368183) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		AppendMessage((ulong)fromUser, msg);
 	}
 
 	private void Cooldown()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2368190) is corrupt (Instance or field is null) and cannot be created as IL.");
+		cooldown = false;
 	}
 
 	public static bool IsTyping()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23681DB) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return Instance.isTyping;
 	}
 
 	public Chatbox()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23681F0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		chatFadeTime = 8f;
+		currentTokens = 5f;
 	}
 }

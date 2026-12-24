@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class BloodMageAnimations : MonoBehaviour
@@ -11,11 +12,20 @@ public class BloodMageAnimations : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21861BB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		defaultVolume = audioHoverLoop.volume;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2186255) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			float num = Mathf.Clamp01(MyPlayer.Instance.playerMovement.GetSpeedHorizontal() / 50f);
+			float b = Mathf.Lerp(1f, 1.05f, num);
+			currentPitch = Mathf.Lerp(currentPitch, b, MyTime.deltaTime * 2f);
+			audioHoverLoop.pitch = currentPitch;
+			float num2 = Mathf.PingPong(MyTime.time * 0.6f, 0.15f) + 1f;
+			float num3 = Mathf.Lerp(0.3f, 1f, num) * defaultVolume;
+			audioHoverLoop.volume = num2 * num3;
+		}
 	}
 }

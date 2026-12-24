@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MapGenerator : MonoBehaviour
@@ -23,15 +21,15 @@ public class MapGenerator : MonoBehaviour
 	[Range(0f, 6f)]
 	public int levelOfDetail;
 
-	private static int seed;
+	private static int seed = 105;
 
 	public bool autoUpdate;
 
 	private float[,] falloffMap;
 
-	public static int mapChunkSize;
+	public static int mapChunkSize = 241;
 
-	public static int worldScale;
+	public static int worldScale = 12;
 
 	public GameObject mesh;
 
@@ -41,62 +39,130 @@ public class MapGenerator : MonoBehaviour
 
 	public float[,] heightMap;
 
-	public MapDisplay display
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x234D0D4) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234D0E4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public MapDisplay display { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234D13C) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		Instance = this;
+		textureData.UpdateMeshHeights(terrainData.minHeight, terrainData.maxHeight);
 	}
 
 	private void OnValuesUpdated()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234D24F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(this == null) && !(base.gameObject == null) && base.gameObject.activeInHierarchy && !Application.isPlaying)
+		{
+			GenerateMap();
+			DrawMapInEditor();
+		}
 	}
 
 	public void GenerateMap(MapData mapData, StageData stageData, int seed = 105)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234D72E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		mesh.transform.localScale = new Vector3(4f * stageData.proceduralMapScale, 8f * stageData.proceduralMapScale, 4f * stageData.proceduralMapScale);
+		terrainData = stageData.proceduralTerrainData;
+		noiseData = stageData.proceduralNoiseData;
+		GenerateMap(seed);
 	}
 
 	public void GenerateMap(int seed = 105)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234D346) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		heightMap = GeneratePerlinNoiseMap(seed);
+		textureData.UpdateMeshHeights(terrainData.minHeight, terrainData.maxHeight);
+		display = UnityEngine.Object.FindObjectOfType<MapDisplay>();
+		if (drawMode == DrawMode.NoiseMap)
+		{
+			display.DrawTexture(TextureGenerator.TextureFromHeightMap(heightMap));
+		}
+		else if (drawMode == DrawMode.Mesh)
+		{
+			display.DrawMesh(MeshGenerator.GenerateTerrainMesh(heightMap, terrainData.heightMultiplier, terrainData.heightCurve, levelOfDetail));
+		}
+		else if (drawMode == DrawMode.FalloffMap)
+		{
+			display.DrawTexture(TextureGenerator.TextureFromHeightMap(FalloffGenerator.GenerateFalloffMap(mapChunkSize)));
+		}
+		else if (drawMode == DrawMode.ColorMap)
+		{
+			display.DrawTexture(TextureGenerator.ColorTextureFromHeightMap(heightMap, textureData));
+		}
+		textureData.UpdateMeshHeights(terrainData.minHeight, terrainData.maxHeight);
 	}
 
 	public float[,] GeneratePerlinNoiseMap(NoiseData noiseData, int seed, bool useFalloffMap)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234DD92) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float[,] array = Noise.GenerateNoiseMap(mapChunkSize, mapChunkSize, seed, noiseData.noiseScale, noiseData.octaves, noiseData.persistance, noiseData.lacunarity, noiseData.blend, noiseData.blendStrength, noiseData.offset);
+		if (useFalloffMap)
+		{
+			if (falloffMap == null)
+			{
+				falloffMap = FalloffGenerator.GenerateFalloffMap(mapChunkSize);
+			}
+			for (int i = 0; i < mapChunkSize; i++)
+			{
+				for (int j = 0; j < mapChunkSize; j++)
+				{
+					if (terrainData.useFalloff)
+					{
+						array[j, i] = Mathf.Clamp01(array[j, i] - falloffMap[j, i]);
+					}
+				}
+			}
+		}
+		return array;
 	}
 
 	public float[,] GeneratePerlinNoiseMap(int seed)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234D7DB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float[,] array = Noise.GenerateNoiseMap(mapChunkSize, mapChunkSize, seed, noiseData.noiseScale, noiseData.octaves, noiseData.persistance, noiseData.lacunarity, noiseData.blend, noiseData.blendStrength, noiseData.offset);
+		if (terrainData.useFalloff)
+		{
+			if (falloffMap == null)
+			{
+				falloffMap = FalloffGenerator.GenerateFalloffMap(mapChunkSize);
+			}
+			for (int i = 0; i < mapChunkSize; i++)
+			{
+				for (int j = 0; j < mapChunkSize; j++)
+				{
+					if (terrainData.useFalloff)
+					{
+						array[j, i] = Mathf.Clamp01(array[j, i] - falloffMap[j, i]);
+					}
+				}
+			}
+		}
+		return array;
 	}
 
 	public void DrawMapInEditor()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234D631) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float[,] array = GeneratePerlinNoiseMap(0);
+		MapDisplay mapDisplay = UnityEngine.Object.FindObjectOfType<MapDisplay>();
+		if (drawMode == DrawMode.NoiseMap)
+		{
+			mapDisplay.DrawTexture(TextureGenerator.TextureFromHeightMap(array));
+		}
+		else if (drawMode == DrawMode.Mesh)
+		{
+			mapDisplay.DrawMesh(MeshGenerator.GenerateTerrainMesh(array, terrainData.heightMultiplier, terrainData.heightCurve, levelOfDetail));
+		}
+		else if (drawMode == DrawMode.FalloffMap)
+		{
+			mapDisplay.DrawTexture(TextureGenerator.TextureFromHeightMap(FalloffGenerator.GenerateFalloffMap(mapChunkSize)));
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234E635) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	static MapGenerator()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234E94B) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (terrainData != null)
+		{
+			terrainData.OnValuesUpdate -= OnValuesUpdated;
+			terrainData.OnValuesUpdate += OnValuesUpdated;
+		}
+		if (noiseData != null)
+		{
+			noiseData.OnValuesUpdate -= OnValuesUpdated;
+			noiseData.OnValuesUpdate += OnValuesUpdated;
+		}
 	}
 }

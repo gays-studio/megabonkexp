@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class DamagePlayerCollider : MonoBehaviour
@@ -13,11 +14,18 @@ public class DamagePlayerCollider : MonoBehaviour
 
 	private void OnCollisionEnter(Collision collision)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C6201) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (collision.gameObject.layer == LayerMask.NameToLayer("Player") && !(readyAtTime > MyTime.time))
+		{
+			Vector3 normalized = (collision.transform.position - transform.position + Vector3.up * 0.25f).normalized;
+			MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, knockbackForce, normalized, false, "Cactus");
+			readyAtTime = MyTime.time + refreshTime;
+		}
 	}
 
 	public DamagePlayerCollider()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C653E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		knockbackForce = 10f;
+		damage = 2f;
+		refreshTime = 0.5f;
 	}
 }

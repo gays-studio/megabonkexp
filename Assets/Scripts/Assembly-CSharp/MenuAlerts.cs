@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MenuAlerts : MonoBehaviour
@@ -11,12 +10,12 @@ public class MenuAlerts : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B1443) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded += Refresh;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B1533) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded -= Refresh;
 	}
 
 	private void OnEnable()
@@ -26,6 +25,11 @@ public class MenuAlerts : MonoBehaviour
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B15E2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null))
+		{
+			alertUnlocks.SetActive(SaveManager.Instance.progression.newUnlockables.Count > 0 || !SaveManager.Instance.progression.menuMeta.hasVisitedUnlocks);
+			alertQuests.SetActive(SaveManager.Instance.progression.HasUnclaimedQuests() || !SaveManager.Instance.progression.menuMeta.hasVisitedQuests);
+			alertShop.SetActive(SaveManager.Instance.progression.newShopItems.Count > 0 || !SaveManager.Instance.progression.menuMeta.hasVisitedShop);
+		}
 	}
 }

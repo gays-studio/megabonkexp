@@ -1,6 +1,10 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class CircleWarning : MonoBehaviour
 {
@@ -18,21 +22,36 @@ public class CircleWarning : MonoBehaviour
 
 	public void Set(float radius, float warningTime, Action finishAction)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22D05EB) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.finishAction = finishAction;
+		desiredScale = Vector3.one * (radius * 2f);
+		filler.transform.localScale = Vector3.zero;
+		this.warningTime = warningTime;
+		timer = 0f;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D072D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (timer < 1f && !MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze))
+		{
+			timer = Mathf.Clamp01(timer + MyTime.deltaTime / warningTime);
+			filler.transform.localScale = desiredScale * Easing.OutQuad(timer);
+			if (timer >= 1f)
+			{
+				finishAction?.Invoke();
+				ReleaseToPool();
+			}
+		}
 	}
 
 	public void ReleaseToPool()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D0881) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		PoolManager.Instance.warningSpherePool.Release(gameObject);
+		gameObject.SetActive(false);
 	}
 
 	public CircleWarning()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D0940) is corrupt (Instance or field is null) and cannot be created as IL.");
+		warningTime = 2f;
+		defaultProjectorSize = 0.52f;
 	}
 }

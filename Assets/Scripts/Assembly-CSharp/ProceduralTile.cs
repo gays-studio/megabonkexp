@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.MapGeneration.ProceduralTiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 [Serializable]
@@ -12,65 +10,57 @@ public class ProceduralTile : MonoBehaviour
 
 	public Renderer renderer;
 
-	private Vector2Int[] globalDirections;
+	private Vector2Int[] globalDirections = new Vector2Int[4]
+	{
+		new Vector2Int(1, 0),
+		new Vector2Int(-1, 0),
+		new Vector2Int(0, 1),
+		new Vector2Int(0, -1)
+	};
 
 	public int posY;
 
 	public bool isFlat;
 
-	public Vector3 dir
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x235047A) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public Vector3 dir { get; private set; }
 
-	public Vector3 parentDir
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x235049A) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public Vector3 parentDir { get; private set; }
 
 	public TileEdge GetEdge(Vector2Int globalDirection)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2350277) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector2Int vector2Int = GlobalToLocalDirection(globalDirection);
+		foreach (TileEdge edge in edges)
+		{
+			if (edge.direction == vector2Int)
+			{
+				return edge;
+			}
+		}
+		return null;
 	}
 
 	public void SetGlobalRotation(Vector2Int direction)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2350430) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.y));
 	}
 
 	public Vector2Int GlobalToLocalDirection(Vector2Int dir)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23503D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 vector = base.transform.InverseTransformDirection(new Vector3(dir.x, 0f, dir.y));
+		return new Vector2Int((int)vector.x, (int)vector.z);
 	}
 
 	public void SetPosY(int y, StageData stageData, bool isFlat, Vector3 dir, Vector3 parentDir)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23504D7) is corrupt (Mismatched instance parameter. Expecting an instance of StageData, actually {'this' (function parameter, type ProceduralTile)}) and cannot be created as IL.");
+		posY = y;
+		this.isFlat = isFlat;
+		this.dir = dir;
+		this.parentDir = parentDir;
+		renderer.material = stageData.GetTopMaterial();
 	}
 
 	public int GetY()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2350503) is corrupt (Return value is missing) and cannot be created as IL.");
-	}
-
-	public ProceduralTile()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x235053F) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		return posY;
 	}
 }

@@ -1,5 +1,7 @@
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts.Utility;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class PauseUi : MonoBehaviour
@@ -22,76 +24,133 @@ public class PauseUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23860D4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GoToWindow(main);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386124) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.gameObject.activeInHierarchy && (main.activeSelf || map.activeSelf) && !AlwaysUi.Instance.dynamicWindows.HasWindows() && !PlayerInput.IsConsoleOpen())
+		{
+			if (MyInputManager.GetButtonDown(MyInputManager.MapOverlay))
+			{
+				GoToWindow(map);
+			}
+			if (MyInputManager.GetButtonUp(MyInputManager.MapOverlay))
+			{
+				GoToWindow(main);
+			}
+		}
 	}
 
 	public void Pause()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386014) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (CanPause() && !base.gameObject.activeInHierarchy)
+		{
+			base.gameObject.SetActive(value: true);
+			inventory.Refresh();
+			UiUtility.RebuildUi(inventory.transform.parent);
+		}
 	}
 
 	public void Resume()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386393) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: false);
 	}
 
 	public bool CanPause()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23862EF) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GameManager.Instance == null)
+		{
+			return false;
+		}
+		if (GameManager.Instance.cutscene)
+		{
+			return false;
+		}
+		if (base.gameObject.activeInHierarchy)
+		{
+			return false;
+		}
+		if (!GameManager.Instance.IsPlaying())
+		{
+			return false;
+		}
+		return !UiManager.Instance.encounterWindows.HasEncounter();
 	}
 
 	public void Exit()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386462) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		string localizedString = LocalizationUtility.GetLocalizedString("Main Menu", "MENU_BUTTON_EXIT_GAME");
+		string localizedString2 = LocalizationUtility.GetLocalizedString("DynamicWindows", "EXIT_RUN");
+		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(localizedString, localizedString2, delegate
+		{
+			TransitionUI.Instance.LoadMenu();
+		});
 	}
 
 	public void GoToMain()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23860E4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GoToWindow(main);
 	}
 
 	public void GoToOptions()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386604) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GoToWindow(options);
 	}
 
 	public void GoToMap()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386274) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GoToWindow(map);
 	}
 
 	private void GoToWindow(GameObject window)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23865A3) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		if (current != null)
+		{
+			current.SetActive(value: false);
+		}
+		current = window;
+		current.SetActive(value: true);
 	}
 
 	public void Restart()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23866B6) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		string localizedString = LocalizationUtility.GetLocalizedString("Game_PauseUi", "RESTART");
+		string localizedString2 = LocalizationUtility.GetLocalizedString("DynamicWindows", "RESTART");
+		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(localizedString, localizedString2, delegate
+		{
+			MapController.RestartRun();
+		});
 	}
 
 	public void Toggle()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23867BB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (main.gameObject.activeInHierarchy)
+		{
+			base.gameObject.SetActive(value: false);
+		}
+		else
+		{
+			Pause();
+		}
 	}
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2386824) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!wasGamePaused)
+		{
+			MyTime.Unpause();
+		}
 	}
 
 	private void OnEnable()
 	{
+		wasGamePaused = MyTime.paused;
 		MyTime.Pause();
 	}
 
 	public bool IsPaused()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2386253) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.gameObject.activeInHierarchy;
 	}
 }

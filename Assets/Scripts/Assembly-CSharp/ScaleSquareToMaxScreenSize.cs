@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +9,18 @@ public class ScaleSquareToMaxScreenSize : MonoBehaviour
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B33BB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (rect == null)
+		{
+			rect = GetComponent<RectTransform>();
+		}
+		Vector2 referenceResolution = canvasScaler.referenceResolution;
+		if ((float)Screen.width / (float)Screen.height > 1f)
+		{
+			rect.sizeDelta = new Vector2(referenceResolution.x, referenceResolution.x);
+		}
+		else
+		{
+			rect.sizeDelta = new Vector2(referenceResolution.y, referenceResolution.y);
+		}
 	}
 }

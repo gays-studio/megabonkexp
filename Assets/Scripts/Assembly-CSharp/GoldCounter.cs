@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Saves___Serialization.SaveFiles;
 using TMPro;
 using UnityEngine;
 
@@ -8,21 +9,26 @@ public class GoldCounter : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239C008) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance != null && SaveManager.Instance.progression != null)
+		{
+			Refresh(0);
+		}
+		ProgressionSaveFile.A_SilverChanged = (Action<int>)Delegate.Combine(ProgressionSaveFile.A_SilverChanged, new Action<int>(Refresh));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239C3D2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ProgressionSaveFile.A_SilverChanged = (Action<int>)Delegate.Remove(ProgressionSaveFile.A_SilverChanged, new Action<int>(Refresh));
 	}
 
 	private void Refresh(int delta)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239C23A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_silver.text = $"<sprite name=silver> {SaveManager.Instance.progression.silver:N0}";
+		t_silver.transform.localScale = Vector3.one * 1.6f;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239C491) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_silver.transform.localScale = Vector3.Lerp(t_silver.transform.localScale, Vector3.one, Time.deltaTime * 8f);
 	}
 }

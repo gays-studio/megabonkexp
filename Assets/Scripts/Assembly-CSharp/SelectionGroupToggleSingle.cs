@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class SelectionGroupToggleSingle : MonoBehaviour
 {
@@ -14,31 +14,24 @@ public class SelectionGroupToggleSingle : MonoBehaviour
 
 	public bool canSelectNothing;
 
-	public bool selectDefaultOnAwake;
+	public bool selectDefaultOnAwake = true;
 
 	private SelectionGroupToggleSingleButton lastButton;
 
-	private List<SelectionGroupToggleSingleButton> buttons;
+	private List<SelectionGroupToggleSingleButton> buttons = new List<SelectionGroupToggleSingleButton>();
 
-	private HashSet<SelectionGroupToggleSingleButton> registeredButtons;
+	private HashSet<SelectionGroupToggleSingleButton> registeredButtons = new HashSet<SelectionGroupToggleSingleButton>();
 
-	public List<SelectionGroupToggleSingleButton> selectedButtons
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B6654) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23B6664) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public List<SelectionGroupToggleSingleButton> selectedButtons { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B66BC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		FindButtons();
+		selectedButtons = new List<SelectionGroupToggleSingleButton>();
+		if (!canSelectNothing && buttons.Count > 0 && selectDefaultOnAwake)
+		{
+			ForceSelect(startIndex);
+		}
 	}
 
 	private void OnTransformChildrenChanged()
@@ -48,46 +41,111 @@ public class SelectionGroupToggleSingle : MonoBehaviour
 
 	public void FindButtons()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AAE3E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		buttons = GetComponentsInChildren<SelectionGroupToggleSingleButton>().ToList();
+		foreach (SelectionGroupToggleSingleButton b in buttons)
+		{
+			if (!registeredButtons.Contains(b))
+			{
+				registeredButtons.Add(b);
+				b.GetComponent<Button>().onClick.AddListener(delegate
+				{
+					OnButtonSelect(b);
+				});
+				if (b != lastButton)
+				{
+					b.Deselect();
+				}
+			}
+		}
 	}
 
 	private void SelectButton(SelectionGroupToggleSingleButton btn)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B680D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		btn.Select();
+		selectedButtons.Add(btn);
+		lastButton = btn;
 	}
 
 	private void DeselectButton(SelectionGroupToggleSingleButton btn)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B69A5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(btn == null))
+		{
+			btn.Deselect();
+			selectedButtons.Remove(btn);
+		}
 	}
 
 	public void SetNone()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23AA39F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (selectedButtons == null)
+		{
+			return;
+		}
+		foreach (SelectionGroupToggleSingleButton selectedButton in selectedButtons)
+		{
+			selectedButton.Deselect();
+		}
+		selectedButtons = new List<SelectionGroupToggleSingleButton>();
 	}
 
 	private void OnButtonSelect(SelectionGroupToggleSingleButton newBtn)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B6A69) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!newBtn.canSelect)
+		{
+			return;
+		}
+		if (canSelectMultiple)
+		{
+			if (newBtn.isSelected)
+			{
+				if (canSelectNothing || selectedButtons.Count > 1)
+				{
+					DeselectButton(newBtn);
+				}
+			}
+			else
+			{
+				SelectButton(newBtn);
+			}
+		}
+		else if (newBtn.isSelected)
+		{
+			if (canSelectNothing)
+			{
+				DeselectButton(newBtn);
+			}
+		}
+		else
+		{
+			DeselectButton(lastButton);
+			SelectButton(newBtn);
+		}
+		A_ButtonSelected?.Invoke(newBtn);
 	}
 
 	public SelectionGroupToggleSingleButton GetButton(int index)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AB856) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (index < 0 || index >= buttons.Count)
+		{
+			return null;
+		}
+		return buttons[index];
 	}
 
 	public void ForceSelect(int index)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AC319) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		OnButtonSelect(buttons[index]);
 	}
 
 	public int GetSelectedIndex()
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x23AC69D) is corrupt (Local local2 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
-	}
-
-	public SelectionGroupToggleSingle()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6B47) is corrupt (Instance or field is null) and cannot be created as IL.");
+		for (int i = 0; i < buttons.Count; i++)
+		{
+			if (lastButton == buttons[i])
+			{
+				return i;
+			}
+		}
+		return 0;
 	}
 }

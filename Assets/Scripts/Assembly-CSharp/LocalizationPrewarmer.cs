@@ -1,8 +1,10 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
 
 public class LocalizationPrewarmer : MonoBehaviour
 {
@@ -21,40 +23,94 @@ public class LocalizationPrewarmer : MonoBehaviour
 
 	public TMP_FontAsset notoTh;
 
-	public List<string> tableNamesToPreload;
+	public List<string> tableNamesToPreload = new List<string>();
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23415A1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		OnLocaleChanged(LocalizationSettings.SelectedLocale);
+		LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23416F9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 	}
 
 	private void OnLocaleChanged(Locale locale)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2341635) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GetFontAsset(locale) == null)
+		{
+			Debug.LogError("Font asset is null, can't prewarm...");
+		}
+		else
+		{
+			PrewarmFontAsset(GetFontAsset(locale), locale);
+		}
 	}
 
 	public void PrewarmFontAsset(TMP_FontAsset fontAsset, Locale locale)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2341A19) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		HashSet<char> hashSet = new HashSet<char>();
+		foreach (string item in tableNamesToPreload)
+		{
+			StringTable table = LocalizationSettings.StringDatabase.GetTable(item, locale);
+			if (table == null)
+			{
+				continue;
+			}
+			foreach (StringTableEntry value in table.Values)
+			{
+				if (value != null && !string.IsNullOrEmpty(value.LocalizedValue))
+				{
+					string localizedValue = value.LocalizedValue;
+					foreach (char item2 in localizedValue)
+					{
+						hashSet.Add(item2);
+					}
+				}
+			}
+		}
+		string characters = new string(new List<char>(hashSet).ToArray());
+		fontAsset.TryAddCharacters(characters, out var _);
+		MyLogger.LogInBuild($"[FontPrewarm] Prewarmed {hashSet.Count} characters for {locale.Identifier.Code}");
+		SortFallbacks(fontAsset);
 	}
 
 	private void SortFallbacks(TMP_FontAsset fontAsset)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23421CF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<TMP_FontAsset> list = new List<TMP_FontAsset> { notoDefault, notoJp, notoKo, notoSc, notoTc, notoTh };
+		list.Remove(fontAsset);
+		list.Insert(0, fontAsset);
+		mainFont.fallbackFontAssetTable = new List<TMP_FontAsset> { list[0] };
+		for (int i = 0; i < list.Count - 1; i++)
+		{
+			list[i].fallbackFontAssetTable = new List<TMP_FontAsset> { list[i + 1] };
+		}
 	}
 
 	private TMP_FontAsset GetFontAsset(Locale locale)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23417AD) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public LocalizationPrewarmer()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2342639) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		string text = locale.Identifier.Code.ToLower();
+		if (text.StartsWith("ja"))
+		{
+			return notoJp;
+		}
+		if (text.StartsWith("ko"))
+		{
+			return notoKo;
+		}
+		if (text.StartsWith("zh-hans") || text == "zh-cn")
+		{
+			return notoSc;
+		}
+		if (text.StartsWith("zh-hant") || text == "zh-tw" || text == "zh-hk")
+		{
+			return notoTc;
+		}
+		if (text.StartsWith("th"))
+		{
+			return notoTh;
+		}
+		return notoDefault;
 	}
 }

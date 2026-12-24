@@ -1,6 +1,14 @@
+using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Reflection;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Settings___Saves.SaveFiles;
+using Assets.Scripts.UI.Localization;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
 
 public class LanguageWindow : Window
 {
@@ -12,17 +20,25 @@ public class LanguageWindow : Window
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21AD443) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.Awake();
+		SelectionGroupToggleSingle selectionGroupToggleSingle = selectionGroup;
+		selectionGroupToggleSingle.A_ButtonSelected = (Action<SelectionGroupToggleSingleButton>)Delegate.Combine(selectionGroupToggleSingle.A_ButtonSelected, new Action<SelectionGroupToggleSingleButton>(OnLanguageSelected));
 	}
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AD677) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.Start();
+		int language = SaveManager.Instance.config.cfGameSettings.language;
+		selectionGroup.ForceSelect(language);
+		startBtn = selectionGroup.GetButton(language);
+		ButtonManager.ForceHoverButton(startBtn);
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21AD893) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.OnDestroy();
+		SelectionGroupToggleSingle selectionGroupToggleSingle = selectionGroup;
+		selectionGroupToggleSingle.A_ButtonSelected = (Action<SelectionGroupToggleSingleButton>)Delegate.Remove(selectionGroupToggleSingle.A_ButtonSelected, new Action<SelectionGroupToggleSingleButton>(OnLanguageSelected));
 	}
 
 	private new void OnEnable()
@@ -33,16 +49,39 @@ public class LanguageWindow : Window
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21ADC63) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (buttons == null)
+		{
+			buttons = new List<SelectionGroupToggleSingleButton>();
+			buttons.Add(languageButtonPrefab.GetComponent<SelectionGroupToggleSingleButton>());
+		}
+		foreach (SelectionGroupToggleSingleButton button in buttons)
+		{
+			button.gameObject.SetActive(value: false);
+		}
+		List<Locale> locales = LocalizationSettings.AvailableLocales.Locales;
+		for (int i = 0; i < locales.Count; i++)
+		{
+			if (i >= buttons.Count)
+			{
+				SelectionGroupToggleSingleButton component = UnityEngine.Object.Instantiate(languageButtonPrefab, languageButtonPrefab.transform.parent).GetComponent<SelectionGroupToggleSingleButton>();
+				buttons.Add(component);
+				Navigation navigation = buttons[i].GetButton().navigation;
+				navigation.selectOnUp = buttons[i - 1].GetButton();
+				navigation.selectOnDown = null;
+				buttons[i].GetButton().navigation = navigation;
+				Navigation navigation2 = buttons[i - 1].GetButton().navigation;
+				navigation2.selectOnDown = buttons[i].GetButton();
+				buttons[i - 1].GetButton().navigation = navigation2;
+			}
+			buttons[i].gameObject.SetActive(value: true);
+			buttons[i].GetComponentInChildren<TextMeshProUGUI>().text = LocalizationUtility.GetLanguageName(locales[i]);
+		}
 	}
 
 	private void OnLanguageSelected(SelectionGroupToggleSingleButton btn)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AE3EC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
-	}
-
-	public LanguageWindow()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AE5A9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		FieldInfo field = typeof(CFGameSettings).GetField("language");
+		CurrentSettings.Instance.BetterUpdateCfSettings(field.Name, btn.transform.GetSiblingIndex(), SaveManager.Instance.config.cfGameSettings);
+		startBtn = btn;
 	}
 }

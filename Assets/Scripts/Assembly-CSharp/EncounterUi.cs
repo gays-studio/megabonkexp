@@ -1,7 +1,8 @@
 using System.Collections.Generic;
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI;
 using Assets.Scripts.UI.InGame.Rewards;
 using Assets.Scripts.UI.Menu.Windows;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -13,9 +14,9 @@ public class EncounterUi : BaseEncounterWindow
 
 	public GameObject b_generic;
 
-	private List<EncounterButton> genericButtons;
+	private List<EncounterButton> genericButtons = new List<EncounterButton>();
 
-	private List<EncounterButton> rarityButtons;
+	private List<EncounterButton> rarityButtons = new List<EncounterButton>();
 
 	public GameObject particles;
 
@@ -25,13 +26,50 @@ public class EncounterUi : BaseEncounterWindow
 
 	private float openedAtTime;
 
-	private int rebuildAfterFrames;
+	private int rebuildAfterFrames = -1;
 
 	private bool needRebuild;
 
 	public override void Open(EEncounter encounterType)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2389636) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		openedAtTime = Time.time;
+		base.gameObject.SetActive(value: true);
+		particles.gameObject.SetActive(value: true);
+		EncounterData encounter = DataManager.Instance.GetEncounter(encounterType);
+		offers = encounter.GetOffers();
+		t_name.text = encounter.GetName();
+		t_description.text = encounter.GetDescription();
+		List<EncounterButton> list = genericButtons;
+		if (encounter.HasRarity())
+		{
+			list = rarityButtons;
+		}
+		if (list.Count <= 0)
+		{
+			list.Add(b_generic.GetComponent<EncounterButton>());
+			list[0].Init(this, 0);
+		}
+		HideButtons();
+		for (int i = 0; i < offers.Length + 1; i++)
+		{
+			if (i >= list.Count)
+			{
+				EncounterButton component = UnityEngine.Object.Instantiate(b_generic, b_generic.transform.parent).GetComponent<EncounterButton>();
+				component.Init(this, i);
+				list.Add(component);
+			}
+			list[i].gameObject.SetActive(value: true);
+			if (i <= offers.Length - 1)
+			{
+				list[i].SetOffer(offers[i], encounter.HasRarity());
+			}
+			else
+			{
+				list[i].SetDeclineOffer(offers.Length);
+			}
+		}
+		tabsExplicitNavigation.Refresh();
+		rebuildAfterFrames = 3;
 	}
 
 	private void Update()
@@ -41,31 +79,74 @@ public class EncounterUi : BaseEncounterWindow
 
 	private void KeyboardInput()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2389D99) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Time.time < openedAtTime + 0.15f)
+		{
+			return;
+		}
+		int num = -1;
+		if (Input.GetKeyDown(KeyCode.Alpha1))
+		{
+			num = 0;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha2))
+		{
+			num = 1;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha3))
+		{
+			num = 2;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha4))
+		{
+			num = 3;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha5))
+		{
+			num = 4;
+		}
+		if (num != -1 && num < offers.Length)
+		{
+			ChooseOffer(num);
+		}
 	}
 
 	private void LateUpdate()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2389E87) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		if (rebuildAfterFrames >= 0)
+		{
+			rebuildAfterFrames--;
+			if (rebuildAfterFrames == 0)
+			{
+				UiUtility.RebuildUi(base.transform);
+				ButtonManager.Refresh();
+			}
+		}
 	}
 
 	private void HideButtons()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2389B29) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (EncounterButton genericButton in genericButtons)
+		{
+			genericButton.gameObject.SetActive(value: false);
+		}
+		foreach (EncounterButton rarityButton in rarityButtons)
+		{
+			rarityButton.gameObject.SetActive(value: false);
+		}
 	}
 
 	public override void OnClose()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2389ED6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: false);
+		particles.gameObject.SetActive(value: false);
 	}
 
 	public override void ChooseOffer(int index)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2389F4B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public EncounterUi()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2389FED) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (index < offers.Length)
+		{
+			offers[index].ApplyEffects();
+		}
+		UiManager.Instance.encounterWindows.RewardFinished();
 	}
 }

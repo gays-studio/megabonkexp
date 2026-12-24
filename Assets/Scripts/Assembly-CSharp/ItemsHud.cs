@@ -1,36 +1,60 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ItemsHud : MonoBehaviour
 {
 	public GameObject prefab;
 
-	private Dictionary<EItem, ItemsHudElementPrefab> itemToPrefab;
+	private Dictionary<EItem, ItemsHudElementPrefab> itemToPrefab = new Dictionary<EItem, ItemsHudElementPrefab>();
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236D8BD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+		{
+			foreach (EItem key in MyPlayer.Instance.inventory.itemInventory.items.Keys)
+			{
+				OnItemAdded(key);
+			}
+		}
+		ItemInventory.A_ItemAdded += OnItemAdded;
+		ItemInventory.A_ItemRemoved += OnItemRemoved;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236DE89) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemInventory.A_ItemAdded -= OnItemAdded;
+		ItemInventory.A_ItemRemoved -= OnItemRemoved;
 	}
 
 	private void OnItemAdded(EItem item)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236DC57) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (!itemToPrefab.ContainsKey(item))
+		{
+			ItemsHudElementPrefab component = UnityEngine.Object.Instantiate(prefab, prefab.transform.parent).GetComponent<ItemsHudElementPrefab>();
+			component.gameObject.SetActive(value: true);
+			itemToPrefab.Add(item, component);
+			component.Set(DataManager.Instance.GetItem(item));
+		}
+		itemToPrefab[item].SetAmount(MyPlayer.Instance.inventory.itemInventory.GetAmount(item));
 	}
 
 	private void OnItemRemoved(EItem item, bool showEffect)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236E174) is corrupt (Don't know what method is being called) and cannot be created as IL.");
-	}
-
-	public ItemsHud()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236E309) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (itemToPrefab.ContainsKey(item))
+		{
+			int amount = MyPlayer.Instance.inventory.itemInventory.GetAmount(item);
+			ItemsHudElementPrefab itemsHudElementPrefab = itemToPrefab[item];
+			if (amount <= 0)
+			{
+				itemToPrefab.Remove(item);
+				UnityEngine.Object.Destroy(itemsHudElementPrefab.gameObject);
+			}
+			else
+			{
+				itemsHudElementPrefab.SetAmount(MyPlayer.Instance.inventory.itemInventory.GetAmount(item));
+			}
+		}
 	}
 }

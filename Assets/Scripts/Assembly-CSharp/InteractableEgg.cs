@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Managers;
+using Assets.Scripts.MapGeneration;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -17,7 +22,7 @@ public class InteractableEgg : BaseInteractable
 
 		public FrogContainer(Transform t)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x230FF85) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			target = t;
 		}
 	}
 
@@ -51,41 +56,117 @@ public class InteractableEgg : BaseInteractable
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x230F8F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool += OnEnemyReleasedFromPool;
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x230FA23) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool -= OnEnemyReleasedFromPool;
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230FBA5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		breakFx.SetActive(true);
+		renderer.enabled = false;
+		collider.enabled = false;
+		frogEnemies = new List<Enemy>();
+		frogTargets = new Dictionary<Enemy, FrogContainer>();
+		for (int i = 1; i < 4; i++)
+		{
+			Vector3 pos = base.transform.position + UnityEngine.Random.insideUnitSphere * 2f;
+			Enemy enemy = EnemyManager.Instance.SpawnEnemy(frogEnemyData, pos, 0, forceSpawn: true, EEnemyFlag.None, canBeElite: false);
+			enemy.teleportTime = 0.05f;
+			frogEnemies.Add(enemy);
+			Transform transform = new GameObject("FrogTarget" + i).transform;
+			frogTargets.Add(enemy, new FrogContainer(transform));
+			enemy.FollowTarget(transform);
+			transform.position = enemy.transform.position;
+			MyPlayer.Instance.minimapCameraScript.AddEnemyMinimapIcon(enemy, frogMinimapMaterial, 0.8f);
+			EffectManager.Instance.AttachEnemyHpBar(enemy);
+		}
+		return true;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2310067) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (frogEnemies == null || frogEnemies.Count <= 0)
+		{
+			return;
+		}
+		foreach (Enemy frogEnemy in frogEnemies)
+		{
+			if (frogEnemy.state == EEnemyState.Default)
+			{
+				frogEnemy.state = EEnemyState.FollowTarget;
+			}
+			if (Vector3.Distance(frogEnemy.transform.position, MyPlayer.Instance.transform.position) <= playerDistanceThreshold)
+			{
+				Vector3 normalized = (frogEnemy.transform.position - MyPlayer.Instance.transform.position).normalized;
+				Vector3 position = frogEnemy.transform.position + normalized * 20f;
+				if (frogTargets[frogEnemy].lockDirectionUntilTime > MyTime.time)
+				{
+					Vector3 normalized2 = VectorExtensions.XZVector(MapInfo.mapCenter - frogEnemy.transform.position).normalized;
+					position = frogEnemy.transform.position + normalized2 * 20f;
+				}
+				else
+				{
+					Vector3 position2 = frogEnemy.transform.position;
+					if (position2.x > MapInfo.mapBoundsUpper.x - 10f || position2.z > MapInfo.mapBoundsUpper.z - 10f || position2.x < MapInfo.mapBoundsLower.x + 10f || position2.z < MapInfo.mapBoundsLower.z + 10f)
+					{
+						frogTargets[frogEnemy].lockDirectionUntilTime = MyTime.time + lockDirectionTime;
+						MyLogger.LogError("UH OH EDGE IM GOIN TO CENTER");
+					}
+				}
+				frogTargets[frogEnemy].target.position = position;
+			}
+			else if (Vector3.Distance(VectorExtensions.XZVector(frogEnemy.transform.position), VectorExtensions.XZVector(frogTargets[frogEnemy].target.position)) < 2f || MyTime.time >= frogTargets[frogEnemy].lastFoundRandomPositionTime + newRandomDirectionInterval)
+			{
+				Vector3 randomSpawnPositionOnMap = SpawnPositions.GetRandomSpawnPositionOnMap();
+				frogTargets[frogEnemy].target.position = randomSpawnPositionOnMap;
+				frogTargets[frogEnemy].lastFoundRandomPositionTime = MyTime.time;
+			}
+		}
 	}
 
 	private void OnEnemyReleasedFromPool(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231116E) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (frogEnemies != null && frogEnemies.Contains(enemy))
+		{
+			frogEnemies.Remove(enemy);
+			if (frogEnemies.Count == 0)
+			{
+				MyLogger.LogError("Completing achievement trying");
+				if (MyAchievements.IsUnlocked(unlockAchievement))
+				{
+					EffectManager.Instance.SpawnChest(EffectManager.Instance.openChestNormal, enemy.GetHeadPosition() + Vector3.up * 2f);
+					return;
+				}
+				MyLogger.LogError("YEP COMPLETED");
+				MyAchievements.TryUnlock(unlockAchievement.internalName);
+			}
+		}
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311318) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizationEgg.GetLocalizedString();
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x2311337) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		return !done;
 	}
 
 	public InteractableEgg()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x231134E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		playerDistanceThreshold = 40f;
+		edgeDistanceThreshold = 10f;
+		lockDirectionTime = 10f;
+		newRandomDirectionInterval = 8f;
 	}
 }

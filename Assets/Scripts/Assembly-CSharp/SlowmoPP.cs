@@ -1,7 +1,9 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.UIElements.Experimental;
 
 public class SlowmoPP : MonoBehaviour
 {
@@ -41,46 +43,116 @@ public class SlowmoPP : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23797F3) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Rendering.PostProcessing.PostProcessVolume, actually {'this' (function parameter, type SlowmoPP)}) and cannot be created as IL.");
+		cg = volume.profile.GetSetting<ColorGrading>();
+		lens = volume.profile.GetSetting<LensDistortion>();
+		cg.colorFilter.value = Color.white;
+		cg.postExposure.value = 0f;
+		cg.saturation.value = 0f;
+		lens.intensity.value = 0f;
+		PlayerStatusEffects.A_StatusEffectAdded += OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved += OnStatusEffectRemoved;
+		MyTime.A_TimeScaleChange += RefreshTimeFreeze;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2379BCD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded -= OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved -= OnStatusEffectRemoved;
+		MyTime.A_TimeScaleChange -= RefreshTimeFreeze;
 	}
 
 	private void RefreshTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2379E51) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bool flag = isTimeFreeze;
+		isTimeFreeze = MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze) || MyTime.timeScale < 1f;
+		if (!flag && isTimeFreeze)
+		{
+			StartTimeFreeze();
+		}
+		else if (flag && !isTimeFreeze)
+		{
+			EndTimeFreeze();
+		}
 	}
 
 	private void OnStatusEffectAdded(EStatusEffect eStatusEffect, bool newEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x237A0F3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+		}
 	}
 
 	private void OnStatusEffectRemoved(EStatusEffect eStatusEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x237A103) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+		}
 	}
 
 	private void StartTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2379F74) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isCgEnabled)
+		{
+			cg.enabled.value = true;
+			cg.active = true;
+		}
+		lens.enabled.value = true;
+		lens.active = true;
+		dSaturation = -35f;
+		desiredColor = new Color(0.5f, 1f, 1f, 1f);
+		dLens = 20f;
+		dExposure = 0.6f;
+		fromColor = cg.colorFilter.value;
+		fromExposure = cg.postExposure.value;
+		fromSaturation = cg.saturation.value;
+		fromLens = lens.intensity.value;
+		timer = 0f;
+		isSlowmo = true;
+		isDone = false;
 	}
 
 	private void EndTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x237A060) is corrupt (Instance or field is null) and cannot be created as IL.");
+		dSaturation = 0f;
+		desiredColor = Color.white;
+		dLens = 0f;
+		dExposure = 0f;
+		fromColor = cg.colorFilter.value;
+		fromExposure = cg.postExposure.value;
+		fromSaturation = cg.saturation.value;
+		fromLens = lens.intensity.value;
+		timer = 0f;
+		isDone = true;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237A194) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(timer < 1f))
+		{
+			return;
+		}
+		timer = Mathf.Min(1f, timer + MyTime.deltaTime / transitionTime);
+		float t = Easing.OutCirc(timer);
+		cg.postExposure.value = Mathf.Lerp(fromExposure, dExposure, t);
+		cg.saturation.value = Mathf.Lerp(fromSaturation, dSaturation, t);
+		cg.colorFilter.value = Color.Lerp(fromColor, desiredColor, t);
+		lens.intensity.value = Mathf.Lerp(fromLens, dLens, t);
+		if (timer >= 1f && isDone)
+		{
+			cg.enabled.value = false;
+			lens.enabled.value = false;
+			cg.active = false;
+			lens.active = false;
+			isSlowmo = false;
+		}
 	}
 
 	public SlowmoPP()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x237A2E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isCgEnabled = true;
+		timer = 1f;
+		transitionTime = 1f;
 	}
 }

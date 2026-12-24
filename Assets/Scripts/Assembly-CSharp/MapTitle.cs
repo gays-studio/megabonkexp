@@ -1,80 +1,22 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Game.Other;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.MapsAndStages;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.UIElements.Experimental;
 
 public class MapTitle : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CTypeDescription_003Ed__22 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
+	private float delay = 0.5f;
 
-		private object _003C_003E2__current;
+	private float visibleTime = 2f;
 
-		public MapTitle _003C_003E4__this;
-
-		private string _003Cdescription_003E5__2;
-
-		private int _003Ci_003E5__3;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2370AC4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2370B14) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CTypeDescription_003Ed__22(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23708DA) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2370AE0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	private float delay;
-
-	private float visibleTime;
-
-	private float fadeTime;
+	private float fadeTime = 2f;
 
 	public TextMeshProUGUI t_title;
 
@@ -116,42 +58,133 @@ public class MapTitle : MonoBehaviour
 
 	public void StartAnimation()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236F931) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MapController.IsFinalBossStage())
+		{
+			return;
+		}
+		base.gameObject.SetActive(value: true);
+		started = true;
+		done = false;
+		alphaTimer = 0f;
+		totalTimer = 0f;
+		hasPlayedSfx = false;
+		isFading = false;
+		isTyping = false;
+		t_description.text = string.Empty;
+		runConfig = MapController.runConfig;
+		if (runConfig != null)
+		{
+			if (MapController.currentMap.eMap == EMap.Graveyard)
+			{
+				SetGraveyardText();
+			}
+			else
+			{
+				SetMapText();
+			}
+			titleCanvasGroup.transform.localScale = Vector3.one * 0.8f;
+			titleCanvasGroup.alpha = 0f;
+			alphaTimer = 0f;
+		}
 	}
 
 	private void SetGraveyardText()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x236FBDE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (numTimesShowed <= 0)
+		{
+			t_tier.text = string.Empty;
+			t_title.text = cryptTitle.GetLocalizedString();
+		}
+		else
+		{
+			SetMapText();
+		}
+		numTimesShowed++;
 	}
 
 	private void SetMapText()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236FD01) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		LocalizedString localizedStringReference = LocalizationUtility.GetLocalizedStringReference("Other", "TIER_SMART");
+		t_tier.text = localizedStringReference.GetLocalizedString(new Dictionary<string, string> { { "tier", (runConfig.mapTierIndex + 1).ToString() } });
+		t_tier.color = MyColorUtility.GetTierColor(runConfig.mapTierIndex);
+		t_title.text = GetTitle();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23701AF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done || !started)
+		{
+			return;
+		}
+		totalTimer += MyTime.deltaTime;
+		if (totalTimer < delay)
+		{
+			return;
+		}
+		if (!hasPlayedSfx)
+		{
+			hasPlayedSfx = true;
+			textSfx.Play();
+		}
+		if (alphaTimer < 1f && !isFading)
+		{
+			alphaTimer = Mathf.Clamp01(alphaTimer + MyTime.deltaTime / fadeTime);
+			titleCanvasGroup.alpha = Easing.InOutQuad(alphaTimer);
+			if (alphaTimer >= 0.3f && !isTyping)
+			{
+				StartCoroutine(TypeDescription());
+			}
+		}
+		titleCanvasGroup.transform.localScale = Vector3.Lerp(titleCanvasGroup.transform.localScale, Vector3.one, MyTime.deltaTime * 0.75f);
+		if (totalTimer > delay + fadeTime + visibleTime)
+		{
+			isFading = true;
+			if (alphaTimer > 0f)
+			{
+				alphaTimer = Mathf.Clamp01(alphaTimer - MyTime.deltaTime / fadeTime);
+				titleCanvasGroup.alpha = Easing.InOutQuad(alphaTimer);
+			}
+			if (alphaTimer <= 0f)
+			{
+				done = true;
+				base.gameObject.SetActive(value: false);
+			}
+		}
 	}
 
-	[IteratorStateMachine(typeof(_003CTypeDescription_003Ed__22))]
 	private IEnumerator TypeDescription()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23705BD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		isTyping = true;
+		string description = GetDescription();
+		t_description.text = "";
+		t_description.gameObject.SetActive(value: true);
+		for (int i = 0; i < description.Length; i++)
+		{
+			t_description.text += description[i];
+			letterSfx.Play();
+			yield return new WaitForSeconds(0.05f);
+		}
 	}
 
 	private string GetTitle()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236FEC9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MapController.IsFinalBossStage())
+		{
+			return LocalizationUtility.GetLocalizedStringReference("Maps", "MAP_RIFT").GetLocalizedString(new Dictionary<string, string> { { "mapname", runConfig.mapData.GetName() } });
+		}
+		return MapController.currentStage.GetName();
 	}
 
 	private string GetDescription()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2370645) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public MapTitle()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x237086E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (MapController.currentMap.eMap == EMap.Graveyard && numDescriptionsShowed++ == 0)
+		{
+			return cryptDesc.GetLocalizedString();
+		}
+		if (MapController.IsFinalBossStage())
+		{
+			return "???";
+		}
+		return MapController.currentStage.GetDescription();
 	}
 }

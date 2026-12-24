@@ -1,6 +1,6 @@
-using Cpp2IlInjected;
 using MilkShake;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class GraveyardBossMetalGate : MonoBehaviour
 {
@@ -14,7 +14,7 @@ public class GraveyardBossMetalGate : MonoBehaviour
 
 	private float timer;
 
-	private float moveOverTime;
+	private float moveOverTime = 2f;
 
 	private Vector3 startPos;
 
@@ -22,16 +22,24 @@ public class GraveyardBossMetalGate : MonoBehaviour
 
 	public void Open()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234565A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isOpen)
+		{
+			isOpen = true;
+			UiManager.Instance.objectiveArrow.SetTarget(uiArrowTarget, Vector3.up * 4f, 6f, 60f);
+			startPos = base.transform.position;
+			endPos = startPos + Vector3.up * 12f;
+			sfxOpen.Play();
+			PlayerCamera.Instance.shaker.Shake(shakePreset);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234B8E9) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public GraveyardBossMetalGate()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234B9C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (isOpen && timer < moveOverTime)
+		{
+			timer += Time.deltaTime;
+			float t = Easing.InOutQuad(Mathf.Clamp01(timer / moveOverTime));
+			base.transform.position = Vector3.Lerp(startPos, endPos, t);
+		}
 	}
 }

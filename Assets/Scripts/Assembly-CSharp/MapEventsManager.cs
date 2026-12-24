@@ -1,5 +1,6 @@
+using Assets.Scripts._Data.MapsAndStages;
 using Assets.Scripts.Game.MapGeneration.MapEvents;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class MapEventsManager : MonoBehaviour
@@ -8,16 +9,20 @@ public class MapEventsManager : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D7B05) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MapController.currentMap.eMap == EMap.Desert)
+		{
+			mapEvents = new MapEventsDesert();
+		}
+		mapEvents?.Init();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D7C37) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		mapEvents?.Cleanup();
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D7C57) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		mapEvents?.Tick();
 	}
 }

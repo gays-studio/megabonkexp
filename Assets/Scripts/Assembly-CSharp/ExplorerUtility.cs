@@ -1,31 +1,53 @@
-using Cpp2IlInjected;
+using System.Diagnostics;
+using System.IO;
 using UnityEngine;
 
 public class ExplorerUtility : MonoBehaviour
 {
 	public static void OpenInFileExplorer(string filePath)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B93A6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!string.IsNullOrEmpty(filePath))
+		{
+			OpenFileInExplorerNew(NormalizeFilePath(filePath));
+		}
 	}
 
 	private static string NormalizeFilePath(string filePath)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B94C8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (string.IsNullOrWhiteSpace(filePath))
+		{
+			return filePath;
+		}
+		return filePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 	}
 
 	public static void OpenFileInExplorerNew(string filePath)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B95EE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+		string fileName = "explorer.exe";
+		string arguments = "/select,\"" + filePath + "\"";
+		Process process = new Process();
+		process.StartInfo = new ProcessStartInfo
+		{
+			FileName = fileName,
+			Arguments = arguments,
+			UseShellExecute = true
+		};
+		process.EnableRaisingEvents = true;
+		process.Exited += delegate
+		{
+			UnityEngine.Debug.Log("Explorer closed");
+		};
+		process.Start();
 	}
 
 	public static bool IsWindows()
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	public static bool IsOSX()
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	public static bool IsLinux()

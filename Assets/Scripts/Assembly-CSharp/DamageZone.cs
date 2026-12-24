@@ -1,16 +1,18 @@
+using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class DamageZone : MonoBehaviour
 {
 	private WeaponBase weaponBase;
 
-	public float cooldown;
+	public float cooldown = 0.25f;
 
 	public TrailRenderer trailRenderer;
 
-	public float defaultRadius;
+	public float defaultRadius = 1f;
 
 	private float radius;
 
@@ -18,26 +20,44 @@ public class DamageZone : MonoBehaviour
 
 	public void Set(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22C6B44) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.weaponBase = weaponBase;
+		UpdateSize();
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C6BB3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float attackSizeMultiplier = WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		radius = defaultRadius * attackSizeMultiplier;
+		base.transform.localScale = Vector3.one * attackSizeMultiplier;
+		if (trailRenderer != null)
+		{
+			trailRenderer.startWidth = attackSizeMultiplier;
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C6D6F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (nextCheckDamageTime > MyTime.time)
+		{
+			return;
+		}
+		nextCheckDamageTime = MyTime.time + cooldown;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, radius, out var buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+			{
+				Vector3 normalized = (enemy.transform.position - base.transform.position).normalized;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, normalized);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				Vector3 hitPos = buffer[i].ClosestPoint(base.transform.position);
+				EffectManager.Instance.EnemyHitEffect(hitPos, normalized, (bool)enemy, weaponBase.weaponData.eWeapon, null, i == 0);
+			}
+		}
 	}
 
 	private void OnDrawGizmosSelected()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C7146) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public DamageZone()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C7170) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Gizmos.DrawWireSphere(base.transform.position, defaultRadius);
 	}
 }

@@ -1,4 +1,7 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Movement;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class PlayerSfxs : MonoBehaviour
@@ -19,13 +22,13 @@ public class PlayerSfxs : MonoBehaviour
 
 	public AudioSource windAudio;
 
-	private float maxVolume;
+	private float maxVolume = 0.32f;
 
-	private float maxPitch;
+	private float maxPitch = 1.8f;
 
-	private float minSpeed;
+	private float minSpeed = 7f;
 
-	private float maxSpeed;
+	private float maxSpeed = 55f;
 
 	public GameObject grindFx;
 
@@ -43,51 +46,105 @@ public class PlayerSfxs : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23430F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause = (Action<bool>)Delegate.Combine(MyTime.A_Pause, new Action<bool>(OnPause));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2343223) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause = (Action<bool>)Delegate.Remove(MyTime.A_Pause, new Action<bool>(OnPause));
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2343305) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!MyTime.paused && !(MyPlayer.Instance?.playerMovement.GetRb() == null))
+		{
+			UpdateSliding();
+			UpdateWind();
+		}
 	}
 
 	public void Evade(bool phantom)
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x23439BB) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		sourceEvade.sounds = new AudioClip[1] { phantom ? evadePhantom : evade };
+		sourceEvade.Play();
 	}
 
 	public void Flex()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2343A48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		sourceFlex.Play();
 	}
 
 	public void StartGrind()
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x2343AA7) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		sourceGrindAction.sounds = new AudioClip[1] { grindStart };
+		sourceGrindAction.Play();
+		sourceGrindLoop.Play();
+		grindFx.SetActive(value: true);
 	}
 
 	public void StopGrind()
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x2343B87) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		sourceGrindAction.sounds = new AudioClip[1] { grindStop };
+		sourceGrindAction.Play();
+		sourceGrindLoop.Stop();
+		grindFx.SetActive(value: false);
 	}
 
 	private void UpdateSliding()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234346A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance == null || MyPlayer.Instance.inventory == null || MyPlayer.Instance.character == ECharacter.TonyMcZoom)
+		{
+			return;
+		}
+		if (MyPlayer.Instance.IsDead())
+		{
+			if (slideLoop.isPlaying)
+			{
+				slideLoop.Stop();
+			}
+			return;
+		}
+		bool flag = (MyPlayer.Instance.playerMovement.GetMovementState() & EMovementState.Sliding) != 0 && (MyPlayer.Instance.playerMovement.GetMovementState() & EMovementState.Airborne) == 0;
+		float b = (flag ? 0.35f : 0f);
+		slideLoop.volume = Mathf.Lerp(slideLoop.volume, b, Time.deltaTime * 12f);
+		if (flag)
+		{
+			if (!slideLoop.isPlaying)
+			{
+				slideStart.Play();
+				slideLoop.Play();
+			}
+		}
+		else if (slideLoop.volume <= 0.05f)
+		{
+			slideLoop.volume = 0f;
+			slideLoop.Stop();
+		}
 	}
 
 	private void UpdateWind()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23437A9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			float b = Mathf.Clamp(MyPlayer.Instance.playerMovement.GetVelocity().magnitude - minSpeed, 0f, maxSpeed);
+			avgSpeed = Mathf.Lerp(avgSpeed, b, Time.deltaTime * 4f);
+			float num = avgSpeed / maxSpeed;
+			windAudio.volume = maxVolume * num;
+			windAudio.pitch = 1f + num * maxPitch;
+		}
 	}
 
 	private void OnPause(bool pause)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2343C28) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pause)
+		{
+			sourceGrindLoop.s.Pause();
+			windAudio.Pause();
+		}
+		else
+		{
+			sourceGrindLoop.s.UnPause();
+			windAudio.UnPause();
+		}
 	}
 }

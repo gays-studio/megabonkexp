@@ -1,20 +1,19 @@
-using Cpp2IlInjected;
+using System.IO;
 using Rewired.Data;
+using UnityEngine;
 
 public class UserDataStore_FileCustom : UserDataStore_File
 {
 	protected override void SetInitialValues()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C1AEE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.directory = SaveManager.GetControllersDir();
+		base.fileName = "controller_config.json";
+		base.dataFormat = DataFormat.Text;
+		Debug.Log("Rewired save path set to: " + Path.Combine(base.directory, base.fileName));
 	}
 
 	public void UpdatePath()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
-	}
-
-	public UserDataStore_FileCustom()
-	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C1D7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetInitialValues();
 	}
 }

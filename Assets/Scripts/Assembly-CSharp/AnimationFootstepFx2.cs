@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
 using UnityEngine;
 
 public class AnimationFootstepFx2 : MonoBehaviour
@@ -9,16 +9,21 @@ public class AnimationFootstepFx2 : MonoBehaviour
 
 	public void RightFoot2()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2185FDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Spawn(rightFoot.position);
 	}
 
 	public void LeftFoot2()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218617B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Spawn(leftFoot.position);
 	}
 
 	private void Spawn(Vector3 position)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218601F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		GameObject gameObject = PoolManager.Instance.footstepPool.Get();
+		if (!(gameObject == null))
+		{
+			gameObject.transform.position = position;
+			gameObject.transform.rotation = Quaternion.LookRotation(-base.transform.forward);
+		}
 	}
 }

@@ -1,32 +1,54 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class Boulder : MonoBehaviour
 {
 	public Rigidbody rb;
 
-	private float defaultSize;
+	private float defaultSize = 2f;
 
-	public float frictionStrength;
+	public float frictionStrength = 0.5f;
 
 	public AudioSource audio;
 
-	private float minSpeedVolume;
+	private float minSpeedVolume = 2f;
 
-	private float maxVolumeSpeed;
+	private float maxVolumeSpeed = 20f;
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DD4AC) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		float num = base.transform.localScale.x / defaultSize;
+		rb.mass *= num;
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DD535) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Rigidbody, actually {'this' (function parameter, type Boulder)}) and cannot be created as IL.");
+		if (rb.velocity.sqrMagnitude > 0.001f)
+		{
+			Vector3 force = -rb.velocity.normalized * frictionStrength * MyTime.fixedDeltaTime * 50f;
+			rb.AddForce(force, ForceMode.Force);
+		}
+		if (rb.angularVelocity.sqrMagnitude > 0.001f)
+		{
+			Vector3 torque = -rb.angularVelocity.normalized * frictionStrength * 0.2f * MyTime.fixedDeltaTime * 50f;
+			rb.AddTorque(torque, ForceMode.Force);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22DD938) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!MyTime.paused)
+		{
+			float num = Mathf.Clamp01((rb.velocity.magnitude - minSpeedVolume) / (maxVolumeSpeed - minSpeedVolume));
+			audio.volume = num * 0.85f;
+			if (audio.volume <= 0f && audio.isPlaying)
+			{
+				audio.Stop();
+			}
+			else if (audio.volume > 0f && !audio.isPlaying)
+			{
+				audio.Play();
+			}
+		}
 	}
 }

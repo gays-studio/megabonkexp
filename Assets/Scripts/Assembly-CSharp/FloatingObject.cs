@@ -1,30 +1,27 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class FloatingObject : MonoBehaviour
 {
 	private Vector3 defaultPosition;
 
-	public bool useMeTime;
+	public bool useMeTime = true;
 
-	public float heightOffset;
+	public float heightOffset = 0.2f;
 
-	public float floatSpeed;
+	public float floatSpeed = 1f;
 
-	public float rotationSpeed;
+	public float rotationSpeed = 10f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23543E6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultPosition = base.transform.position;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2354436) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public FloatingObject()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23545E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		float num = (useMeTime ? MyTime.deltaTime : Time.deltaTime);
+		base.transform.Rotate(Vector3.up, rotationSpeed * num);
+		base.transform.position = defaultPosition + Vector3.up * Mathf.Sin(num * floatSpeed) * heightOffset;
 	}
 }

@@ -1,6 +1,13 @@
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups;
 using UnityEngine;
+using Utility;
 
 public class InteractableTumbleWeed : BaseInteractable
 {
@@ -12,9 +19,9 @@ public class InteractableTumbleWeed : BaseInteractable
 
 	private Vector3 desiredVelocity;
 
-	private float speed;
+	private float speed = 5f;
 
-	private float actualSpeed;
+	private float actualSpeed = 5f;
 
 	private Vector3 lastPos;
 
@@ -30,46 +37,106 @@ public class InteractableTumbleWeed : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230D31D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (broken)
+		{
+			return false;
+		}
+		broken = true;
+		if ((float)MyRandom.random.NextDouble() <= 0.75f)
+		{
+			int value = Mathf.Max(5, Mathf.CeilToInt((float)XpUtility.XpToNextLevelTotal(MyPlayer.Instance.inventory.playerXp.xp) * 0.1f));
+			SpawnXp(EPickup.Xp, value, 0.25f);
+		}
+		else
+		{
+			MoneyUtility.SpawnSilver(base.transform.position);
+		}
+		Despawn();
+		return true;
 	}
 
 	private void Despawn()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230D6D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (Vector3.Distance(MyPlayer.Instance.transform.position, base.transform.position) < 40f)
+		{
+			GameObject gameObject = PoolManager.Instance.tumbleweedBreakPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.transform.position = base.transform.position;
+			}
+		}
+		base.gameObject.SetActive(value: false);
+		PoolManager.Instance.tumbleweedPool.Release(base.gameObject);
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230D9C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		broken = false;
+		Spawn();
 	}
 
 	private void SpawnXp(EPickup ePickup, int value, float pickupDelay)
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x230D57D) is corrupt (FieldRead is null) and cannot be created as IL.");
+		int num = value;
+		for (int i = 0; i < num; i++)
+		{
+			if (value <= 0)
+			{
+				break;
+			}
+			int num2 = 1;
+			if (i >= 10)
+			{
+				num2 = value;
+			}
+			Pickup pickup = PickupManager.Instance.SpawnPickup(ePickup, base.transform.position + Vector3.up, num2, useRandomOffsetPosition: true, pickupDelay);
+			if (pickup != null)
+			{
+				pickup.StartFollowingPlayer(GameManager.Instance.GetPlayer().transform);
+			}
+			value -= num2;
+		}
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230E190) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "BREAK_TUMBLEWEED");
 	}
 
 	private void Spawn()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230DA24) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 position = SpawnPositions.GetRandomSpawnPositionOnMap(999f) + Vector3.up;
+		base.transform.position = position;
+		rb.MovePosition(position);
+		speed = UnityEngine.Random.Range(4f, 10f);
+		FindNewDir();
+		startTime = MyTime.time;
+		stopTime = startTime + UnityEngine.Random.Range(45f, 60f);
 	}
 
 	private void FindNewDir()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230E1AA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		desiredVelocity = VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere).normalized * speed;
+		actualSpeed = 5f;
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230E31A) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableTumbleWeed()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230E6FE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (MyTime.paused || MyTime.fixedDeltaTime <= 0f)
+		{
+			return;
+		}
+		rb.velocity = new Vector3(desiredVelocity.x, rb.velocity.y, desiredVelocity.z);
+		float b = Vector3.Distance(VectorExtensions.XZVector(rb.position), lastPos) / MyTime.fixedDeltaTime;
+		actualSpeed = Mathf.Lerp(actualSpeed, b, 0.1f);
+		if (actualSpeed < 3f)
+		{
+			FindNewDir();
+		}
+		lastPos = VectorExtensions.XZVector(rb.position);
+		if (MyTime.time > stopTime)
+		{
+			Despawn();
+		}
 	}
 }

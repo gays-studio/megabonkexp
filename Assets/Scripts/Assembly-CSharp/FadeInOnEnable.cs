@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,11 +10,13 @@ public class FadeInOnEnable : MonoBehaviour
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239651B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		cg.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		cg.CrossFadeAlpha(1f, 0.2f, ignoreTimeScale: true);
+		text.transform.localScale = Vector3.zero;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23965E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		text.transform.localScale = Vector3.Lerp(text.transform.localScale, Vector3.one, Time.deltaTime * 15f);
 	}
 }

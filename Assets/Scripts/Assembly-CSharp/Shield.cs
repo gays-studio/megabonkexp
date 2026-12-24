@@ -1,5 +1,7 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Pickups;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class Shield : MonoBehaviour
 {
@@ -15,35 +17,63 @@ public class Shield : MonoBehaviour
 
 	private float defaultVolume;
 
-	private float scaleTime;
+	private float scaleTime = 0.3f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2316CDB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		renderer = GetComponent<Renderer>();
+		shieldMaterial = renderer.sharedMaterial;
+		destroyTimer = PowerupConstants.GetShieldTime();
+		defaultScale = base.transform.localScale;
+		base.transform.localScale = Vector3.zero;
+		defaultVolume = sfx.volume;
+		Pickup.A_PickupTriggered += OnPickup;
+		UpdateAlpha(1f);
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2316FE2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Pickup.A_PickupTriggered -= OnPickup;
 	}
 
 	private void OnPickup(Pickup pickup)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2317094) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pickup.ePickup == EPickup.Shield)
+		{
+			destroyTimer = PowerupConstants.GetShieldTime();
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231713E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (destroyTimer <= scaleTime)
+		{
+			float num = 1f - destroyTimer / scaleTime;
+			base.transform.localScale = Vector3.Lerp(defaultScale, Vector3.zero, Easing.InOutCirc(num));
+			sfx.volume = (1f - num) * defaultVolume;
+		}
+		else
+		{
+			float t = MyTime.deltaTime / scaleTime;
+			base.transform.localScale = Vector3.Lerp(base.transform.localScale, defaultScale, t);
+		}
+		destroyTimer -= MyTime.deltaTime;
+		if (destroyTimer <= 0f)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+		}
+		else if (destroyTimer <= 3f)
+		{
+			float t2 = (Mathf.Sin(MyTime.time * 3f * Mathf.PI * 2f) + 1f) * 0.5f;
+			float alpha = Mathf.Lerp(0.1f, 1f, t2);
+			UpdateAlpha(alpha);
+		}
 	}
 
 	private void UpdateAlpha(float alpha)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2316F3F) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Material, actually {'this' (function parameter, type Shield)}) and cannot be created as IL.");
-	}
-
-	public Shield()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2317450) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Color color = shieldMaterial.GetColor("_MainColor");
+		color.a = alpha;
+		shieldMaterial.SetColor("_MainColor", color);
 	}
 }

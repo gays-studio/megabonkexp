@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,7 +6,7 @@ public class ButtonNavigationSelectionOnly : MonoBehaviour
 {
 	private MyButtonTabs[] buttons;
 
-	public int current;
+	public int current = -1;
 
 	public float cooldown;
 
@@ -19,12 +18,29 @@ public class ButtonNavigationSelectionOnly : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2193F86) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (buttons == null)
+		{
+			Init();
+			ButtonPressed(startButton);
+		}
 	}
 
 	private void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2193FF3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (buttons != null)
+		{
+			return;
+		}
+		lastPressedTime = 0f - cooldown;
+		buttons = GetComponentsInChildren<MyButtonTabs>();
+		for (int i = 0; i < buttons.Length; i++)
+		{
+			int index = i;
+			buttons[i].GetButton().onClick.AddListener(delegate
+			{
+				ButtonPressed(index);
+			});
+		}
 	}
 
 	private void ReInit()
@@ -33,26 +49,35 @@ public class ButtonNavigationSelectionOnly : MonoBehaviour
 
 	public void ButtonPressed(int index, bool force = false)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2194131) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (buttons == null)
+		{
+			Init();
+		}
+		if (force || (CanPress() && current != index))
+		{
+			if (current != -1)
+			{
+				buttons[current].Deselect(buttons[index]);
+			}
+			current = index;
+			buttons[index].Select();
+			lastPressedTime = Time.time;
+			A_ButtonSelected?.Invoke(index);
+		}
 	}
 
 	private bool CanPress()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2194246) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return Time.time - lastPressedTime >= cooldown;
 	}
 
 	public Button GetSelectedButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2194268) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return buttons[current].GetButton();
 	}
 
 	public int GetNumButtons()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2194298) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ButtonNavigationSelectionOnly()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21942B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return buttons.Length;
 	}
 }

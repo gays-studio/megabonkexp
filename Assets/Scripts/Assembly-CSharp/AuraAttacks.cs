@@ -1,23 +1,31 @@
+using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class AuraAttacks : MonoBehaviour
 {
-	private Dictionary<EWeapon, ConstantAttack> auras;
+	private Dictionary<EWeapon, ConstantAttack> auras = new Dictionary<EWeapon, ConstantAttack>();
 
 	public AegisAttack aegisAttack;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2165FEE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		WeaponInventory.A_WeaponAdded = (Action<WeaponBase>)Delegate.Combine(WeaponInventory.A_WeaponAdded, new Action<WeaponBase>(OnWeaponAdded));
+		WeaponInventory.A_WeaponRemoved = (Action<WeaponBase>)Delegate.Combine(WeaponInventory.A_WeaponRemoved, new Action<WeaponBase>(OnWeaponRemoved));
+		WeaponInventory.A_WeaponToggled = (Action<WeaponBase>)Delegate.Combine(WeaponInventory.A_WeaponToggled, new Action<WeaponBase>(OnWeaponToggle));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x216637E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		WeaponInventory.A_WeaponAdded = (Action<WeaponBase>)Delegate.Remove(WeaponInventory.A_WeaponAdded, new Action<WeaponBase>(OnWeaponAdded));
+		WeaponInventory.A_WeaponRemoved = (Action<WeaponBase>)Delegate.Remove(WeaponInventory.A_WeaponRemoved, new Action<WeaponBase>(OnWeaponRemoved));
+		WeaponInventory.A_WeaponToggled = (Action<WeaponBase>)Delegate.Remove(WeaponInventory.A_WeaponToggled, new Action<WeaponBase>(OnWeaponToggle));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
 	}
 
 	private void OnInventoryInitialized(PlayerInventory inventory)
@@ -27,36 +35,71 @@ public class AuraAttacks : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21668DE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Refresh();
+		base.transform.SetParent(null);
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2166745) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (MyPlayer.Instance == null || MyPlayer.Instance.inventory == null)
+		{
+			return;
+		}
+		foreach (WeaponBase value in MyPlayer.Instance.inventory.weaponInventory.weapons.Values)
+		{
+			OnWeaponAdded(value);
+		}
 	}
 
 	private void OnWeaponAdded(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2166932) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance.inventory == null || !weaponBase.weaponData.isAura || auras.ContainsKey(weaponBase.weaponData.eWeapon))
+		{
+			return;
+		}
+		GameObject gameObject = UnityEngine.Object.Instantiate(weaponBase.weaponData.attack);
+		gameObject.transform.SetParent(MyPlayer.Instance.feet);
+		gameObject.transform.localPosition = Vector3.zero + Vector3.up * 0.01f;
+		ConstantAttack component = gameObject.GetComponent<ConstantAttack>();
+		auras.Add(weaponBase.weaponData.eWeapon, component);
+		component.Set(weaponBase);
+		if (weaponBase.weaponData.eWeapon == EWeapon.Aegis)
+		{
+			aegisAttack = gameObject.GetComponent<AegisAttack>();
+		}
 	}
 
 	private void OnWeaponRemoved(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2166C7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (auras.ContainsKey(weaponBase.weaponData.eWeapon))
+		{
+			UnityEngine.Object.Destroy(auras[weaponBase.weaponData.eWeapon].gameObject);
+			auras.Remove(weaponBase.weaponData.eWeapon);
+		}
 	}
 
 	private void OnWeaponToggle(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2166D54) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.enabled)
+		{
+			OnWeaponAdded(weaponBase);
+		}
+		else
+		{
+			OnWeaponRemoved(weaponBase);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2166E0D) is corrupt (Don't know what method is being called) and cannot be created as IL.");
-	}
-
-	public AuraAttacks()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2167159) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		foreach (ConstantAttack value in auras.Values)
+		{
+			if (!value.IsManualRotation())
+			{
+				Vector3 up = MyPlayer.Instance.playerRenderer.transform.up;
+				value.transform.up = up;
+				value.transform.Rotate(up, MyTime.time * 20f * value.GetAuraRotationSpeed(), Space.World);
+			}
+		}
 	}
 }

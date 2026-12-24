@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Game.Combat.EnemyDebuffs;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class EnemyRenderer : MonoBehaviour
@@ -11,38 +12,40 @@ public class EnemyRenderer : MonoBehaviour
 
 	private MaterialPropertyBlock propertyBlock;
 
-	private Color freezeColorSpecular;
+	private Color freezeColorSpecular = MyColorUtility.GetHexToColor("#009A9A");
 
-	private Color freezeColorAlbedo;
+	private Color freezeColorAlbedo = MyColorUtility.GetHexToColor("#A8FEFF");
 
-	private Color stunColorSpecular;
+	private Color stunColorSpecular = MyColorUtility.GetHexToColor("#918200");
 
-	private Color stunColorAlbedo;
+	private Color stunColorAlbedo = MyColorUtility.GetHexToColor("#FFFF88");
 
-	private Color echoColorSpecular;
+	private Color echoColorSpecular = MyColorUtility.GetHexToColor("#00D182");
 
-	private Color echoColorAlbedo;
+	private Color echoColorAlbedo = MyColorUtility.GetHexToColor("#94FFCD");
 
-	private Color charmColorAlbedo;
+	private Color charmColorAlbedo = MyColorUtility.GetHexToColor("#FFD5E9");
 
-	private Color charmColorSpecular;
+	private Color charmColorSpecular = MyColorUtility.GetHexToColor("#C11B85");
 
 	private Color lastSetSpecularColor;
 
-	private string specularColorKey;
+	private string specularColorKey = "_SpecularColor";
 
-	private string albedoColorKey;
+	private string albedoColorKey = "_AlbedoColor";
 
-	private string rimColorKey;
+	private string rimColorKey = "_RimColor";
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2165549) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		enemy.A_DebuffAdded += OnDebuffAdded;
+		enemy.A_DebuffRemoved += OnDebuffRemoved;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21656E9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		enemy.A_DebuffAdded -= OnDebuffAdded;
+		enemy.A_DebuffRemoved -= OnDebuffRemoved;
 	}
 
 	public void Reset()
@@ -51,7 +54,14 @@ public class EnemyRenderer : MonoBehaviour
 
 	public void Set(EnemyData enemyData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2165870) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (propertyBlock == null)
+		{
+			propertyBlock = new MaterialPropertyBlock();
+		}
+		enemyRenderer.sharedMaterial = enemyData.material;
+		enemyRenderer.GetPropertyBlock(propertyBlock, 0);
+		propertyBlock.Clear();
+		enemyRenderer.SetPropertyBlock(propertyBlock, 0);
 	}
 
 	private void OnDebuffAdded(EDebuff debuff)
@@ -61,7 +71,32 @@ public class EnemyRenderer : MonoBehaviour
 
 	private void GetDebuffColor(out Color specular, out Color albedo)
 	{
-		throw new AnalysisFailedException("An action of type RegToFieldAction at (0x2165B02) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		specular = Color.black;
+		albedo = Color.white;
+		if (enemy.debuffs.Count <= 0)
+		{
+			return;
+		}
+		if (enemy.debuffs.ContainsKey(EDebuff.Echo))
+		{
+			specular = echoColorSpecular;
+			albedo = echoColorAlbedo;
+		}
+		foreach (KeyValuePair<EDebuff, EnemyDebuff> debuff in enemy.debuffs)
+		{
+			switch (debuff.Key)
+			{
+			case EDebuff.Freeze:
+				specular = freezeColorSpecular;
+				albedo = freezeColorAlbedo;
+				break;
+			case EDebuff.Stun:
+				specular = stunColorSpecular;
+				albedo = stunColorAlbedo;
+				break;
+			}
+			break;
+		}
 	}
 
 	private void OnDebuffRemoved(EDebuff debuff)
@@ -71,16 +106,26 @@ public class EnemyRenderer : MonoBehaviour
 
 	public void SetInvulnerable(bool invulnerable)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2165CCD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		enemyRenderer.GetPropertyBlock(propertyBlock, 0);
+		Color cyan = Color.cyan;
+		if (!invulnerable)
+		{
+			cyan.a = 0f;
+		}
+		propertyBlock.SetColor(rimColorKey, cyan);
+		enemyRenderer.SetPropertyBlock(propertyBlock, 0);
 	}
 
 	private void RefreshColor(EDebuff debuff)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x216596C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
-	}
-
-	public EnemyRenderer()
-	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2165E0C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		GetDebuffColor(out var specular, out var albedo);
+		if (!(lastSetSpecularColor == specular))
+		{
+			lastSetSpecularColor = specular;
+			enemyRenderer.GetPropertyBlock(propertyBlock, 0);
+			propertyBlock.SetColor(specularColorKey, specular);
+			propertyBlock.SetColor(albedoColorKey, albedo);
+			enemyRenderer.SetPropertyBlock(propertyBlock, 0);
+		}
 	}
 }

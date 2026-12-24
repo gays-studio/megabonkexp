@@ -1,47 +1,91 @@
+using System;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Cpp2IlInjected;
+using Rewired;
 using UnityEngine;
 
 public class ControllerShaker : MonoBehaviour
 {
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22FE867) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_TakeDamage = (Action<PlayerHealth, DamageContainer, bool>)Delegate.Combine(PlayerHealth.A_TakeDamage, new Action<PlayerHealth, DamageContainer, bool>(OnPlayerTakeDamage));
+		PlayerMovement.A_Landed = (Action<float>)Delegate.Combine(PlayerMovement.A_Landed, new Action<float>(OnPlayerLanded));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22FEA87) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_TakeDamage = (Action<PlayerHealth, DamageContainer, bool>)Delegate.Remove(PlayerHealth.A_TakeDamage, new Action<PlayerHealth, DamageContainer, bool>(OnPlayerTakeDamage));
+		PlayerMovement.A_Landed = (Action<float>)Delegate.Remove(PlayerMovement.A_Landed, new Action<float>(OnPlayerLanded));
 	}
 
 	private void OnPlayerTakeDamage(PlayerHealth ph, DamageContainer dc, bool isShield)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FEC14) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (ph.IsDead())
+		{
+			Shake(1, 0.8f, 1f);
+		}
+		else
+		{
+			Shake(2, 0.2f, 0.15f);
+		}
 	}
 
 	private void OnPlayerLanded(float speed)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FEC7E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+		if (speed > 25f)
+		{
+			Shake(1, 0.08f, 0.15f);
+		}
 	}
 
 	public static void Shake(int motor, float intensity, float duration)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FDBED) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!CanShake())
+		{
+			return;
+		}
+		if (MyInputManager.GetLastActiveController() is Joystick joystick && joystick.vibrationMotorCount > 0)
+		{
+			if (motor > 0 && joystick.vibrationMotorCount <= 1)
+			{
+				motor = 0;
+			}
+			MyInputManager.GetPlayer().SetVibration(motor, intensity, duration);
+		}
 	}
 
 	public static void StopShakes()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FF06D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (CanShake())
+		{
+			MyInputManager.GetPlayer().StopVibration();
+		}
 	}
 
 	private static bool CanShake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FECB9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GetGlobalIntensity() <= 0f)
+		{
+			return false;
+		}
+		Controller lastActiveController = MyInputManager.GetLastActiveController();
+		if (lastActiveController == null)
+		{
+			return false;
+		}
+		if (lastActiveController.type != ControllerType.Joystick)
+		{
+			return false;
+		}
+		if (lastActiveController is Joystick joystick)
+		{
+			return joystick.supportsVibration;
+		}
+		return false;
 	}
 
 	private static float GetGlobalIntensity()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FF0CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return SaveManager.Instance.config.cfControlSettings.controller_vibration;
 	}
 }

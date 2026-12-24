@@ -1,69 +1,9 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using MilkShake;
 using UnityEngine;
 
 public class FianlBossCinematic : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CAnimateCinematic_003Ed__14 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public FianlBossCinematic _003C_003E4__this;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D1F14) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D1F64) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CAnimateCinematic_003Ed__14(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x22D16FC) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D1F30) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public bool skipIntro;
 
 	public MapGenerationFinalBoss mapGeneration;
@@ -92,42 +32,65 @@ public class FianlBossCinematic : MonoBehaviour
 
 	public void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D1098) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		StartCoroutine(AnimateCinematic());
+		FinalFightController.A_BossDefeated += OnStageBossDied;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D1282) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		FinalFightController.A_BossDefeated -= OnStageBossDied;
 	}
 
-	[IteratorStateMachine(typeof(_003CAnimateCinematic_003Ed__14))]
 	private IEnumerator AnimateCinematic()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D11DD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		GameManager.Instance.cutscene = true;
+		UiManager.Instance.cinematicBars.InstaShow();
+		PlayerCamera.Instance.gameObject.SetActive(false);
+		cameraCircling.gameObject.SetActive(true);
+		yield return new WaitForSeconds(1.5f);
+		meteor.SetActive(true);
+		yield return new WaitForSeconds(4f);
+		target = mapGeneration.Spawn().transform;
+		yield return new WaitForSeconds(1.5f);
+		cameraCircling.parent.gameObject.SetActive(false);
+		PlayerCamera.Instance.gameObject.SetActive(true);
+		target = null;
+		cameraCirclingCamera.fieldOfView = 85f;
+		cameraCircling.transform.localRotation = Quaternion.identity;
+		finalFightController.SpawnBoss();
+		yield return new WaitForSeconds(1f);
+		MusicController.Instance.PlayStageMusic();
 	}
 
 	public void Impact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D100B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		shaker.Shake(impactShake);
 	}
 
 	private void OnStageBossDied(bool idk)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D1388) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Invoke("SpawnPortal", 10f);
 	}
 
 	private void SpawnPortal()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D1398) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		finalPortal.SetActive(true);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D13E7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		cameraCircling.transform.localPosition = Vector3.Lerp(cameraCircling.transform.localPosition, new Vector3(0f, 0f, -180f), Time.deltaTime * 0.25f);
+		if (target != null && target.gameObject.activeInHierarchy)
+		{
+			cameraCirclingCamera.fieldOfView = Mathf.Lerp(cameraCirclingCamera.fieldOfView, desiredFov, Time.deltaTime * 3f);
+			cameraCircling.transform.rotation = Quaternion.Lerp(cameraCircling.transform.rotation, Quaternion.LookRotation(target.position - cameraCircling.transform.position), Time.deltaTime * 3f);
+		}
 	}
 
 	public FianlBossCinematic()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D1670) is corrupt (Instance or field is null) and cannot be created as IL.");
+		skipIntro = true;
+		fovSpeed = 0.5f;
+		desiredFov = 10f;
 	}
 }

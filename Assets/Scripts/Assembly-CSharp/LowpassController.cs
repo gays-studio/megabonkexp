@@ -1,5 +1,6 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -7,11 +8,11 @@ public class LowpassController : MonoBehaviour
 {
 	public AudioLowPassFilter filter;
 
-	private float defaultCutoff;
+	private float defaultCutoff = 22000f;
 
-	private float desiredCutoff;
+	private float desiredCutoff = 22000f;
 
-	private float lowCutoff;
+	private float lowCutoff = 1400f;
 
 	private bool isTimeFreeze;
 
@@ -19,65 +20,104 @@ public class LowpassController : MonoBehaviour
 
 	public AudioMixer audioMixer;
 
-	private float lowpassFrequency;
+	private float lowpassFrequency = 22000f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217E107) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded += OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved += OnStatusEffectRemoved;
+		Water.A_CameraEnterWater += OnWaterFilterEnter;
+		Water.A_CameraExitWater += OnWaterFilterExit;
+		MyTime.A_TimeScaleChange += RefreshTimeFreeze;
+		Lava.A_CameraEnterWater += OnLavaEnter;
+		Lava.A_CameraExitWater += OnLavaExit;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217E6BB) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded -= OnStatusEffectAdded;
+		PlayerStatusEffects.A_StatusEffectRemoved -= OnStatusEffectRemoved;
+		Water.A_CameraEnterWater -= OnWaterFilterEnter;
+		Water.A_CameraExitWater -= OnWaterFilterExit;
+		MyTime.A_TimeScaleChange -= RefreshTimeFreeze;
+		Lava.A_CameraEnterWater -= OnLavaEnter;
+		Lava.A_CameraExitWater -= OnLavaExit;
+		audioMixer.SetFloat("AmbienceLowpass", 22000f);
+		audioMixer.SetFloat("GameSfxLowpass", 22000f);
+		audioMixer.SetFloat("MusicLowpass", 22000f);
 	}
 
 	private void OnWaterFilterEnter(Water filter)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217EBC0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isUnderwater = true;
 	}
 
 	private void OnWaterFilterExit(Water filter)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217EBD0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isUnderwater = false;
 	}
 
 	private void OnLavaEnter()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217EBE0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isUnderwater = true;
 	}
 
 	private void OnLavaExit()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217EBF0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isUnderwater = false;
 	}
 
 	private void OnStatusEffectAdded(EStatusEffect eStatusEffect, bool newEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x217EC03) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+		}
 	}
 
 	private void OnStatusEffectRemoved(EStatusEffect eStatusEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x217ED93) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+		}
 	}
 
 	private void RefreshTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217EC35) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze))
+		{
+			isTimeFreeze = true;
+		}
+		else if (MyTime.timeScale < 1f)
+		{
+			isTimeFreeze = true;
+		}
+		else
+		{
+			isTimeFreeze = false;
+		}
 	}
 
 	private float GetDesiredCutoff()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x217EDD3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isTimeFreeze || UiManager.Instance.pause.IsPaused() || isUnderwater)
+		{
+			return lowCutoff;
+		}
+		float dangerRatio = MyPlayer.Instance.playerEffects.GetDangerRatio();
+		if (dangerRatio > 0.01f)
+		{
+			return Mathf.Lerp(defaultCutoff, 900f, dangerRatio);
+		}
+		return defaultCutoff;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217EEEB) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.AudioLowPassFilter, actually {'this' (function parameter, type LowpassController)}) and cannot be created as IL.");
-	}
-
-	public LowpassController()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217EFBE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		lowpassFrequency = Mathf.Lerp(filter.cutoffFrequency, GetDesiredCutoff(), Time.deltaTime * 6f);
+		audioMixer.SetFloat("AmbienceLowpass", lowpassFrequency);
+		audioMixer.SetFloat("GameSfxLowpass", lowpassFrequency);
+		audioMixer.SetFloat("MusicLowpass", lowpassFrequency);
 	}
 }

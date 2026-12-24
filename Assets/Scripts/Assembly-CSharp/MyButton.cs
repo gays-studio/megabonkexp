@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -18,7 +18,7 @@ public abstract class MyButton : MonoBehaviour, ISelectHandler, IEventSystemHand
 
 	protected Button button;
 
-	public float hoverScale;
+	public float hoverScale = 1.05f;
 
 	private EButtonState state;
 
@@ -30,32 +30,69 @@ public abstract class MyButton : MonoBehaviour, ISelectHandler, IEventSystemHand
 
 	protected void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238EB96) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetButton().onClick.AddListener(OnClick);
+		GetButton().onClick.AddListener(PlaySfx);
 	}
 
 	public void SetFocus(bool focus)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238ECE8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetButton().enabled = focus;
+		GetButton().interactable = focus;
+		if (focus)
+		{
+			RefreshState();
+		}
 	}
 
 	public void SetInteractable(bool interactable)
 	{
+		state = ((!interactable) ? EButtonState.Inactive : EButtonState.Active);
 		RefreshState();
 	}
 
 	public void SetInteractableButKeepSelectionOn(bool interactable)
 	{
-		throw new AnalysisFailedException("An action of type AddRegToRegAction at (0x238EEC8) is corrupt (Missing an argument) and cannot be created as IL.");
+		state = ((!interactable) ? EButtonState.InactiveWithSelection : EButtonState.Active);
+		RefreshState();
 	}
 
 	private void RefreshState()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238ED69) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (state)
+		{
+		case EButtonState.Active:
+			GetButton().enabled = true;
+			GetButton().interactable = true;
+			if (disabledOverlay != null)
+			{
+				disabledOverlay.SetActive(value: false);
+			}
+			break;
+		case EButtonState.Inactive:
+			GetButton().enabled = false;
+			GetButton().interactable = false;
+			if (disabledOverlay != null)
+			{
+				disabledOverlay.SetActive(value: true);
+			}
+			break;
+		case EButtonState.InactiveWithSelection:
+			GetButton().enabled = true;
+			GetButton().interactable = false;
+			if (disabledOverlay != null)
+			{
+				disabledOverlay.SetActive(value: true);
+			}
+			break;
+		}
 	}
 
 	public void SetDisabledOverlayButKeepInteractable(bool enabled)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238EF29) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (disabledOverlay != null)
+		{
+			disabledOverlay.SetActive(enabled);
+		}
 	}
 
 	public abstract void StartHover();
@@ -66,26 +103,44 @@ public abstract class MyButton : MonoBehaviour, ISelectHandler, IEventSystemHand
 
 	protected void PlaySfx()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238EFB2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (customSfx != null)
+		{
+			AudioManager.Instance.PlaySfx(customSfx);
+		}
+		else
+		{
+			AudioManager.Instance.PlayButtonEnter();
+		}
 	}
 
 	public void OnSelect(BaseEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238F02E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		selectedAtTime = Time.time;
+		ButtonManager.StartedHoveringButton(this);
+		AudioManager.Instance?.PlayButtonSelect();
 	}
 
 	protected void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238F0CB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(scaleOnHover == null))
+		{
+			if (isHovering)
+			{
+				scaleOnHover.localScale = Vector3.Lerp(scaleOnHover.localScale, Vector3.one * hoverScale, Time.deltaTime * 18f);
+			}
+			else
+			{
+				scaleOnHover.localScale = Vector3.Lerp(scaleOnHover.localScale, Vector3.one, Time.deltaTime * 18f);
+			}
+		}
 	}
 
 	public Button GetButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238ECA7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	protected MyButton()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2383A90) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (button == null)
+		{
+			button = GetComponent<Button>();
+		}
+		return button;
 	}
 }

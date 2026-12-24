@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class CoolGhostsAttack : ConstantAttack
@@ -10,11 +10,11 @@ public class CoolGhostsAttack : ConstantAttack
 
 	private List<GameObject> projectiles;
 
-	private int maxProjectiles;
+	private int maxProjectiles = 50;
 
-	private List<float> angles;
+	private List<float> angles = new List<float>();
 
-	private float radius;
+	private float radius = 5f;
 
 	protected override void Init()
 	{
@@ -23,27 +23,95 @@ public class CoolGhostsAttack : ConstantAttack
 
 	private void RefreshProjectiles()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x219284F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (projectiles == null)
+		{
+			projectiles = new List<GameObject>();
+		}
+		int num = Mathf.Clamp(WeaponUtility.GetAttackQuantity(weaponBase), 1, maxProjectiles);
+		if (projectiles.Count > num)
+		{
+			for (int i = projectiles.Count; i > num; i++)
+			{
+				RemoveProjectile(projectiles[i]);
+			}
+		}
+		else if (projectiles.Count < num)
+		{
+			for (int j = projectiles.Count; j < num; j++)
+			{
+				projectiles.Add(GetNewProjectile());
+			}
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2192B38) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (projectiles == null || projectiles.Count == 0)
+		{
+			return;
+		}
+		EnsureAngles(projectiles.Count);
+		for (int i = 0; i < projectiles.Count; i++)
+		{
+			if (!(projectiles[i] == null))
+			{
+				Vector3 vector = Quaternion.Euler(0f, angles[i], 0f) * Vector3.forward;
+				projectiles[i].transform.position = base.transform.position + vector * radius;
+			}
+		}
 	}
 
 	private void EnsureAngles(int count)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x2192D59) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (angles.Count >= count)
+		{
+			return;
+		}
+		if (angles.Count == 0 && count > 0)
+		{
+			angles.Add(0f);
+			if (count >= 2)
+			{
+				angles.Add(180f);
+			}
+		}
+		while (angles.Count < count)
+		{
+			angles.Sort();
+			float num = -1f;
+			int num2 = -1;
+			for (int i = 0; i < angles.Count; i++)
+			{
+				float num3 = angles[i];
+				float num4 = ((i + 1 < angles.Count) ? angles[i + 1] : (angles[0] + 360f)) - num3;
+				if (num4 > num)
+				{
+					num = num4;
+					num2 = i;
+				}
+			}
+			float num5 = angles[num2];
+			float num6 = ((num2 + 1 < angles.Count) ? angles[num2 + 1] : (angles[0] + 360f)) - num5;
+			float item = Mathf.Repeat(num5 + num6 * 0.5f, 360f);
+			angles.Add(item);
+			angles.Sort();
+		}
 	}
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2193068) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (stat == EStat.Projectiles && weaponBase.weaponData.eWeapon == weapon)
+		{
+			RefreshProjectiles();
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2193093) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (stat == EStat.Projectiles)
+		{
+			RefreshProjectiles();
+		}
 	}
 
 	public override float GetAuraRotationSpeed()
@@ -53,16 +121,11 @@ public class CoolGhostsAttack : ConstantAttack
 
 	public GameObject GetNewProjectile()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2192A86) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return UnityEngine.Object.Instantiate(projectilePrefab, projectilePrefab.transform.parent);
 	}
 
 	public void RemoveProjectile(GameObject projectile)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21929FE) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public CoolGhostsAttack()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21930DF) is corrupt (Instance or field is null) and cannot be created as IL.");
+		UnityEngine.Object.Destroy(projectile);
 	}
 }

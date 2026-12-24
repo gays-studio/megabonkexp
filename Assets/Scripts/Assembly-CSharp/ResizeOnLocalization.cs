@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 
@@ -18,36 +18,84 @@ public class ResizeOnLocalization : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E37F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (localizeStringEvent != null)
+		{
+			localizeStringEvent.StringReference.StringChanged += OnLocalizedStringChanged;
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E43F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (localizeStringEvent != null)
+		{
+			localizeStringEvent.StringReference.StringChanged -= OnLocalizedStringChanged;
+		}
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238E4D0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (expectingRebuild)
+		{
+			Invoke("Rebuild", 0f);
+		}
+		if (expectingRefresh)
+		{
+			Invoke("DelayedRefresh", 0f);
+		}
 	}
 
 	private void OnLocalizedStringChanged(string updatedString)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E542) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Invoke("DelayedRefresh", 0f);
+		if (!gameObject.activeInHierarchy)
+		{
+			expectingRefresh = true;
+		}
 	}
 
 	private void DelayedRefresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E5C3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (textSizer != null)
+		{
+			textSizer.Refresh();
+			textSizer.Recalculate();
+		}
+		if (buttonTextWrapper != null)
+		{
+			buttonTextWrapper.Refresh();
+		}
+		if (rebuildTransform != null)
+		{
+			if (gameObject.activeInHierarchy)
+			{
+				Invoke("Rebuild", 0f);
+			}
+			else
+			{
+				expectingRebuild = true;
+			}
+		}
 	}
 
 	private void Rebuild()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238E7E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		expectingRebuild = false;
+		UiUtility.RebuildUi(rebuildTransform);
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238E85B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (localizeStringEvent == null)
+		{
+			localizeStringEvent = GetComponentInChildren<LocalizeStringEvent>();
+		}
+		if (textSizer == null)
+		{
+			textSizer = GetComponentInChildren<TextSizer>();
+		}
+		if (buttonTextWrapper == null)
+		{
+			buttonTextWrapper = GetComponentInChildren<ButtonTextWrapper>();
+		}
 	}
 }

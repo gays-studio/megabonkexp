@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -20,21 +19,26 @@ public class InteractableBoombox : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230E933) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		fx.SetActive(value: true);
+		music.Play();
+		animator.Play("Play");
+		UnityEngine.Object.Destroy(alertIcon);
+		pauseZone.enabled = true;
+		return true;
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x230E9E4) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		return !done;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230E9F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableBoombox()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230EA10) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return interactString.GetLocalizedString();
 	}
 }

@@ -1,7 +1,8 @@
 using Actors.Enemies;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts._Data.MapsAndStages;
-using Cpp2IlInjected;
+using Inventory__Items__Pickups;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -20,18 +21,18 @@ public class EnemyData : ScriptableObject
 
 	public Vector3 rendererRotationOffset;
 
-	public float rendererScale;
+	public float rendererScale = 1f;
 
-	public float colliderRadius;
+	public float colliderRadius = 0.5f;
 
 	public float overrideHeight;
 
-	public Vector3 colliderCenter;
+	public Vector3 colliderCenter = Vector3.zero;
 
 	[Header("Stats")]
-	public int hp;
+	public int hp = 20;
 
-	public int damage;
+	public int damage = 5;
 
 	public int shield;
 
@@ -42,13 +43,13 @@ public class EnemyData : ScriptableObject
 	public bool nukeProtection;
 
 	[Header("Movement")]
-	public float mass;
+	public float mass = 40f;
 
-	public float speed;
+	public float speed = 5f;
 
 	public bool isFlying;
 
-	public float teleportCooldown;
+	public float teleportCooldown = 20f;
 
 	public bool isRunningFromPlayer;
 
@@ -57,15 +58,15 @@ public class EnemyData : ScriptableObject
 	public float maxStayAtDistance;
 
 	[Header("Other")]
-	public int xp;
+	public int xp = 1;
 
 	public float despawnTime;
 
-	public bool canBeElite;
+	public bool canBeElite = true;
 
-	public bool canBeExecuted;
+	public bool canBeExecuted = true;
 
-	public float maxSuckTime;
+	public float maxSuckTime = 15f;
 
 	[Header("Special Attacks")]
 	public EnemySpecialAttack[] specialAttacks;
@@ -75,7 +76,7 @@ public class EnemyData : ScriptableObject
 
 	public int minStage;
 
-	public float creditCost;
+	public float creditCost = 1f;
 
 	public float canSpawnAfterTime;
 
@@ -83,7 +84,11 @@ public class EnemyData : ScriptableObject
 
 	public string GetName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BB48E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (forceName.IsEmpty)
+		{
+			return LocalizationUtility.GetEnemyName(enemyName);
+		}
+		return forceName.GetLocalizedString();
 	}
 
 	public int GetGold()
@@ -93,26 +98,21 @@ public class EnemyData : ScriptableObject
 
 	public int GetXp()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BB4D6) is corrupt (Return value is missing) and cannot be created as IL.");
+		return xp;
 	}
 
 	public int GetEliteXp()
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x21BB532) is corrupt (FieldRead was null) and cannot be created as IL.");
+		return Mathf.RoundToInt((float)xp * XpUtility.eliteEnemyXpMultiplier);
 	}
 
 	public float GetKnockback()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BB648) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return 3f;
 	}
 
 	public float GetDamage()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BB655) is corrupt (Return value is missing) and cannot be created as IL.");
-	}
-
-	public EnemyData()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BB6C8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return damage;
 	}
 }

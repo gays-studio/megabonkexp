@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class DesertStorm : MonoBehaviour
@@ -29,26 +30,78 @@ public class DesertStorm : MonoBehaviour
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D75D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(fogOfWarMaterial != null))
+		{
+			fogOfWarMaterial = fogOfWarRenderer.material;
+			audioVolume = audio.volume;
+		}
 	}
 
 	public void FadeIn()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D764F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		TryInit();
+		base.gameObject.SetActive(true);
+		isStorm = true;
+		fogOfWarRenderer.enabled = true;
+		oldFogValue = RenderSettings.fogDensity;
+		oldFogColor = RenderSettings.fogColor;
+		stormColor = Color.Lerp(oldFogColor, Color.black, 0.65f);
+		fadeTime = 0f;
+		audio.volume = 0f;
+		audio.Play();
+		ParticleSystem[] array = stormParticles;
+		for (int i = 0; i < array.Length; i++)
+		{
+			ParticleSystem.EmissionModule emission = array[i].emission;
+			emission.enabled = true;
+		}
 	}
 
 	public void FadeOut()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D7772) is corrupt (Instance or field is null) and cannot be created as IL.");
+		fadeTime = 0f;
+		isStorm = false;
+		ParticleSystem[] array = stormParticles;
+		for (int i = 0; i < array.Length; i++)
+		{
+			ParticleSystem.EmissionModule emission = array[i].emission;
+			emission.enabled = false;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D7835) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = MyPlayer.Instance.transform.position;
+		if (!(fadeTime < fadeOverTime))
+		{
+			return;
+		}
+		fadeTime += MyTime.deltaTime;
+		fadeTime = Mathf.Clamp(fadeTime, 0f, fadeOverTime);
+		float num = fadeTime / fadeOverTime;
+		float num2 = (isStorm ? num : (1f - num));
+		fogOfWarMaterial.SetColor("_Color", new Color(1f, 1f, 1f, num2));
+		audio.volume = num2 * audioVolume;
+		if (isStorm)
+		{
+			RenderSettings.fogDensity = Mathf.Lerp(oldFogValue, stormFogIntensity, num);
+			RenderSettings.fogColor = Color.Lerp(oldFogColor, stormColor, num);
+		}
+		else
+		{
+			RenderSettings.fogDensity = Mathf.Lerp(stormFogIntensity, oldFogValue, num);
+			RenderSettings.fogColor = Color.Lerp(stormColor, oldFogColor, num);
+		}
+		if (fadeTime >= fadeOverTime && !isStorm)
+		{
+			base.gameObject.SetActive(false);
+			audio.Stop();
+		}
 	}
 
 	public DesertStorm()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D7AC0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		fadeOverTime = 3f;
+		stormFogIntensity = 0.03f;
 	}
 }

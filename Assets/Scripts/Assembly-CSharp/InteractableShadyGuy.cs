@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableShadyGuy : BaseInteractable
@@ -34,51 +37,98 @@ public class InteractableShadyGuy : BaseInteractable
 
 	private bool done;
 
-	public static string debugName;
+	public static string debugName = "Shady Guy";
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230A93B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		base.Start();
+		rarity = Rarity.GetShadyGuyRarity(0f);
+		if (rarity == EItemRarity.Legendary)
+		{
+			meshRenderer.material = matLegendary;
+		}
+		else if (rarity == EItemRarity.Epic)
+		{
+			meshRenderer.material = matEpic;
+		}
+		else if (rarity == EItemRarity.Rare)
+		{
+			meshRenderer.material = matRare;
+		}
+		Invoke("FindItems", 1f);
+		UpgradePicker.A_ShadyGuyDone = (Action)Delegate.Combine(UpgradePicker.A_ShadyGuyDone, new Action(OnShadyGuyDone));
 	}
 
 	private void FindItems()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230AA9D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		items = InventoryUtility.GetRandomItemsShadyGuy(rarity);
+		pricesMultipliers = new float[items.Count];
+		for (int i = 0; i < items.Count; i++)
+		{
+			pricesMultipliers[i] = UnityEngine.Random.Range(0.5f, 1.5f);
+		}
+		UpdatePrices();
 	}
 
 	private void UpdatePrices()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x230ABE3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		prices = new List<int>();
+		for (int i = 0; i < items.Count; i++)
+		{
+			int itemPriceShadyGuy = MoneyUtility.GetItemPriceShadyGuy(items[i].rarity);
+			prices.Add(Mathf.RoundToInt((float)itemPriceShadyGuy * pricesMultipliers[i]));
+		}
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x230AEC3) is corrupt (FieldRead is null) and cannot be created as IL.");
+		base.OnDestroy();
+		UpgradePicker.A_ShadyGuyDone = (Action)Delegate.Remove(UpgradePicker.A_ShadyGuyDone, new Action(OnShadyGuyDone));
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230AFF7) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.UI.InGame.Levelup.EncounterWindows, actually {'this' (function parameter, type InteractableShadyGuy)}) and cannot be created as IL.");
+		currentlyInteracting = this;
+		UpdatePrices();
+		UiManager.Instance.encounterWindows.AddEncounter(EEncounter.ShadyGuy);
+		return false;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230B050) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHADY_GUY_INTERACT");
 	}
 
 	private void OnShadyGuyDone()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230B0F0) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (currentlyInteracting == this)
+		{
+			AudioManager.Instance.purchaseSfx.Play();
+			done = true;
+			Invoke("Disappear", 1f);
+			GameObject[] array = hideAfterPurchase;
+			for (int i = 0; i < array.Length; i++)
+			{
+				array[i].SetActive(value: false);
+			}
+			currentlyInteracting = null;
+			A_ShadyGuyDone?.Invoke(this);
+		}
 	}
 
 	private void Disappear()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230B295) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UnityEngine.Object.Destroy(base.gameObject.transform.parent.gameObject);
+		smokeFx.transform.SetParent(null);
+		smokeFx.GetComponent<AudioSource>().enabled = true;
+		smokeFx.SetActive(value: true);
+		smokeFx.AddComponent<DestroyObject>().time = 2f;
+		EffectManager.Instance.PopupText(LocalizationUtility.GetLocalizedString("Game_Interactables", "SHADY_GUY_LEAVE"), Color.white, hideAfterPurchase[1].transform.position, 22);
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x230B457) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		return !done;
 	}
 
 	public override bool ShowInDebug()
@@ -88,16 +138,6 @@ public class InteractableShadyGuy : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230B48B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableShadyGuy()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230B4E0) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static InteractableShadyGuy()
-	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x230B538) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		return debugName;
 	}
 }

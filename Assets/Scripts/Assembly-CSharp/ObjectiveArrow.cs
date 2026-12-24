@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ObjectiveArrow : MonoBehaviour
@@ -16,84 +16,119 @@ public class ObjectiveArrow : MonoBehaviour
 
 	private float targetAtTime;
 
-	private float minTime;
+	private float minTime = 2f;
 
 	private float scaleMultiplier;
 
-	private Vector3 targetSize;
+	private Vector3 targetSize = Vector3.one;
 
-	private Vector3 fromScale;
+	private Vector3 fromScale = Vector3.zero;
 
 	private float timer;
 
-	private float scaleTime;
+	private float scaleTime = 0.5f;
 
-	public Transform target
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2371F14) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2371F24) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public Transform target { get; set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2371F3F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		tutorialArrow.transform.localScale = Vector3.zero;
+		targetSize = Vector3.zero;
+		tutorialArrow.gameObject.SetActive(value: false);
 	}
 
 	public void SetTarget(Transform t, Vector3 offset, float hideAtDistance, float timeout, float scaleMultiplier = 1f)
 	{
+		target = t;
+		this.offset = offset;
+		this.hideAtDistance = hideAtDistance;
+		this.timeout = timeout;
+		this.scaleMultiplier = scaleMultiplier;
+		targetAtTime = MyTime.time;
 		Show();
 	}
 
 	public void ClearTarget()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2372164) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		target = null;
+		Hide();
 	}
 
 	private void Show()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23720CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		tutorialArrow.gameObject.SetActive(value: true);
+		targetSize = Vector3.one;
+		fromScale = tutorialArrow.transform.localScale;
+		timer = 0f;
 	}
 
 	private void Hide()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2372239) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		targetSize = Vector3.zero;
+		fromScale = tutorialArrow.transform.localScale;
+		timer = 0f;
 	}
 
 	private bool IsHidden()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237227B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return tutorialArrow.localScale.magnitude < 0.001f;
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2372372) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (timer < 1f)
+		{
+			timer += Time.deltaTime / scaleTime;
+			tutorialArrow.transform.localScale = Vector3.Lerp(fromScale, targetSize, timer) * scaleMultiplier;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237247A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UpdateSize();
+		if (target != null)
+		{
+			TargetFollowItem();
+			if (MyTime.time >= targetAtTime + timeout)
+			{
+				Hide();
+			}
+			if (Vector3.Distance(target.position, MyPlayer.Instance.transform.position) < hideAtDistance && MyTime.time > targetAtTime + minTime)
+			{
+				Hide();
+			}
+		}
+		if (IsHidden() && tutorialArrow.gameObject.activeSelf)
+		{
+			tutorialArrow.gameObject.SetActive(value: false);
+		}
 	}
 
 	private void TargetFollowItem()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237297E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		tutorialArrow.gameObject.SetActive(value: true);
+		Vector3 position = target.position + offset;
+		Vector3 position2 = calculateWorldPosition(position, Camera.main);
+		Vector3 vector = Camera.main.WorldToScreenPoint(position2);
+		RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, vector, null, out var localPoint);
+		Vector2 sizeDelta = canvasRect.sizeDelta;
+		float num = sizeDelta.x * 0.5f * 0.85f;
+		float num2 = sizeDelta.y * 0.5f * 0.85f;
+		localPoint.x = Mathf.Clamp(localPoint.x, 0f - num, num);
+		localPoint.y = Mathf.Clamp(localPoint.y, 0f - num2, num2);
+		tutorialArrow.localPosition = localPoint;
 	}
 
 	private Vector3 calculateWorldPosition(Vector3 position, Camera camera)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2372B23) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ObjectiveArrow()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2372D57) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Vector3 forward = camera.transform.forward;
+		Vector3 vector = position - camera.transform.position;
+		if (Vector3.Dot(vector.normalized, forward) <= 0f)
+		{
+			float num = Vector3.Dot(forward, vector);
+			Vector3 vector2 = forward * num * 1.01f;
+			position = camera.transform.position + (vector - vector2);
+		}
+		return position;
 	}
 }

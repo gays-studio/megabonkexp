@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class AttackMuzzle : MonoBehaviour
@@ -9,28 +8,41 @@ public class AttackMuzzle : MonoBehaviour
 
 	private float cliplength;
 
-	private float volumeMultiplier;
+	private float volumeMultiplier = 1f;
 
-	public float minVolumeMultiplier;
+	public float minVolumeMultiplier = 0.5f;
 
-	public float maxInterval;
+	public float maxInterval = 0.4f;
 
-	public float minAudioCooldown;
+	public float minAudioCooldown = 0.06f;
 
 	private float lastPlayedTime;
 
 	public void Set(int quantity, float burstInterval)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2319F61) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		cliplength = randomSfx.sounds[0].length;
+		volumeMultiplier = AudioSpamFilter.FindVolumeMultiplier(Time.fixedDeltaTime, maxInterval, burstInterval, minVolumeMultiplier);
 	}
 
 	public void Play()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231A026) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(lastPlayedTime + minAudioCooldown > Time.time))
+		{
+			lastPlayedTime = Time.time;
+			if (randomSfx != null && randomSfx.enabled)
+			{
+				randomSfx.Play(0f, volumeMultiplier);
+			}
+			if (ps != null)
+			{
+				ps.Play();
+			}
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231A129) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		randomSfx = GetComponent<RandomSfx>();
+		ps = GetComponent<ParticleSystem>();
 	}
 }

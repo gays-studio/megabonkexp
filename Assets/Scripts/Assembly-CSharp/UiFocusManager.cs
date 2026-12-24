@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class UiFocusManager : MonoBehaviour
 {
@@ -7,6 +7,13 @@ public class UiFocusManager : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BACF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (EventSystem.current.currentSelectedGameObject != null)
+		{
+			lastSelected = EventSystem.current.currentSelectedGameObject;
+		}
+		else if (lastSelected != null && Input.GetMouseButtonDown(0))
+		{
+			EventSystem.current.SetSelectedGameObject(lastSelected);
+		}
 	}
 }

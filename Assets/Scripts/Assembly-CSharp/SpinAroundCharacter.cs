@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class SpinAroundCharacter : MonoBehaviour
@@ -7,23 +6,26 @@ public class SpinAroundCharacter : MonoBehaviour
 
 	public Transform target;
 
-	public float distanceFromTarget;
+	public float distanceFromTarget = 10f;
 
-	public float cameraHeight;
+	public float cameraHeight = 5f;
 
 	public Vector3 targetOffset;
 
-	public float rotationSpeed;
+	public float rotationSpeed = 0.5f;
 
 	private float currentAngle;
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2185B8B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public SpinAroundCharacter()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2185D5E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(target == null))
+		{
+			base.transform.position = target.position;
+			float b = Mathf.PingPong(Time.time * rotationSpeed, 120f) - 60f;
+			currentAngle = Mathf.Lerp(currentAngle, b, Time.deltaTime * 0.5f);
+			base.transform.rotation = Quaternion.Euler(0f, currentAngle, 0f);
+			camera.localPosition = new Vector3(0f, cameraHeight, 0f - distanceFromTarget);
+			camera.LookAt(target.position + targetOffset);
+		}
 	}
 }

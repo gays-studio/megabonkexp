@@ -1,6 +1,7 @@
+using System;
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class StatusEffectPickup : MonoBehaviour
@@ -15,42 +16,85 @@ public class StatusEffectPickup : MonoBehaviour
 
 	public bool rotateToPlayerVelocity;
 
-	public bool useFeetPosition;
+	public bool useFeetPosition = true;
 
 	private float timeLeft;
 
 	public void Set()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23174BD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (HasStatusEffect())
+		{
+			pickupImpactEffect.transform.SetParent(null);
+			DestroySelf();
+			return;
+		}
+		if (GameManager.Instance.GetPlayer() != null)
+		{
+			base.transform.position = (useFeetPosition ? GameManager.Instance.GetPlayerMovement().GetRbFeetPosition() : GameManager.Instance.GetPlayerMovement().transform.position);
+			base.transform.SetParent(GameManager.Instance.GetPlayer().transform);
+			if (sparksEffect != null)
+			{
+				sparksEffect.transform.SetParent(GameManager.Instance.GetPlayer().transform);
+				sparksEffect.transform.localPosition = Vector3.zero;
+			}
+			if (pickupImpactEffect != null)
+			{
+				pickupImpactEffect.transform.position = GameManager.Instance.GetPlayer().transform.position;
+			}
+		}
+		Pickup.A_PickupTriggered = (Action<Pickup>)Delegate.Combine(Pickup.A_PickupTriggered, new Action<Pickup>(OnPickupTriggered));
+		timeLeft = PowerupConstants.GetTime(statusEffect);
 	}
 
 	private void OnPickupTriggered(Pickup pickup)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2317B04) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pickup.ePickup == ePickup)
+		{
+			timeLeft = PowerupConstants.GetTime(statusEffect);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2317BD8) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type StatusEffectPickup)}) and cannot be created as IL.");
+		timeLeft -= MyTime.deltaTime;
+		if (timeLeft <= 0f)
+		{
+			DestroySelf();
+		}
+		else if (!(GameManager.Instance.GetPlayer() == null) && rotateToPlayerVelocity)
+		{
+			Vector3 vector = VectorExtensions.XZVector(GameManager.Instance.GetPlayerMovement().GetVelocity());
+			if (vector != Vector3.zero)
+			{
+				base.transform.rotation = Quaternion.LookRotation(vector);
+			}
+		}
 	}
 
 	private bool HasStatusEffect()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231794F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GameManager.Instance == null)
+		{
+			return true;
+		}
+		if (GameManager.Instance.GetPlayerInventory().statusEffects.HasStatusEffect(statusEffect) && GameManager.Instance.GetPlayerInventory().statusEffects.statusEffects[statusEffect].addedTime >= MyTime.time)
+		{
+			return false;
+		}
+		return GameManager.Instance.GetPlayerInventory().statusEffects.HasStatusEffect(statusEffect);
 	}
 
 	private void DestroySelf()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2317AC5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UnityEngine.Object.Destroy(base.gameObject);
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2317DEE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-	}
-
-	public StatusEffectPickup()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2317EF0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Pickup.A_PickupTriggered = (Action<Pickup>)Delegate.Remove(Pickup.A_PickupTriggered, new Action<Pickup>(OnPickupTriggered));
+		if (sparksEffect != null)
+		{
+			UnityEngine.Object.Destroy(sparksEffect);
+		}
 	}
 }

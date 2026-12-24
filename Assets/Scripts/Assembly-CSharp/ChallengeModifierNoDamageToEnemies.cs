@@ -1,6 +1,7 @@
+using System;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Me/Progression/Challenge/ChallengeModifiers/No damage to enemies", order = 1)]
@@ -8,16 +9,16 @@ public class ChallengeModifierNoDamageToEnemies : ChallengeModifier
 {
 	public override void Init(ChallengeData challengeData)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BC793) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnDamageEnemy));
 	}
 
 	public override void Cleanup()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BC8C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnDamageEnemy));
 	}
 
 	private void OnDamageEnemy(Enemy arg1, DamageContainer arg2)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BC99B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyPlayer.Instance.inventory.playerHealth.KillPlayer();
 	}
 }

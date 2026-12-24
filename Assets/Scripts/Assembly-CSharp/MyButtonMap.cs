@@ -1,5 +1,5 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,17 +20,30 @@ public class MyButtonMap : MyButton
 
 	public void SetMap(MapData data)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238FE91) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		mapData = data;
+		if (data == null)
+		{
+			t_name.text = "???";
+			i_icon.texture = IconManager.Instance.questionMark;
+		}
+		else
+		{
+			t_name.text = mapData.GetName();
+			i_icon.texture = mapData.mapIconBig;
+		}
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FF70) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
+		hoverOverlay.SetActive(value: true);
+		A_Select?.Invoke(this);
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x238FFC1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
+		hoverOverlay.SetActive(value: false);
 	}
 
 	protected override void OnClick()
@@ -39,11 +52,10 @@ public class MyButtonMap : MyButton
 
 	private new void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239002B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public MyButtonMap()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23900A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.Update();
+		if (isHovering && MyInputManager.GetButtonDown(MyInputManager.UISubmit))
+		{
+			A_Confirm?.Invoke(this);
+		}
 	}
 }

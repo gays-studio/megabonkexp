@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 
@@ -26,26 +28,104 @@ public class GameTimer : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2369F48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		fontSizeDefault = t_timerStage.fontSize;
+		UpdateTimers();
 	}
 
 	private void FixedUpdate()
 	{
-		UpdateTimers();
+		if (GameManager.Instance.IsPlaying())
+		{
+			UpdateTimers();
+		}
 	}
 
 	private void UpdateTimers()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2369FEC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (6)) and cannot be created as IL.");
+		UpdateTimer(MyTime.runTimer, t_timerRun, useClock: true, ref lastRunMinutes, ref lastRunSeconds, useSpeedrunModifier: false);
+		if (EnemyManager.Instance == null || !EnemyManager.Instance.enabledWaves)
+		{
+			return;
+		}
+		if (GameManager.Instance.isCrypt)
+		{
+			if (!GameManager.Instance.isDungeonTimerStarted)
+			{
+				t_timerStage.text = string.Empty;
+				return;
+			}
+			if (!isRed)
+			{
+				isRed = true;
+				t_timerStage.color = Color.red;
+				t_timerStage.fontSize = 50f;
+			}
+			float time = Mathf.Clamp(GameManager.Instance.dungeonTimeToComplete - MyTime.cryptTimer, 0f, GameManager.Instance.dungeonTimeToComplete);
+			UpdateTimer(time, t_timerStage, useClock: true, ref lastStageMinutes, ref lastStageSeconds, useSpeedrunModifier: true);
+		}
+		else
+		{
+			float time;
+			if (EnemyManager.Instance.IsFinalSwarm())
+			{
+				if (!isRed)
+				{
+					isRed = true;
+					t_timerStage.color = Color.red;
+				}
+				time = MyTime.finalSwarmTimer;
+			}
+			else
+			{
+				if (isRed)
+				{
+					isRed = false;
+					t_timerStage.color = Color.white;
+				}
+				float stageTimeMax = GameManager.Instance.GetStageTimeMax();
+				time = Mathf.Clamp(stageTimeMax - MyTime.stageTimer, 0f, stageTimeMax);
+			}
+			UpdateTimer(time, t_timerStage, useClock: false, ref lastStageMinutes, ref lastStageSeconds, useSpeedrunModifier: true);
+		}
+		if (!GameManager.Instance.isCrypt && t_timerStage.fontSize > fontSizeDefault)
+		{
+			t_timerStage.fontSize = fontSizeDefault;
+		}
 	}
 
 	private float GetForcedTime()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236A64C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float result = -1f;
+		if (ChallengesTracker.HasChallengeModifier("speedrun"))
+		{
+			ChallengeModifier[] challengeModifiers = ChallengesTracker.challengeModifiers;
+			foreach (ChallengeModifier challengeModifier in challengeModifiers)
+			{
+				if (challengeModifier.internalName == "speedrun")
+				{
+					ChallengeModifierSpeedrun challengeModifierSpeedrun = (ChallengeModifierSpeedrun)challengeModifier;
+					return Mathf.Max(0f, challengeModifierSpeedrun.timeLimitMinutes * 60f - MyTime.runTimer);
+				}
+			}
+		}
+		return result;
 	}
 
 	private void UpdateTimer(float time, TextMeshProUGUI textMesh, bool useClock, ref int lastMinutes, ref int lastSeconds, bool useSpeedrunModifier)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236A3FA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		float forcedTime = GetForcedTime();
+		if (useSpeedrunModifier && forcedTime >= 0f && forcedTime < time)
+		{
+			time = forcedTime;
+		}
+		int num = Mathf.FloorToInt(time / 60f);
+		int num2 = Mathf.FloorToInt(time % 60f);
+		if (num != lastMinutes || num2 != lastSeconds)
+		{
+			lastMinutes = num;
+			lastSeconds = num2;
+			string format = (useClock ? "<size=110%><sprite name=clock></size> {0}:{1:00}" : "{0}:{1:00}");
+			textMesh.text = string.Format(format, num, num2);
+		}
 	}
 }

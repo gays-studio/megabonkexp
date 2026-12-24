@@ -1,5 +1,4 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -8,18 +7,7 @@ public abstract class ChallengeWinCondition : ScriptableObject
 {
 	public LocalizedString localizedString;
 
-	public bool completed
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BD7B3) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool completed { get; private set; }
 
 	public abstract void Init(ChallengeData challengeData);
 
@@ -27,11 +15,15 @@ public abstract class ChallengeWinCondition : ScriptableObject
 
 	public void ChallengeCompleted()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BD7F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!completed)
+		{
+			completed = true;
+			ChallengesTracker.CompleteChallenge();
+		}
 	}
 
 	public string GetDescription()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BD838) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizedString.GetLocalizedString();
 	}
 }

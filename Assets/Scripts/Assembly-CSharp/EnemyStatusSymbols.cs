@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyStatusSymbols : MonoBehaviour
@@ -17,6 +17,27 @@ public class EnemyStatusSymbols : MonoBehaviour
 
 	public void Set(bool isElite, bool isBoss, bool isChallenge)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237C9B2) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type EnemyStatusSymbols)}) and cannot be created as IL.");
+		elite.SetActive(isElite);
+		boss.SetActive(isBoss);
+		challenge.SetActive(isChallenge);
+		bossMinimapIcon.SetActive(isBoss);
+		List<Transform> list = new List<Transform>();
+		if (isElite)
+		{
+			list.Add(elite.transform);
+		}
+		if (isBoss)
+		{
+			list.Add(boss.transform);
+		}
+		if (isChallenge)
+		{
+			list.Add(challenge.transform);
+		}
+		for (int i = 0; i < list.Count; i++)
+		{
+			float x = (size + padding) * ((float)(list.Count - 1) * -0.5f + (float)i);
+			list[i].localPosition = new Vector3(x, 0f, 0f);
+		}
 	}
 }

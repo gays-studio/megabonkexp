@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
 
@@ -18,16 +18,34 @@ public class ShopFooter : MonoBehaviour
 
 	public void Set(ShopContainer shopContainerClicked)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A5552) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(shopContainerClicked == null) && !(shopContainerClicked.data == null))
+		{
+			bool flag = MyAchievements.IsUnlocked(shopContainerClicked.data, out var _);
+			t_description.gameObject.SetActive(flag);
+			requirementsContainer.gameObject.SetActive(!flag);
+			buy.SetActive(flag);
+			refund.SetActive(flag);
+			t_title.text = shopContainerClicked.data.GetName();
+			if (flag)
+			{
+				SetUnlocked(shopContainerClicked.data);
+			}
+			else
+			{
+				SetLocked(shopContainerClicked.data);
+			}
+		}
 	}
 
 	private void SetLocked(ShopItemData shopItem)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A578E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		shopContainer.Set(shopItem);
+		requirementsContainer.Set(shopItem);
 	}
 
 	private void SetUnlocked(ShopItemData shopItem)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A572E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		shopContainer.Set(shopItem);
+		t_description.text = shopItem.GetDescription();
 	}
 }

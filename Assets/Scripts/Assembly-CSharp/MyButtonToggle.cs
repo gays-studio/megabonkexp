@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MyButtonToggle : MyButton
@@ -10,12 +9,12 @@ public class MyButtonToggle : MyButton
 
 	public void Set(bool on)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B1B98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		toggleIcon.SetActive(on);
 	}
 
 	public bool IsOn()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B1BB8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return toggleIcon.activeInHierarchy;
 	}
 
 	public override void StartHover()
@@ -28,6 +27,7 @@ public class MyButtonToggle : MyButton
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B1BFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		toggleIcon.SetActive(!toggleIcon.activeInHierarchy);
+		A_Toggled?.Invoke(toggleIcon.activeInHierarchy);
 	}
 }

@@ -1,5 +1,5 @@
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,11 +14,13 @@ public class StatContainer : MonoBehaviour
 
 	public void SetStat(EStatCategory statCategory, float value)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2399304) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type StatContainer)}) and cannot be created as IL.");
+		t_stat.text = EnumUtility.EnumToReadable(statCategory.ToString());
+		this.value = value;
+		bar.color = MyColorUtility.GetStatCategoryColor(statCategory);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23993A1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bar.transform.localScale = Vector3.Lerp(bar.transform.localScale, new Vector3(value, 1f, 1f), Time.deltaTime * 8f);
 	}
 }

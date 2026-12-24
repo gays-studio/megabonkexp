@@ -1,101 +1,81 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemySpecialAttacks;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks.Implementations;
-using Cpp2IlInjected;
 using UnityEngine;
+using Utility;
 
 public class EnemySpecialAttackHitscanMultiple : EnemySpecialAttackPrefab
 {
-	[CompilerGenerated]
-	private sealed class _003CDoAttack_003Ed__7 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
+	public float delayBetweenAttacks = 0.08f;
 
-		private object _003C_003E2__current;
-
-		public EnemySpecialAttackHitscanMultiple _003C_003E4__this;
-
-		private int _003Ci_003E5__2;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22C8A04) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22C8A54) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDoAttack_003Ed__7(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C8537) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22C8A20) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	public float delayBetweenAttacks;
-
-	public int numToSpawn;
+	public int numToSpawn = 20;
 
 	private int numSpawned;
 
-	public float maxRange;
+	public float maxRange = 999f;
 
 	public Vector3 attackOffset;
 
-	public float randomPositionRadius;
+	public float randomPositionRadius = 25f;
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C7F37) is corrupt (Instance or field is null) and cannot be created as IL.");
+		numSpawned = 0;
+		StartCoroutine(DoAttack());
 	}
 
-	[IteratorStateMachine(typeof(_003CDoAttack_003Ed__7))]
 	private IEnumerator DoAttack()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22C7FDD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		for (int i = 0; i < numToSpawn; i++)
+		{
+			Vector3 position = MyPlayer.Instance.transform.position;
+			float num = (float)MyRandom.random.NextDouble();
+			if (num <= 0.4f)
+			{
+				position = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerMovement.GetVelocity() * base.specialAttack.attackChargeTime;
+			}
+			else if (num <= 0.8f)
+			{
+				position = MyPlayer.Instance.transform.position + UnityEngine.Random.insideUnitSphere * randomPositionRadius;
+			}
+			Vector3 startPos = enemy.GetHeadPosition() + attackOffset;
+			Vector3 dir = (position - startPos).normalized;
+			if (!CreateWarningHitscan(startPos, dir, maxRange, delegate
+			{
+				SpawnHitEffect(startPos, dir);
+			}))
+			{
+				yield break;
+			}
+			yield return WaitForSecondsCustom(delayBetweenAttacks);
+		}
 	}
 
 	private void SpawnHitEffect(Vector3 pos, Vector3 dir)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C80B4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public EnemySpecialAttackHitscanMultiple()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C845E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		GameObject effectPrefab = GetEffectPrefab();
+		if (effectPrefab != null)
+		{
+			effectPrefab.SetActive(true);
+			effectPrefab.transform.position = pos;
+			effectPrefab.transform.rotation = Quaternion.LookRotation(dir);
+		}
+		float attackRadius = base.specialAttack.attackRadius;
+		if (Physics.SphereCast(new Ray(pos, dir), attackRadius, maxRange, GameManager.Instance.whatIsPlayer))
+		{
+			float damage = base.specialAttack.GetDamage(enemy);
+			MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, 5f, dir, ignoreShield: false, "Enemy", DcFlags.BypassEvade | DcFlags.BossDamage);
+			if (eAttack == EEnemyAttack.PoisonSpikeProjectiles)
+			{
+				MyPlayer.Instance.inventory.statusEffects.PoisonPlayer(8f);
+			}
+		}
+		numSpawned++;
+		if (numSpawned >= numToSpawn)
+		{
+			ReturnToPool();
+		}
 	}
 }

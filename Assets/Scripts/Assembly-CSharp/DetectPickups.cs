@@ -1,5 +1,7 @@
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class DetectPickups : MonoBehaviour
@@ -8,26 +10,41 @@ public class DetectPickups : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2167231) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type DetectPickups)}) and cannot be created as IL.");
+		if (GameManager.Instance.GetPlayerInventory() != null)
+		{
+			UpdateRadius();
+		}
+		else
+		{
+			MyPlayer.A_PlayerInventoryInitialized += OnInventoryInit;
+		}
+		PlayerStatsNew.A_StatUpdate += OnStatUpdated;
 	}
 
 	private void OnInventoryInit(PlayerInventory obj)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2167466) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UpdateRadius();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2167526) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatsNew.A_StatUpdate -= OnStatUpdated;
+		MyPlayer.A_PlayerInventoryInitialized -= OnInventoryInit;
 	}
 
 	private void OnStatUpdated(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21676B4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (stat == EStat.PickupRange)
+		{
+			UpdateRadius();
+		}
 	}
 
 	private void UpdateRadius()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2167426) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (PlayerStats.HasStats())
+		{
+			collider.radius = PlayerStats.GetStat(EStat.PickupRange);
+		}
 	}
 }

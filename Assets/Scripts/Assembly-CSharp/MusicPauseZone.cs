@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class MusicPauseZone : MonoBehaviour
@@ -7,20 +7,23 @@ public class MusicPauseZone : MonoBehaviour
 
 	private float nextCheckTime;
 
-	private float checkDelay;
+	private float checkDelay = 0.1f;
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2181053) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Time.time < nextCheckTime))
+		{
+			nextCheckTime = Time.time + checkDelay;
+			if (!(MyPlayer.Instance == null))
+			{
+				bool flag = Vector3.Distance(base.transform.position, MyPlayer.Instance.transform.position) < radius;
+				MusicController.Instance.RegisterZoneInfluence(this, flag ? 0.12f : 1f);
+			}
+		}
 	}
 
 	private void OnDrawGizmosSelected()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2181266) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public MusicPauseZone()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2181290) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Gizmos.DrawWireSphere(base.transform.position, radius);
 	}
 }

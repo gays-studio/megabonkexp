@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Inventory__Items__Pickups;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
@@ -10,40 +11,50 @@ public class DeathPP : MonoBehaviour
 
 	private Vignette vignette;
 
-	private bool isEnabled;
+	private bool isEnabled = true;
 
-	private float deadVignetteIntensity;
+	private float deadVignetteIntensity = 0.3f;
 
-	private float deadVignetteSmoothness;
+	private float deadVignetteSmoothness = 0.4f;
 
-	private float deadContrast;
+	private float deadContrast = 20f;
 
-	private float deadSaturation;
+	private float deadSaturation = -40f;
 
 	private bool dead;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2378207) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Rendering.PostProcessing.PostProcessVolume, actually {'this' (function parameter, type DeathPP)}) and cannot be created as IL.");
+		cg = volume.profile.GetSetting<ColorGrading>();
+		vignette = volume.profile.GetSetting<Vignette>();
+		PlayerHealth.A_Died = (Action)Delegate.Combine(PlayerHealth.A_Died, new Action(OnPlayerDied));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23783A3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_Died = (Action)Delegate.Remove(PlayerHealth.A_Died, new Action(OnPlayerDied));
 	}
 
 	private void OnPlayerDied()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2378421) is corrupt (Instance or field is null) and cannot be created as IL.");
+		dead = true;
+		if (isEnabled)
+		{
+			cg.enabled.value = true;
+			cg.active = true;
+			cg.postExposure.value = 2f;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2378488) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public DeathPP()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23786D0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (dead)
+		{
+			cg.postExposure.value = Mathf.Lerp(cg.postExposure, 0f, Time.deltaTime * 8f);
+			cg.contrast.value = Mathf.Lerp(cg.contrast, deadContrast, Time.deltaTime * 0.5f);
+			cg.saturation.value = Mathf.Lerp(cg.saturation, deadSaturation, Time.deltaTime * 0.5f);
+			vignette.intensity.value = Mathf.Lerp(vignette.intensity, deadVignetteIntensity, Time.deltaTime * 0.5f);
+			vignette.smoothness.value = Mathf.Lerp(vignette.smoothness, deadVignetteSmoothness, Time.deltaTime * 0.5f);
+		}
 	}
 }

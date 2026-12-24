@@ -1,5 +1,5 @@
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class GenericPowerupPrefab : MonoBehaviour
@@ -32,16 +32,45 @@ public class GenericPowerupPrefab : MonoBehaviour
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23139BC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (propertyBlock == null)
+		{
+			propertyBlock = new MaterialPropertyBlock();
+			iconRenderer.GetPropertyBlock(propertyBlock);
+		}
 	}
 
 	public void Set(EPickup ePickup)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2313A50) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		TryInit();
+		pickup.ePickup = ePickup;
+		ps.startColor = MyColorUtility.PickupToColor(ePickup);
+		minimapRenderer.material = GetMinimapMaterial(ePickup);
+		propertyBlock.SetTexture("_MainTex", minimapRenderer.material.mainTexture);
+		iconRenderer.SetPropertyBlock(propertyBlock);
 	}
 
 	private Material GetMinimapMaterial(EPickup ePickup)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2313C00) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		switch (ePickup)
+		{
+		case EPickup.Health:
+			return hpMaterial;
+		case EPickup.Nuke:
+			return nukeMaterial;
+		case EPickup.Time:
+			return timeFreezeMaterial;
+		case EPickup.Shield:
+			return shieldMaterial;
+		case EPickup.Rage:
+			return rageMaterial;
+		case EPickup.Haste:
+			return hasteMaterial;
+		case EPickup.Stonks:
+			return stonksMaterial;
+		case EPickup.Magnet:
+			return magnetMaterial;
+		default:
+			return null;
+		}
 	}
 }

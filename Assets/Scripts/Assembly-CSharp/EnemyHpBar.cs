@@ -1,5 +1,4 @@
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class EnemyHpBar : MonoBehaviour
@@ -10,11 +9,17 @@ public class EnemyHpBar : MonoBehaviour
 
 	public void Set(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x237C7A4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.enemy = enemy;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237C7FB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (enemy == null || enemy.IsDeadOrDyingNextFrame())
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		base.transform.position = enemy.GetHeadPosition() + Vector3.up * 1.2f;
+		hpBar.localScale = new Vector3(enemy.hp / enemy.maxHp, 1f, 1f);
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 [ExecuteInEditMode]
@@ -12,11 +11,35 @@ public class ColorblindSimulationImageEffect : MonoBehaviour
 
 	private void OnRenderImage(RenderTexture src, RenderTexture dest)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BF78D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (material != null)
+		{
+			Graphics.Blit(src, dest, material);
+		}
+		else
+		{
+			Graphics.Blit(src, dest);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BF859) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (selectedDeficiency != currentDeficiency)
+		{
+			if (material == null)
+			{
+				Debug.Log("ColorblindSimulationImageEffect:: Cannot change deficiency type, no material set.");
+				selectedDeficiency = currentDeficiency;
+			}
+			else if (!material.HasProperty("_Deficiency"))
+			{
+				Debug.Log("ColorblindSimulationImageEffect:: The set material is not compatible with this script.");
+				selectedDeficiency = currentDeficiency;
+			}
+			else
+			{
+				material.SetInt("_Deficiency", (int)selectedDeficiency);
+				currentDeficiency = selectedDeficiency;
+			}
+		}
 	}
 }

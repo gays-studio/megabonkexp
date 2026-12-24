@@ -1,15 +1,20 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ProjectileWhirlwind : ProjectileBase
 {
 	public Rigidbody rb;
 
-	private Dictionary<Collider, float> enemyHitCooldowns;
+	private Dictionary<Collider, float> enemyHitCooldowns = new Dictionary<Collider, float>();
 
-	private float hitCooldown;
+	private float hitCooldown = 0.5f;
 
 	private Vector3 startDirection;
 
@@ -21,12 +26,28 @@ public class ProjectileWhirlwind : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x233242F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		hitEnemies.Clear();
+		enemyHitCooldowns.Clear();
+		base.transform.position = MyPlayer.Instance.GetFeetPosition();
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		startDirection = (enemy.GetCenterPosition() - base.transform.position).normalized;
+		if (startDirection.y > 0f)
+		{
+			startDirection.y = 0f;
+		}
+		maxSpeed = projectileSpeed;
+		speed = projectileSpeed;
+		rb.MovePosition(base.transform.position);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233275D) is corrupt (Return value is missing) and cannot be created as IL.");
+		return startDirection;
 	}
 
 	protected override void MyFixedUpdate()
@@ -36,27 +57,70 @@ public class ProjectileWhirlwind : ProjectileBase
 
 	private Vector3 GetRaycastPosition()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23328CA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.position + Vector3.up * projectileRadius;
 	}
 
 	protected override void StepMovement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23329B9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Collider[] buffer;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, GetRaycastPosition(), projectileRadius, out buffer);
+		bool flag = false;
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (CheckCollision(buffer[i], Vector3.zero))
+			{
+				flag = true;
+				break;
+			}
+		}
+		Vector3 normalized = GetMovementDirection().normalized;
+		if (!flag && Physics.SphereCastNonAlloc(GetRaycastPosition(), projectileRadius, normalized, ProjectileBase.raycastBuffer, projectileSpeed * MyTime.fixedDeltaTime, GameManager.Instance.whatIsProjectileRaycast, QueryTriggerInteraction.Ignore) > 0)
+		{
+			CheckCollision(ProjectileBase.raycastBuffer[0].collider, ProjectileBase.raycastBuffer[0].normal);
+		}
+		rb.velocity = GetMovementDirection() * speed;
 	}
 
 	private void CheckRadiusDamage()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2332821) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Rigidbody, actually {'this' (function parameter, type ProjectileWhirlwind)}) and cannot be created as IL.");
+		if (nextCheckDamageTime > MyTime.time)
+		{
+			return;
+		}
+		nextCheckDamageTime = MyTime.time + hitCooldown;
+		Collider[] buffer;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, rb.position, projectileRadius, out buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			HitEnemy(buffer[i]);
+		}
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2333229) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (collider.gameObject.layer == LayerMask.NameToLayer("Enemy"))
+		{
+			return HitEnemy(collider);
+		}
+		return false;
 	}
 
 	private bool HitEnemy(Collider collider)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2332F6A) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (enemyHitCooldowns.TryGetValue(collider, out var value) && MyTime.time - value < hitCooldown)
+		{
+			return false;
+		}
+		if (EnemyManager.Instance.GetEnemy(collider, out var enemy) && !enemy.IsDead())
+		{
+			Vector3 direction = VectorExtensions.XZVector(enemy.transform.position - MyPlayer.Instance.transform.position);
+			DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, direction);
+			enemy.DamageFromPlayerWeapon(damageContainer);
+			weaponAttack.ProjectileHit(collider.ClosestPoint(base.transform.position), GetMovementDirection(), hitEnemy: true, useSfx: true);
+			enemyHitCooldowns[collider] = MyTime.time;
+			return true;
+		}
+		return false;
 	}
 
 	protected override void MyUpdate()
@@ -65,10 +129,5 @@ public class ProjectileWhirlwind : ProjectileBase
 
 	protected override void FindMovementDirection()
 	{
-	}
-
-	public ProjectileWhirlwind()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23332E5) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 	}
 }

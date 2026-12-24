@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,12 +19,15 @@ public abstract class SelectionButton : MonoBehaviour, ISelectHandler, IEventSys
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23973E9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		button = GetComponent<Button>();
+		button.onClick.AddListener(OnClick);
+		Init();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23974A7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		button.onClick.RemoveListener(OnClick);
+		Cleanup();
 	}
 
 	protected abstract void Init();
@@ -34,45 +36,69 @@ public abstract class SelectionButton : MonoBehaviour, ISelectHandler, IEventSys
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2397522) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (selected || clicked)
+		{
+			i_icon.transform.localScale = Vector3.Lerp(i_icon.transform.localScale, Vector3.one * 1.1f, Time.deltaTime * 6f);
+			t_name.transform.localScale = Vector3.Lerp(t_name.transform.localScale, Vector3.one * 1.1f, Time.deltaTime * 10f);
+		}
+		else
+		{
+			i_icon.transform.localScale = Vector3.Lerp(i_icon.transform.localScale, Vector3.one * 0.9f, Time.deltaTime * 6f);
+			t_name.transform.localScale = Vector3.Lerp(t_name.transform.localScale, Vector3.one, Time.deltaTime * 10f);
+		}
 	}
 
 	public void Enable()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2397944) is corrupt (Instance or field is null) and cannot be created as IL.");
+		clicked = false;
+		button.interactable = true;
+		UpdateSelectionOverlay();
 	}
 
 	public void Disable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23979AB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		button.interactable = false;
+		UpdateSelectionOverlay();
 	}
 
 	protected void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23979F4) is corrupt (Instance or field is null) and cannot be created as IL.");
+		clicked = true;
+		UpdateSelectionOverlay();
+		OnClicked();
 	}
 
 	protected abstract void OnClicked();
 
 	protected void UpdateSelectionOverlay()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2395E45) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (selected || clicked)
+		{
+			selectionOverlay.SetActive(true);
+		}
+		else
+		{
+			selectionOverlay.SetActive(false);
+		}
 	}
 
 	public void OnSelect(BaseEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2397A34) is corrupt (Instance or field is null) and cannot be created as IL.");
+		SelectCharacter();
 	}
 
 	public void SelectCharacter()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2397A74) is corrupt (Instance or field is null) and cannot be created as IL.");
+		selected = true;
+		UpdateSelectionOverlay();
+		OnSelectedCharacter();
 	}
 
 	protected abstract void OnSelectedCharacter();
 
 	public void OnDeselect(BaseEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2397AB1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		selected = false;
+		UpdateSelectionOverlay();
 	}
 }

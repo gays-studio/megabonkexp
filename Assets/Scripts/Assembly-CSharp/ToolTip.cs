@@ -1,6 +1,7 @@
-using Cpp2IlInjected;
+using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class ToolTip : MonoBehaviour
 {
@@ -20,37 +21,83 @@ public class ToolTip : MonoBehaviour
 
 	private float x;
 
-	private float speed;
+	private float speed = 6f;
 
-	private float offset;
+	private float offset = 4f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B042E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		TransitionUI.A_transitionStart = (Action)Delegate.Combine(TransitionUI.A_transitionStart, new Action(HideTip));
+		TransitionUI.A_transitionEnd = (Action)Delegate.Combine(TransitionUI.A_transitionEnd, new Action(HideTip));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B0613) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		TransitionUI.A_transitionStart = (Action)Delegate.Remove(TransitionUI.A_transitionStart, new Action(HideTip));
+		TransitionUI.A_transitionEnd = (Action)Delegate.Remove(TransitionUI.A_transitionEnd, new Action(HideTip));
 	}
 
 	public void SetTip(string text)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B071B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_tip.text = text;
+		visible = true;
+		useMouse = true;
 	}
 
 	public void SetTip(string text, RectTransform uiElement)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B078E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		t_tip.text = text;
+		visible = true;
+		useMouse = false;
+		Vector3[] array = new Vector3[4];
+		uiElement.GetWorldCorners(array);
+		base.transform.position = (array[1] + array[2]) * 0.5f + Vector3.up * 5f;
 	}
 
 	public void HideTip()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B08A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		visible = false;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B090C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		x = Mathf.Clamp01(x + (visible ? (Time.deltaTime * speed) : (0f - Time.deltaTime * speed)));
+		float t = Easing.InOutQuad(x);
+		group.alpha = x;
+		group.transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, t);
+		if (useMouse)
+		{
+			RectTransformUtility.ScreenPointToLocalPointInRectangle(parentCanvas.transform as RectTransform, Input.mousePosition, parentCanvas.worldCamera, out var localPoint);
+			localPoint = parentCanvas.transform.TransformPoint(localPoint);
+			base.transform.position = localPoint + Vector2.one * offset * parentCanvas.scaleFactor;
+		}
+		Vector3[] array = new Vector3[4];
+		backDrop.GetWorldCorners(array);
+		Vector3 zero = Vector3.zero;
+		float num = Screen.width;
+		float num2 = Screen.height;
+		if (array[2].x > num)
+		{
+			zero.x = array[2].x - num;
+		}
+		else if (array[0].x < 0f)
+		{
+			zero.x = array[0].x;
+		}
+		if (array[2].y > num2)
+		{
+			zero.y = array[2].y - num2;
+		}
+		else if (array[0].y < 0f)
+		{
+			zero.y = array[0].y;
+		}
+		base.transform.position -= zero;
 	}
 }

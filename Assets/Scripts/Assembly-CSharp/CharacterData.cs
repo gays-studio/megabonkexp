@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using Assets.Scripts.Audio.Music;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Me/Character", order = 1)]
@@ -28,9 +29,9 @@ public class CharacterData : UnlockableBase
 
 	public PassiveData passive;
 
-	public float colliderHeight;
+	public float colliderHeight = 3.85f;
 
-	public float colliderWidth;
+	public float colliderWidth = 0.7f;
 
 	public Dictionary<EStatCategory, float> categoryScores;
 
@@ -52,41 +53,57 @@ public class CharacterData : UnlockableBase
 
 	public void Init()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21BAEBA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		categoryRatios = new Dictionary<EStatCategory, float>();
+		foreach (StatCategoryRatio statCategoryRatio in StatCategoryRatios)
+		{
+			categoryRatios[statCategoryRatio.category] = statCategoryRatio.value;
+		}
+		if (passive != null)
+		{
+			passive.Init();
+		}
 	}
 
 	public override Texture GetIcon()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BB0D4) is corrupt (Return value is missing) and cannot be created as IL.");
+		return icon;
 	}
 
 	public override MyAchievement GetUnlockRequirement()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BB0E7) is corrupt (Return value is missing) and cannot be created as IL.");
+		return achievementRequirement;
 	}
 
 	public bool IsBlackedOutInCharacterSelectionScreen()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BB154) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (achievementRequirement != null && achievementRequirement.IsUnlocked())
+		{
+			return false;
+		}
+		return MyStats.GetStat(EMyStat.questsCompleted.ToString()) < (float)numQuestsRequiredForVisibilityInCharacterSelection;
 	}
 
 	public override UnlockableBase GetUnlockableRequirement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BB254) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (weapon.GetUnlockRequirement() == null)
+		{
+			return null;
+		}
+		return weapon;
 	}
 
 	public override string GetUnlockableTypeDisplayString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BB2DC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Unlockables", "CHARACTER", "Character");
 	}
 
 	public override string GetInternalName()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BB33A) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type CharacterData)}) and cannot be created as IL.");
+		return eCharacter.ToString();
 	}
 
 	public int GetDisplayRank()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BB371) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return SaveManager.Instance.progression.GetCharacterProgression(eCharacter).GetRank();
 	}
 }

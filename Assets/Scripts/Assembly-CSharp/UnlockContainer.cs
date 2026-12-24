@@ -1,6 +1,7 @@
 using System;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -54,56 +55,165 @@ public class UnlockContainer : MonoBehaviour, ISelectHandler, IEventSystemHandle
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A7A4B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		button = GetComponent<Button>();
+		UnlocksFooter.A_Purchased += OnPurchased;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A7B92) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnlocksFooter.A_Purchased -= OnPurchased;
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A7C86) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (unlockable != null)
+		{
+			Set(unlockable);
+		}
 	}
 
 	public void Set(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A7D82) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		this.unlockable = unlockable;
+		icon.enabled = true;
+		backgroundUnlocked.color = GetBackgroundColor(unlockable);
+		if (unlockable == null || !unlockable.isEnabled)
+		{
+			fullGameOnly = true;
+			isUnlocked = false;
+		}
+		else
+		{
+			fullGameOnly = false;
+			isUnlocked = MyAchievements.IsUnlocked(unlockable, out requirementsString);
+		}
+		fullReleaseOnly.gameObject.SetActive(fullGameOnly);
+		if (fullGameOnly || unlockable == null)
+		{
+			icon.texture = t_unknown;
+		}
+		else
+		{
+			icon.texture = unlockable.GetIcon();
+		}
+		backgroundUnlocked.color = GetBackgroundColor(unlockable);
+		isPurchased = MyAchievements.IsPurchased(unlockable);
+		if (notPurchasedOverlay != null)
+		{
+			notPurchasedOverlay.SetActive(isUnlocked && !isPurchased);
+			if (unlockable != null)
+			{
+				t_price.text = $"<size=110%><sprite name=silver></size> {unlockable.GetPrice():N0}";
+			}
+		}
+		if (alert != null)
+		{
+			if (unlockable != null)
+			{
+				alert.SetActive(SaveManager.Instance.progression.newUnlockables.Contains(unlockable.GetInternalName()));
+			}
+			else
+			{
+				alert.SetActive(false);
+			}
+		}
+		SetUnlocked(isUnlocked);
+		if (!(activationToggle != null))
+		{
+			return;
+		}
+		bool flag = isPurchased && MyAchievements.CanToggleActivation(unlockable);
+		activationToggle.SetActive(flag);
+		if (!flag)
+		{
+			unactivatedOverlay.SetActive(false);
+		}
+		if (activationToggle.gameObject.activeSelf)
+		{
+			activationToggleCheckmark.SetActive(MyAchievements.IsActivated(unlockable));
+			unactivatedOverlay.SetActive(!activationToggleCheckmark.activeSelf);
+		}
 	}
 
 	public void SetEmpty()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A859B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.enabled = false;
+		notPurchasedOverlay.SetActive(false);
 	}
 
 	public void SetUnlocked(bool isUnlocked)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A84FD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.color = (isUnlocked ? Color.white : Color.black);
+		backgroundLocked.gameObject.SetActive(!isUnlocked);
+		backgroundUnlocked.gameObject.SetActive(isUnlocked);
 	}
 
 	public void SetAchievement(MyAchievement ach)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A8624) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		isUnlocked = ach != null && MyAchievements.IsUnlocked(ach);
+		SetUnlocked(isUnlocked);
+		icon.enabled = true;
+		if (ach != null)
+		{
+			icon.texture = ach.GetIcon();
+		}
+		else
+		{
+			icon.texture = IconManager.Instance.questionMark;
+		}
 	}
 
 	private Color GetBackgroundColor(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A8461) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (unlockable == null)
+		{
+			return defaultBackgroundColor;
+		}
+		if (unlockable is ItemData itemData)
+		{
+			return Color.Lerp(itemData.GetColor(), Color.white, 0.25f);
+		}
+		return defaultBackgroundColor;
 	}
 
 	public void OnSelect(BaseEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A875B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (visualsOnlyNoButton)
+		{
+			return;
+		}
+		if (SaveManager.Instance?.progression?.newUnlockables != null && unlockable != null && SaveManager.Instance.progression.newUnlockables.Contains(unlockable.GetInternalName()))
+		{
+			SaveManager.Instance.progression.newUnlockables.Remove(unlockable.GetInternalName());
+			alert.SetActive(false);
+			A_RemovedAlert?.Invoke();
+		}
+		A_Selected?.Invoke(this);
 	}
 
 	public void ToggleActivation()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A8B06) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(activationToggle == null) && MyAchievements.IsPurchased(unlockable) && MyAchievements.CanToggleActivation(unlockable))
+		{
+			bool flag = MyAchievements.IsActivated(unlockable);
+			activationToggleCheckmark.SetActive(!flag);
+			unactivatedOverlay.SetActive(!activationToggleCheckmark.activeSelf);
+			if (flag)
+			{
+				SaveManager.Instance.progression.inactivated.Add(unlockable.GetInternalName());
+			}
+			else
+			{
+				SaveManager.Instance.progression.inactivated.Remove(unlockable.GetInternalName());
+			}
+		}
 	}
 
 	private void OnPurchased(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A8D4B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (unlockable == this.unlockable)
+		{
+			Set(unlockable);
+		}
 	}
 }
