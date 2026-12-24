@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fast 2-second Roslyn compile-check of Assets/Scripts/Assembly-CSharp against
-# Unity 2023.2.22f1's full unstripped BCL + UnityEngine modules + Assets/Plugins.
+# Unity 2023.2.22f1's BCL + UnityEngine modules + real UPM ScriptAssemblies + Assets/Plugins.
 # Also updates il2kit's args.rsp so `il2kit build` and `il2kit errsites` work.
 set -e
 P="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,6 +9,8 @@ UE="/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Data/Managed/UnityEngine"
 BCL="/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Data/NetStandard/ref/2.1.0"
 SHIMS="/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Data/NetStandard/compat/2.1.0/shims"
 CSC="/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Data/DotNetSdkRoslyn/csc.dll"
+SA="/home/aj/megabonk-work/upm-resolve/Library/ScriptAssemblies"
+PC="/home/aj/megabonk-work/upm-resolve/Library/PackageCache"
 DOTNET="/home/aj/.local/bin/dotnet"
 mkdir -p "$W"
 {
@@ -21,7 +23,15 @@ mkdir -p "$W"
     echo "-r:\"$SHIMS/netfx/$f.dll\""
   done
   for d in "$UE"/UnityEngine*.dll; do echo "-r:\"$d\""; done
+  for d in "$SA"/*.dll; do
+    case "$(basename "$d")" in Assembly-CSharp*.dll|*Editor*.dll|*Test*.dll) continue;; esac
+    echo "-r:\"$d\""
+  done
+  for d in "$PC"/com.unity.nuget.newtonsoft-json@*/Runtime/Newtonsoft.Json.dll; do
+    [ -f "$d" ] && echo "-r:\"$d\""
+  done
   for d in "$P/Assets/Plugins"/*.dll; do
+    [ -f "$d" ] || continue
     case "$(basename "$d")" in __Generated.dll|System.*.dll) continue;; esac
     echo "-r:\"$d\""
   done
