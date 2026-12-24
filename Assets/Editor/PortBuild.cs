@@ -36,24 +36,8 @@ public static class PortBuild
         GameObject existing = GameObject.Find(WatermarkRootName);
         if (existing != null)
         {
-            Transform existingBox = existing.transform.Find("PortWatermarkBox");
-            RectTransform existingRect = existingBox as RectTransform;
-            if (existingRect != null && existingRect.anchoredPosition != WatermarkOffset)
-            {
-                existingRect.anchoredPosition = WatermarkOffset;
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene, MainMenuScenePath))
-                {
-                    throw new Exception("Failed to save " + MainMenuScenePath);
-                }
-                AssetDatabase.SaveAssets();
-                Debug.Log("PORT_WATERMARK_OK: repositioned '" + TitleText + "' / '" + SiteText + "' in " + MainMenuScenePath);
-            }
-            else
-            {
-                Debug.Log("PORT_WATERMARK_OK: '" + TitleText + "' / '" + SiteText + "' already present in " + MainMenuScenePath);
-            }
-            return;
+            // Rebuild the overlay so font/position updates always propagate.
+            UnityEngine.Object.DestroyImmediate(existing);
         }
 
         Font font = LoadBuiltinFont();
@@ -87,7 +71,7 @@ public static class PortBuild
         box.sizeDelta = new Vector2(460f, 82f);
 
         CreateText(box, "PortWatermarkTitle", TitleText, font, 38, FontStyle.Bold, new Color(1f, 1f, 1f, 0.94f), 2f, 0f, 46f);
-        CreateText(box, "PortWatermarkSite", SiteText, font, 21, FontStyle.Normal, new Color(1f, 1f, 1f, 0.82f), 1.5f, -46f, 30f);
+        CreateText(box, "PortWatermarkSite", SiteText, font, 24, FontStyle.Bold, new Color(1f, 1f, 1f, 0.94f), 2f, -48f, 34f);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, MainMenuScenePath))
