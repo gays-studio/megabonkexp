@@ -6,7 +6,7 @@
   "metadata": "/home/aj/.local/share/Steam/steamapps/common/Megabonk/Megabonk_Data/il2cpp_data/Metadata/global-metadata.dat",
   "dump": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/dump.cs",
   "dumps": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/DiffableCs/Assembly-CSharp",
-  "assemport": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/Assemport",
+  "assemport": "/home/aj/megabonk-work/Assemport",
   "project": ".",
   "src": "Assets/Scripts/Assembly-CSharp",
   "work": "/home/aj/megabonk-work/il2kit-work"

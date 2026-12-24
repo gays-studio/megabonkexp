@@ -1,36 +1,57 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class AegisRenderer : MonoBehaviour
 {
 	public GameObject prefab;
 
-	private List<GameObject> prefabs;
+	private List<GameObject> prefabs = new List<GameObject>();
 
 	public float forwardOffset;
 
 	private bool inited;
 
-	private int maxAmount;
+	private int maxAmount = 30;
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218F994) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!inited)
+		{
+			inited = true;
+			prefabs.Add(prefab);
+		}
 	}
 
 	public void SetAmount(int amount)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x218FA8A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int num = Mathf.Min(amount, maxAmount);
+		TryInit();
+		HideAll();
+		for (int i = 0; i < num; i++)
+		{
+			if (i >= prefabs.Count)
+			{
+				GameObject item = Object.Instantiate(prefab, base.transform);
+				prefabs.Add(item);
+			}
+			prefabs[i].SetActive(value: true);
+		}
+		for (int j = 0; j < num; j++)
+		{
+			float num2 = ((forwardOffset > 0f) ? forwardOffset : (MyPlayer.Instance.width * 3.5f));
+			Quaternion quaternion = Quaternion.Euler(0f, (float)j * (360f / (float)num), 0f);
+			Vector3 localPosition = quaternion * Vector3.forward * num2;
+			prefabs[j].transform.localPosition = localPosition;
+			prefabs[j].transform.localRotation = quaternion;
+		}
 	}
 
 	private void HideAll()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218FDF1) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public AegisRenderer()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x218FF19) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		foreach (GameObject prefab in prefabs)
+		{
+			prefab.SetActive(value: false);
+		}
 	}
 }

@@ -1,5 +1,6 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Steam;
+using Assets.Scripts.Utility;
 using Steamworks;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ public class SteamManager : MonoBehaviour
 
 	protected static SteamManager Instance;
 
-	public static AppId_t APP_ID;
+	public static AppId_t APP_ID = new AppId_t(3405340u);
 
 	public static Action A_UpdateComponents;
 
@@ -22,46 +23,97 @@ public class SteamManager : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 	private static void InitOnPlayMode()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x235D2B2) is corrupt (Instance or field is null) and cannot be created as IL.");
+		initialized = false;
+		Instance = null;
 	}
 
 	public virtual void Load()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235D39D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		if (initialized)
+		{
+			throw new Exception("Tried to Initialize the SteamAPI twice in one session!");
+		}
+		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
+		if (!Packsize.Test())
+		{
+			Debug.LogError("[Steamworks.NET] Packsize Test returned false, the wrong version of Steamworks.NET is being run in this platform.", this);
+		}
+		if (!DllCheck.Test())
+		{
+			Debug.LogError("[Steamworks.NET] DllCheck Test returned false, One or more of the Steamworks binaries seems to be the wrong version.", this);
+		}
+		if (SteamAPI.RestartAppIfNecessary(AppId_t.Invalid))
+		{
+			Debug.LogError("[Steamworks.NET] Shutting down because RestartAppIfNecessary returned true. Steam will restart the application.");
+			return;
+		}
+		initialized = SteamAPI.Init();
+		if (!initialized)
+		{
+			Debug.LogError("[Steamworks.NET] SteamAPI_Init() failed. Refer to Valve's documentation or the comment above this line for more information.", this);
+			return;
+		}
+		InitComponents();
+		initialized = true;
+		steamId = SteamUser.GetSteamID().m_SteamID;
+		A_Initialized?.Invoke();
+		MyLogger.LogInBuild("Steam initialized");
 	}
 
 	protected virtual void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235D8D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Instance != this))
+		{
+			Instance = null;
+			DestroyComponents();
+			if (initialized)
+			{
+				SteamAPI.Shutdown();
+			}
+		}
 	}
 
 	private void InitComponents()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x235D7C7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SteamTimelineManager.Init();
+		SteamStatsManager.Init();
+		SteamAchievementsManager.Init();
+		SteamRichPresenceManager.Init();
+		SteamLeaderboardsManagerNew.Init();
+		Callback<PersonaStateChange_t>.Create(OnPersonaStateChange);
 	}
 
 	private void DestroyComponents()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x235D98D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SteamTimelineManager.OnDestroy();
+		SteamStatsManager.OnDestroy();
+		SteamAchievementsManager.OnDestroy();
+		SteamRichPresenceManager.OnDestroy();
+		SteamLeaderboardsManagerNew.OnDestroy();
 	}
 
 	private void OnPersonaStateChange(PersonaStateChange_t param)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DA11) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		A_PlayerInformationArrived?.Invoke(param.m_ulSteamID);
 	}
 
 	protected virtual void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DAAB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (initialized)
+		{
+			SteamAPI.RunCallbacks();
+			A_UpdateComponents?.Invoke();
+		}
 	}
 
 	public static bool IsInitialized()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235DB6B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	static SteamManager()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x235DC01) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return initialized;
 	}
 }
