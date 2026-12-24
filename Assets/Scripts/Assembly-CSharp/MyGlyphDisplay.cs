@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System.Linq;
 using Rewired;
 using TMPro;
 using UnityEngine;
@@ -14,34 +14,72 @@ public class MyGlyphDisplay : MonoBehaviour
 
 	public GameObject hoverOverlay;
 
-	public bool autoHeight;
+	public bool autoHeight = true;
 
-	public bool autoWidth;
+	public bool autoWidth = true;
 
 	private ActionElementMap elementMap;
 
 	public void Hover(bool isHovering)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A0138) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hoverOverlay.SetActive(isHovering);
 	}
 
 	public void SetAction(string action)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A32A9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Player player = MyInputManager.GetPlayer();
+		Controller lastActiveController = MyInputManager.GetLastActiveController();
+		ActionElementMap actionElementMap = player.controllers.maps.GetMap(lastActiveController, "Default", "Default")?.GetElementMapsWithAction(action)?.FirstOrDefault();
+		Set(actionElementMap);
 	}
 
 	public void Set(ActionElementMap elementMap)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A2DE6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (rectTransform == null)
+		{
+			rectTransform = GetComponent<RectTransform>();
+		}
+		this.elementMap = elementMap;
+		if (elementMap == null)
+		{
+			i_glyph.enabled = false;
+			t_text.enabled = false;
+		}
+		else
+		{
+			RefreshGlyphSize();
+		}
 	}
 
 	private void RefreshGlyphSize()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A3373) is corrupt (Mismatched instance parameter. Expecting an instance of Rewired.ActionElementMap, actually {'this' (function parameter, type MyGlyphDisplay)}) and cannot be created as IL.");
-	}
-
-	public MyGlyphDisplay()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21A3540) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (elementMap == null)
+		{
+			return;
+		}
+		Sprite sprite = (Sprite)elementMap.elementIdentifierGlyph;
+		t_text.enabled = sprite == null;
+		i_glyph.enabled = sprite != null;
+		if (sprite != null)
+		{
+			i_glyph.sprite = sprite;
+			Vector2 sizeDelta = i_glyph.rectTransform.sizeDelta;
+			Vector2 sizeDelta2 = sizeDelta;
+			if (autoHeight && sizeDelta.y > 60f)
+			{
+				float num = 60f / sizeDelta.y;
+				sizeDelta2 = new Vector2(sizeDelta.x * num, 60f);
+			}
+			if (autoWidth && sizeDelta.x > 245f)
+			{
+				float num2 = 245f / sizeDelta.x;
+				sizeDelta2 = new Vector2(245f, sizeDelta.y * num2);
+			}
+			i_glyph.rectTransform.sizeDelta = sizeDelta2;
+		}
+		else
+		{
+			t_text.text = elementMap.elementIdentifierName;
+		}
 	}
 }

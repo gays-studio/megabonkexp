@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 
@@ -8,28 +8,50 @@ public class XpAndGoldText : MonoBehaviour
 
 	public TextMeshProUGUI text;
 
-	private float timeout;
+	private float timeout = 1f;
 
 	private int amount;
 
 	private float startFadeTime;
 
-	private float fadeTime;
+	private float fadeTime = 0.75f;
 
-	private float timeToFade;
+	private float timeToFade = 0.75f;
 
 	public void Add(int amount)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2374D77) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (amount >= 0)
+		{
+			if (!base.gameObject.activeInHierarchy)
+			{
+				base.gameObject.SetActive(true);
+				this.amount = 0;
+			}
+			if (base.transform.localScale.x < 2f)
+			{
+				base.transform.localScale *= 1.3f;
+			}
+			this.amount += amount;
+			text.text = prefix + this.amount;
+			startFadeTime = MyTime.time + timeToFade;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2374F6B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public XpAndGoldText()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2375160) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.transform.localScale = Vector3.Lerp(base.transform.localScale, Vector3.one, Time.deltaTime * 6f);
+		if (MyTime.time > startFadeTime)
+		{
+			float num = (MyTime.time - startFadeTime) / timeToFade;
+			text.alpha = 1f - Mathf.Clamp01(num);
+		}
+		else
+		{
+			text.alpha = 1f;
+		}
+		if (MyTime.time > startFadeTime + fadeTime)
+		{
+			base.gameObject.SetActive(false);
+		}
 	}
 }

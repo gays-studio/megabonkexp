@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TestShowAllCharactersAndSkins : MonoBehaviour
@@ -22,6 +22,28 @@ public class TestShowAllCharactersAndSkins : MonoBehaviour
 
 	private void SpawnAllCharactersAndSkins()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x235E2BB) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Dictionary<ECharacter, List<SkinData>> dictionary = new Dictionary<ECharacter, List<SkinData>>();
+		SkinData[] array = skins;
+		foreach (SkinData skinData in array)
+		{
+			if (!dictionary.ContainsKey(skinData.character))
+			{
+				dictionary.Add(skinData.character, new List<SkinData>());
+			}
+			dictionary[skinData.character].Add(skinData);
+		}
+		int num = 0;
+		CharacterData[] array2 = characters;
+		foreach (CharacterData characterData in array2)
+		{
+			num++;
+			for (int k = 0; k < dictionary[characterData.eCharacter].Count; k++)
+			{
+				Vector3 position = startPoint.position + new Vector3((float)k * xSpacing, 0f, (float)num * zSpacing);
+				GameObject gameObject = UnityEngine.Object.Instantiate(playerRendererPrefab, position, Quaternion.identity);
+				gameObject.GetComponent<PlayerRenderer>().SetCharacter(characterData, null, gameObject.transform.forward);
+				gameObject.GetComponent<PlayerRenderer>().SetSkin(dictionary[characterData.eCharacter][k]);
+			}
+		}
 	}
 }

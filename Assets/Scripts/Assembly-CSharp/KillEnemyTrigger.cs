@@ -1,32 +1,55 @@
-using Cpp2IlInjected;
+using Actors.Enemies;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 
 public class KillEnemyTrigger : MonoBehaviour
 {
-	public float bossPercentage;
+	public float bossPercentage = 0.15f;
 
 	public float knockback;
 
-	public string customDamageSource;
+	public string customDamageSource = string.Empty;
 
-	public bool canOneshotRedGhost;
+	public bool canOneshotRedGhost = true;
 
-	private float chanceToOneshotRedGhosts;
+	private float chanceToOneshotRedGhosts = 0.33f;
 
 	public bool isBossLamp;
 
 	private void OnTriggerEnter(Collider collider)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D00CC) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.Managers.EnemyManager, actually {'local3' (type System.Int32)}) and cannot be created as IL.");
+		if (!EnemyManager.Instance.GetEnemy(collider, out Enemy enemy) || enemy == null || !enemy.CanTakeDamage())
+		{
+			return;
+		}
+		bool flag = !canOneshotRedGhost && enemy.enemyData.enemyName == EEnemy.GhostRed;
+		if (!enemy.IsBoss() && (!flag || UnityEngine.Random.Range(0f, 1f) <= chanceToOneshotRedGhosts))
+		{
+			enemy.Kill(GetDamageSource());
+			return;
+		}
+		DamageContainer damageContainer = new DamageContainer(0f, GetDamageSource());
+		damageContainer.damage = bossPercentage * enemy.maxHp;
+		damageContainer.enemy = enemy;
+		damageContainer.knockback = knockback;
+		damageContainer.direction = (enemy.transform.position - base.transform.position + Vector3.up).normalized;
+		damageContainer.flags = DcFlags.BypassAll;
+		enemy.DamageExternal(damageContainer);
+		if (enemy.IsDead() && isBossLamp)
+		{
+			MyAchievements.TryUnlock("a_bobsLantern");
+		}
 	}
 
 	private string GetDamageSource()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D052E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
-	}
-
-	public KillEnemyTrigger()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D0554) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (customDamageSource == string.Empty)
+		{
+			return "Unkown";
+		}
+		return customDamageSource;
 	}
 }

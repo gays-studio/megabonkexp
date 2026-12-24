@@ -1,6 +1,5 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
 
@@ -16,60 +15,55 @@ public class SelectionGroupToggleSingleButtonChallenge : SelectionGroupToggleSin
 
 	public GameObject completedOverlay;
 
-	public bool isShowing
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B6C76) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isShowing { get; private set; }
 
-	public ChallengeData challengeData
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B6C97) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23B6CA7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public ChallengeData challengeData { get; private set; }
 
 	public void Set(ChallengeData challengeData)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23AA24A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.challengeData = challengeData;
+		if (challengeData.CanShow())
+		{
+			SetVisible();
+		}
+		else
+		{
+			SetHidden();
+		}
 	}
 
 	private void SetVisible()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B6E43) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_name.text = challengeData.GetDisplayName();
+		t_silver.text = "<sprite name=silver> " + challengeData.GetSilverMultiplier() + "x";
+		completedIcon.SetActive(MyAchievements.IsUnlocked(challengeData));
+		completedOverlay.SetActive(MyAchievements.IsUnlocked(challengeData));
+		disabledOverlay.SetActive(false);
+		base.canSelect = true;
 	}
 
 	private void SetHidden()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B6D75) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		t_name.text = "??";
+		t_silver.text = "";
+		completedIcon.SetActive(MyAchievements.IsUnlocked(challengeData));
+		completedOverlay.SetActive(MyAchievements.IsUnlocked(challengeData));
+		disabledOverlay.SetActive(true);
+		base.canSelect = false;
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6F70) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
+		A_ChallengeHovered?.Invoke(this);
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6FB0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
 	}
 
 	public SelectionGroupToggleSingleButtonChallenge()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6FC0) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

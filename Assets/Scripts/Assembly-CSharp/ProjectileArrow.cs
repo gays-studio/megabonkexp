@@ -1,5 +1,8 @@
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ProjectileArrow : ProjectileBase
@@ -20,21 +23,65 @@ public class ProjectileArrow : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231DD80) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (trailRenderer != null)
+		{
+			if (trailStartWidth <= 0f)
+			{
+				trailStartWidth = trailRenderer.startWidth;
+			}
+			trailRenderer.Clear();
+			trailRenderer.startWidth = trailStartWidth * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		}
+		projectileSpeed = ProjectileUtility.GetArrowSpeed(weaponBase);
+		speedReduction = ProjectileUtility.GetArrowSpeedReduction(weaponBase);
+		if (projectileIndex == 0)
+		{
+			baseDir = SpawnPositions.INVALID_POS;
+			float range = projectileSpeed * projectileSpeed / (2f * speedReduction);
+			Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, range, 0, useVision: true, null);
+			if (enemy == null)
+			{
+				return false;
+			}
+			baseDir = (enemy.GetFeetPosition() - MyPlayer.Instance.GetFeetPosition()).normalized;
+		}
+		if (baseDir == SpawnPositions.INVALID_POS)
+		{
+			return false;
+		}
+		Vector3 normal = MyPlayer.Instance.playerMovement.GetNormal();
+		int attackQuantity = WeaponUtility.GetAttackQuantity(weaponBase);
+		float angle = GetAngle(projectileIndex, attackQuantity);
+		Vector3 forward = Quaternion.AngleAxis(angle, normal) * baseDir;
+		base.transform.rotation = Quaternion.LookRotation(forward, normal);
+		base.transform.rotation = Quaternion.LookRotation(forward);
+		base.transform.position = MyPlayer.Instance.transform.position;
+		return true;
 	}
 
 	private float GetAngle(int projectileIndex, int maxIndex)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x231E34C) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		if (maxIndex < 2)
+		{
+			return 0f;
+		}
+		float num = Mathf.Clamp((float)maxIndex * 2.5f, 0f, 357.5f);
+		float t = Mathf.Clamp01((float)projectileIndex / (float)(maxIndex - 1));
+		return Mathf.Lerp(0f - num, num, t);
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231E3B3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.forward;
 	}
 
 	protected override void MyFixedUpdate()
 	{
+		if (projectileSpeed > 0f)
+		{
+			projectileSpeed -= speedReduction;
+			projectileSpeed = Mathf.Clamp(projectileSpeed, 0f, 99f);
+		}
 	}
 
 	protected override void MyUpdate()
@@ -47,16 +94,15 @@ public class ProjectileArrow : ProjectileBase
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x231E425) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	private void OnDrawGizmosSelected()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231E436) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Gizmos.DrawWireSphere(base.transform.position, projectileRadius);
 	}
 
 	public ProjectileArrow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231E47E) is corrupt (One of the arguments is null) and cannot be created as IL.");
 	}
 }

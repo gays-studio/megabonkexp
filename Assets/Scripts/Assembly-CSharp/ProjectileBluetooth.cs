@@ -1,6 +1,7 @@
+using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ProjectileBluetooth : ProjectileBase
@@ -11,37 +12,106 @@ public class ProjectileBluetooth : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2323298) is corrupt (Instance or field is null) and cannot be created as IL.");
+		lastHitEnemy = null;
+		base.transform.position += base.transform.forward * weaponBase.weaponData.spawnOffset.z;
+		target = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		if (target == null)
+		{
+			return false;
+		}
+		lastTarget = target.gameObject;
+		direction = (target.GetCenterPosition() - base.transform.position).normalized;
+		base.transform.rotation = Quaternion.LookRotation(direction);
+		return true;
 	}
 
 	protected override void FindMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2323635) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		target = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), 1, weaponBase.weaponData.useVision, lastTarget);
+		if (target != null)
+		{
+			direction = (target.GetCenterPosition() - base.transform.position).normalized;
+			lastTarget = target.gameObject;
+		}
+		else
+		{
+			direction = Vector3.zero;
+		}
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2323949) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (target == null)
+		{
+			return direction;
+		}
+		direction = (target.GetCenterPosition() - base.transform.position).normalized;
+		return direction;
 	}
 
 	protected override void StepMovement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2323B1B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (target == null || target.IsDead())
+		{
+			FindMovementDirection();
+			if (target == null)
+			{
+				ProjectileDone();
+				return;
+			}
+		}
+		Vector3 vector = target.GetCenterPosition() - base.transform.position;
+		Vector3 vector2 = GetMovementDirection() * projectileSpeed;
+		float sqrMagnitude = vector2.sqrMagnitude;
+		float sqrMagnitude2 = vector.sqrMagnitude;
+		if (sqrMagnitude2 <= projectileRadius)
+		{
+			HitTarget();
+		}
+		Vector3 vector3 = ((sqrMagnitude2 < sqrMagnitude) ? vector : vector2);
+		base.transform.position += vector3;
+		if (vector3 != Vector3.zero)
+		{
+			base.transform.rotation = Quaternion.LookRotation(vector3);
+		}
+		else
+		{
+			base.transform.rotation = Quaternion.identity;
+		}
 	}
 
 	private void HitTarget()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2323F3A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (5)) and cannot be created as IL.");
+		DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, target, GetMovementDirection().normalized);
+		target.DamageFromPlayerWeapon(damageContainer);
+		weaponAttack.ProjectileHit(target.collider.ClosestPointOnBounds(base.transform.position), GetMovementDirection(), hitEnemy: true, useSfx: true);
+		bounces++;
+		if (bounces > maxBounces)
+		{
+			ProjectileDone();
+		}
+		if (weaponBase.weaponData.amplificationMode == EAmplificationMode.Bounce && weaponBase.weaponData.canBounce)
+		{
+			FindMovementDirection();
+			if (direction == Vector3.zero)
+			{
+				ProjectileDone();
+			}
+		}
 	}
 
 	protected override bool HitEnemy(Collider collider, Vector3 normal)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2324196) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (target != null)
+		{
+			target.IsDead();
+		}
+		return false;
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void CheckSpawnCollision()
@@ -58,10 +128,5 @@ public class ProjectileBluetooth : ProjectileBase
 
 	protected override void MyFixedUpdate()
 	{
-	}
-
-	public ProjectileBluetooth()
-	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232422E) is corrupt (One of the arguments is null) and cannot be created as IL.");
 	}
 }

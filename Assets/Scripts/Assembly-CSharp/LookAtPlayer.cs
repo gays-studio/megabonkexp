@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 public class LookAtPlayer : MonoBehaviour
@@ -9,16 +9,20 @@ public class LookAtPlayer : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21827E4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(MyPlayer.Instance == null))
+		{
+			base.transform.LookAt(target);
+		}
 	}
 
 	private void Zoom()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2182820) is corrupt (Instance or field is null) and cannot be created as IL.");
+		zoom = 6f;
+		Time.timeScale = 0.5f;
 	}
 
 	public LookAtPlayer()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2182840) is corrupt (Instance or field is null) and cannot be created as IL.");
+		zoom = 20f;
 	}
 }

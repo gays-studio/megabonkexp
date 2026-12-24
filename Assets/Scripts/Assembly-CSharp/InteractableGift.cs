@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -14,16 +13,21 @@ public class InteractableGift : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311664) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		fx.transform.SetParent(null);
+		hatFloating.transform.SetParent(null);
+		fx.SetActive(true);
+		hatFloating.SetActive(true);
+		UnityEngine.Object.Destroy(base.gameObject);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311728) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableGift()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2311740) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return localizationOpenGift.GetLocalizedString();
 	}
 }

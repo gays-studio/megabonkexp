@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Chests;
+using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using TMPro;
 using UnityEngine;
 
@@ -14,21 +15,40 @@ public class ShrineInformationPrefab : MonoBehaviour
 
 	public void Set(InteractablesStatus.InteractableStatusContainer container, string name)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x236494E) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		debugName = name;
+		this.container = container;
+		t_name.text = name;
+		Refresh();
 	}
 
 	public void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23649AA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!CanShow())
+		{
+			base.gameObject.SetActive(false);
+			return;
+		}
+		base.gameObject.SetActive(true);
+		SetValue(container.numUsed, container.numTotal);
 	}
 
 	public void SetValue(int current, int max)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2364C4D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+		t_values.text = $"{current} / {max}";
 	}
 
 	public bool CanShow()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2364B21) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		bool flag = GameManager.Instance != null && GameManager.Instance.isCrypt;
+		bool flag2 = debugName == InteractableChest.debugNameCrypt || debugName == InteractablePot.debugNameCrypt;
+		if (!(flag2 && flag))
+		{
+			if (!flag2)
+			{
+				return !flag;
+			}
+			return false;
+		}
+		return true;
 	}
 }

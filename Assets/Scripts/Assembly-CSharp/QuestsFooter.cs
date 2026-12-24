@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,21 +22,50 @@ public class QuestsFooter : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x23B1CC3) is corrupt (FieldRead is null) and cannot be created as IL.");
+		SetEmpty();
+		MyButtonQuest.A_Hover += OnAchievementHover;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B1EB1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonQuest.A_Hover -= OnAchievementHover;
 	}
 
 	private void SetEmpty()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B1D9E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		achievementContainer.SetEmpty();
+		t_description.text = string.Empty;
+		t_unlock.text = string.Empty;
+		t_reward.text = string.Empty;
 	}
 
 	private void OnAchievementHover(MyButtonQuest questButton)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B1FD2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		achievementContainer.SetAchievement(questButton.achievement);
+		t_description.text = questButton.achievement.GetUnlockRequirement();
+		t_unlock.text = questButton.achievement.GetUnlockedString();
+		t_reward.text = questButton.achievement.GetRewardString();
+		t_unlock.gameObject.SetActive(!string.IsNullOrEmpty(t_unlock.text));
+		checkMark.SetActive(questButton.achievement.IsCompleted());
+		if (questButton.achievement.IsTrackingStat())
+		{
+			float num = Mathf.Clamp(MyStats.GetStat(questButton.achievement.statName), 0f, questButton.achievement.targetValue);
+			t_progress.text = $"{num:N0}/{questButton.achievement.targetValue:N0}";
+			float num2 = num / (float)questButton.achievement.targetValue;
+			i_progressBar.transform.localScale = new Vector3(num2, 1f, 1f);
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(num2);
+		}
+		else if (questButton.achievement.IsCompleted() || questButton.achievement.IsClaimed())
+		{
+			i_progressBar.transform.localScale = Vector3.one;
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(1f);
+			t_progress.text = "1 / 1";
+		}
+		else
+		{
+			i_progressBar.transform.localScale = new Vector3(0f, 1f, 1f);
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(0f);
+			t_progress.text = "0 / 1";
+		}
 	}
 }

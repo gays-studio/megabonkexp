@@ -1,6 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using System.Threading;
 using UnityEngine;
 
 public class UpdateableData : ScriptableObject
@@ -15,12 +15,28 @@ public class UpdateableData : ScriptableObject
 		[CompilerGenerated]
 		add
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234CBBF) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			Action action = m_OnValuesUpdate;
+			Action action2;
+			do
+			{
+				action2 = action;
+				Action value2 = (Action)Delegate.Combine(action2, value);
+				action = Interlocked.CompareExchange(ref m_OnValuesUpdate, value2, action2);
+			}
+			while ((object)action != action2);
 		}
 		[CompilerGenerated]
 		remove
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x234CC4F) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			Action action = m_OnValuesUpdate;
+			Action action2;
+			do
+			{
+				action2 = action;
+				Action value2 = (Action)Delegate.Remove(action2, value);
+				action = Interlocked.CompareExchange(ref m_OnValuesUpdate, value2, action2);
+			}
+			while ((object)action != action2);
 		}
 	}
 }

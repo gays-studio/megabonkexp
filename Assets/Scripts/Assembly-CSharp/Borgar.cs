@@ -1,4 +1,7 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class Borgar : MonoBehaviour
@@ -9,10 +12,13 @@ public class Borgar : MonoBehaviour
 
 	private float timeoutAtTime;
 
-	private float timeoutTime;
+	private float timeoutTime = 30f;
 
 	public void Set(int flatHeal, float ratioHeal)
 	{
+		this.flatHeal = flatHeal;
+		this.ratioHeal = ratioHeal;
+		timeoutAtTime = MyTime.time + timeoutTime;
 	}
 
 	private void FixedUpdate()
@@ -21,21 +27,35 @@ public class Borgar : MonoBehaviour
 
 	private void OnCollisionEnter(Collision collision)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CED6E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (collision.gameObject.layer == LayerMask.NameToLayer("Player"))
+		{
+			PlayerHealth playerHealth = MyPlayer.Instance.inventory.playerHealth;
+			int num = (int)Mathf.Max(flatHeal, (float)playerHealth.GetCombinedMaxHp() * ratioHeal);
+			playerHealth.Heal(num);
+			DestroyBorgar();
+			GameObject gameObject = PoolManager.Instance.eatPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.transform.position = base.transform.position;
+				gameObject.SetActive(true);
+			}
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CF031) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.time > timeoutAtTime)
+		{
+			DestroyBorgar();
+		}
 	}
 
 	private void DestroyBorgar()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CEF64) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public Borgar()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22CF0A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (base.gameObject.activeInHierarchy)
+		{
+			base.gameObject.SetActive(false);
+			PoolManager.Instance.borgorPool.Release(base.gameObject);
+		}
 	}
 }

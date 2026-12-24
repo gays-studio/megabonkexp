@@ -1,5 +1,6 @@
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,52 +25,77 @@ public class EncounterButton : MyButton
 
 	private EncounterUi encounterUi;
 
-	private bool canAccept;
+	private bool canAccept = true;
 
 	private string cantAcceptReason;
 
 	public void Init(EncounterUi encounterUi, int index)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2388FA8) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.encounterUi = encounterUi;
+		this.index = index;
 	}
 
 	public void SetOffer(EncounterOffer offer, bool showRarity)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238901A) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type EncounterButton)}) and cannot be created as IL.");
+		StopHover();
+		rarityContainer.gameObject.SetActive(showRarity);
+		if (showRarity)
+		{
+			t_rarity.text = LocalizationUtility.GetRarity(offer.rarity);
+			iconBorder.color = MyColorUtility.RarityToColor(offer.rarity);
+			iconBackground.color = MyColorUtility.GetRarityColorBackground(offer.rarity);
+			background.color = MyColorUtility.GetRarityColorBackground(offer.rarity);
+		}
+		else
+		{
+			rarityContainer.gameObject.SetActive(false);
+		}
+		t_description.text = offer.GetEffectsDescription();
+		canAccept = offer.CanAccept(out cantAcceptReason);
+		TimeoutButton(0.5f);
 	}
 
 	private void TimeoutButton(float time)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2389253) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetComponent<Button>().interactable = false;
+		Invoke("EnableButton", time);
 	}
 
 	private void EnableButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23892BD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetComponent<Button>().interactable = true;
 	}
 
 	public void SetDeclineOffer(int numOffers)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2389337) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type EncounterButton)}) and cannot be created as IL.");
+		rarityContainer.gameObject.SetActive(false);
+		Color hexToColor = MyColorUtility.GetHexToColor(MyColorUtility.negativeColorString);
+		background.color = Color.Lerp(hexToColor, Color.black, 0.8f);
+		t_description.text = LocalizationUtility.GetLocalizedString("Game_Ui", "IGNORE_OFFERS") ?? "";
+		TimeoutButton(0.5f);
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2389491) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
+		selectedOverlay.enabled = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23894B1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
+		selectedOverlay.enabled = false;
 	}
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23894FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public EncounterButton()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23895A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (canAccept)
+		{
+			encounterUi.ChooseOffer(index);
+		}
+		else
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(cantAcceptReason, base.transform.position, new Color(1f, 0.25f, 0.25f, 1f));
+		}
 	}
 }

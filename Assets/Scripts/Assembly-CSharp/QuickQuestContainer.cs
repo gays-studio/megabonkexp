@@ -1,8 +1,9 @@
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 public class QuickQuestContainer : MonoBehaviour
@@ -21,21 +22,32 @@ public class QuickQuestContainer : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B41E9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B4259) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 	}
 
 	private void OnLocaleChanged(Locale obj)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B4294) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetQuest(currentAchievement);
 	}
 
 	public void SetQuest(MyAchievement ach)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B4304) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(ach == null))
+		{
+			currentAchievement = ach;
+			icon.texture = ach.GetIcon();
+			t_name.text = ach.GetDisplayName();
+			t_desc.text = ach.GetUnlockDescription();
+			float num = ach.GetProgress();
+			progress.transform.localScale = new Vector3(num, 1f, 1f);
+			progress.color = MyColorUtility.GetRedToGreenGradient(num);
+			t_progress.color = Color.Lerp(MyColorUtility.GetRedToGreenGradient(num), Color.white, 0.5f);
+			t_progress.text = $"{ach.GetCurrentValue()} / {ach.targetValue}";
+		}
 	}
 }

@@ -1,7 +1,13 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
 using UnityEngine;
+using Utility;
 
 public class ProjectileShotgun : ProjectileBase
 {
@@ -9,7 +15,7 @@ public class ProjectileShotgun : ProjectileBase
 
 	private ParticleSystem.EmissionModule psBulletsEmission;
 
-	public float testMultiplier;
+	public float testMultiplier = 1f;
 
 	private float forwardOffset;
 
@@ -19,47 +25,99 @@ public class ProjectileShotgun : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232F85B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		attackDir = GetAttackDir();
+		forwardOffset = weaponBase.weaponData.spawnOffset.z;
+		base.transform.position = MyPlayer.Instance.transform.position + attackDir * forwardOffset + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+		base.transform.rotation = Quaternion.LookRotation(attackDir);
+		SetBurstCount();
+		CheckZone(weaponBase);
+		return true;
 	}
 
 	private Vector3 GetShootingPosition()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2330CA8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.transform.position + Vector3.up * weaponBase.weaponData.spawnOffset.y;
 	}
 
 	private Vector3 GetAttackDir()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232FB1E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Vector3 forward = MyPlayer.Instance.playerRenderer.transform.forward;
+		if (MyPlayer.Instance.playerInput.IsAiming())
+		{
+			Ray ray = UnityEngine.Camera.main.ScreenPointToRay(CrosshairUi.GetCrosshairRaycastPosition());
+			if (Physics.SphereCast(ray, 1f, out var hitInfo, 999f, GameManager.Instance.whatIsEnemy))
+			{
+				if (EnemyManager.Instance.GetEnemy(hitInfo.collider, out var enemy))
+				{
+					Vector3 point = hitInfo.point;
+					point.y = enemy.GetFeetPosition().y;
+					return (point - MyPlayer.Instance.GetFeetPosition()).normalized;
+				}
+				return ray.direction;
+			}
+			if (Physics.SphereCast(ray, 1f, out var hitInfo2, 999f, GameManager.Instance.whatIsGroundAndObjects))
+			{
+				return (hitInfo2.point - GetShootingPosition()).normalized;
+			}
+			return ray.direction;
+		}
+		Enemy enemy2 = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), 0, weaponBase.weaponData.useVision, null);
+		if (enemy2 != null)
+		{
+			return (enemy2.GetFeetPosition() - MyPlayer.Instance.GetFeetPosition()).normalized;
+		}
+		return forward;
 	}
 
 	private void SetBurstCount()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2330180) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		psBulletsEmission = psBullets.emission;
+		int num = Mathf.Clamp(GetRawQuantity() + 3, 1, 20);
+		ParticleSystem.Burst burst = psBulletsEmission.GetBurst(0);
+		burst.count = num;
+		psBulletsEmission.SetBurst(0, burst);
+		psBullets.Play();
 	}
 
 	private float GetRange()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2330E05) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	public void CheckZone(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x233038B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		foreach (Collider item in RaycastUtility.ConeCastNew(base.transform.position, attackDir, GetRange(), 35f))
+		{
+			if (!EnemyManager.Instance.GetEnemy(item, out var enemy))
+			{
+				continue;
+			}
+			float num = Vector3.Distance(item.ClosestPointOnBounds(MyPlayer.Instance.transform.position), MyPlayer.Instance.transform.position);
+			float num2 = Mathf.InverseLerp(GetRange(), GetRange() * 0.2f, num);
+			if (!(num > GetRange()))
+			{
+				float num3 = 1f + (float)GetRawQuantity() * 0.25f;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized);
+				damageContainer.damage = Mathf.Max(damageContainer.damage * (num2 * num3), 1f);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				weaponAttack.ProjectileHit(item.ClosestPoint(base.transform.position), damageContainer.direction, hitEnemy: true, useSfx: true);
+			}
+		}
 	}
 
 	private int GetRawQuantity()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2330DBF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return (int)(PlayerStats.GetStat(EStat.Projectiles) + weaponBase.GetValue(EStat.Projectiles)) - 1;
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2330E15) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2330E30) is corrupt (Return value is missing) and cannot be created as IL.");
+		return attackDir;
 	}
 
 	protected override void MyFixedUpdate()
@@ -76,7 +134,7 @@ public class ProjectileShotgun : ProjectileBase
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void StepMovement()
@@ -85,10 +143,5 @@ public class ProjectileShotgun : ProjectileBase
 
 	protected override void CheckSpawnCollision()
 	{
-	}
-
-	public ProjectileShotgun()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2330EC0) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

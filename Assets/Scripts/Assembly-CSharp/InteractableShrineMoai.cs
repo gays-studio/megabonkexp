@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableShrineMoai : BaseInteractable
@@ -13,12 +14,21 @@ public class InteractableShrineMoai : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230CBB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		UiManager.Instance.encounterWindows.AddEncounter(EEncounter.Moai);
+		UnityEngine.Object.Destroy(minimapIcon);
+		UnityEngine.Object.Destroy(alertIcon);
+		UnityEngine.Object.Destroy(this);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230CC80) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHRINE_MOAI");
 	}
 
 	public override bool ShowInDebug()
@@ -28,16 +38,15 @@ public class InteractableShrineMoai : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230CCBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return debugName;
 	}
 
 	public InteractableShrineMoai()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230CD10) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 
 	static InteractableShrineMoai()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		debugName = "Moais";
 	}
 }

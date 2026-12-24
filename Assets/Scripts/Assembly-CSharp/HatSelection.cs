@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts._Data.Hats;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -18,7 +19,7 @@ public class HatSelection : MonoBehaviour
 
 	public TextSizer textSizer;
 
-	private static int index;
+	private static int index = -1;
 
 	public TextMeshProUGUI t_hatName;
 
@@ -36,46 +37,88 @@ public class HatSelection : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23ACAA1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonCharacter.A_Select = (Action<MyButtonCharacter>)Delegate.Combine(MyButtonCharacter.A_Select, new Action<MyButtonCharacter>(OnSelectCharacter));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23ACBC1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonCharacter.A_Select = (Action<MyButtonCharacter>)Delegate.Remove(MyButtonCharacter.A_Select, new Action<MyButtonCharacter>(OnSelectCharacter));
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ACC89) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		CheckInit(true);
+		hatSelectionPopupWindow.RefreshHatButtons(availableHats, selectedHatData);
 	}
 
 	private void CheckInit(bool force)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23ACD60) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (availableHats != null && !force)
+		{
+			return;
+		}
+		availableHats = new List<HatData>();
+		availableHats.Add(null);
+		foreach (HatData unsortedHat in DataManager.Instance.unsortedHats)
+		{
+			if (MyAchievements.IsPurchased(unsortedHat))
+			{
+				availableHats.Add(unsortedHat);
+			}
+		}
+		availableHats.Sort();
 	}
 
 	public void HoverHat(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23AD3E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		A_HatHover?.Invoke(hatData);
 	}
 
 	public void SelectHat(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AD4AA) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		EHat hat = EHat.None;
+		CheckInit(false);
+		selectedHatData = hatData;
+		if (selectedHatData != null)
+		{
+			hat = selectedHatData.eHat;
+		}
+		SaveManager.Instance.config.preferences.SetCharacterHat(character, hat);
+		hatSelectionPopupWindow.FindStartButton(selectedHatData);
+		UpdateHatText();
+		A_HatChanged?.Invoke();
 	}
 
 	private void UpdateHatText()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ADA15) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		CheckInit(false);
+		if (selectedHatData != null)
+		{
+			t_hatName.text = selectedHatData.GetName() ?? "";
+			i_hatIcon.texture = selectedHatData.icon;
+		}
+		else
+		{
+			t_hatName.text = localizedNoHat.GetLocalizedString() ?? "";
+			i_hatIcon.texture = noHatTexture;
+		}
+		textSizer.Recalculate();
+		textSizer.Refresh();
+		textWrapper.Refresh();
 	}
 
 	private void OnSelectCharacter(MyButtonCharacter characterButton)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ADB87) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		CheckInit(false);
+		character = characterButton.characterData.eCharacter;
+		EHat characterHat = SaveManager.Instance.config.preferences.GetCharacterHat(character);
+		selectedHatData = DataManager.Instance.GetHat(characterHat);
+		hatSelectionPopupWindow.FindStartButton(selectedHatData);
+		UpdateHatText();
 	}
 
 	private int NumSongs()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23ADCF7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return availableHats.Count;
 	}
 }

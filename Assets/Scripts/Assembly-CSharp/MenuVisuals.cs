@@ -1,6 +1,5 @@
 using Assets.Scripts.Game.Other;
 using Assets.Scripts._Data.MapsAndStages;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MenuVisuals : MonoBehaviour
@@ -35,31 +34,86 @@ public class MenuVisuals : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23429C2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MapSelectionUi.A_RunConfigChanged += OnRunConfigChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2342AD2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MapSelectionUi.A_RunConfigChanged -= OnRunConfigChanged;
 	}
 
 	private void OnRunConfigChanged(RunConfig runConfig)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2342BAD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(currentStageData == runConfig.stageData))
+		{
+			Set(runConfig.mapData, runConfig.stageData, runConfig.mapData.eMap);
+		}
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2343020) is corrupt (Method is non-static but don't have an instance) and cannot be created as IL.");
+		Set(defaultMapVisuals, defaultStageVisuals, EMap.Forest);
+		Invoke("StartDelayed", 0.25f);
 	}
 
 	private void StartDelayed()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234305D) is corrupt (Method is non-static but don't have an instance) and cannot be created as IL.");
+		Set(defaultMapVisuals, defaultStageVisuals, EMap.Forest);
 	}
 
 	public void Set(MapData mapData, StageData stageData, EMap map)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2342C72) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (stageData == null)
+		{
+			return;
+		}
+		if (particles != null)
+		{
+			UnityEngine.Object.Destroy(particles);
+		}
+		terrain.materialTemplate = stageData.triplanarMaterial;
+		stageData.ApplyFogAndSky(sunLight);
+		RenderSettings.fogDensity = 0.007f;
+		particles = stageData.SpawnParticles();
+		if (particles != null)
+		{
+			particles.transform.position = camera.transform.position;
+			particles.transform.parent = camera;
+		}
+		if (stageData.grassMaterial != null && stageData.grassPerChunk > 0)
+		{
+			grassRenderer.Set(stageData.grassMaterial, stageData.grassPerChunk);
+			grassRenderer.gameObject.SetActive(true);
+		}
+		ambience.clip = mapData.ambience;
+		if (mapData.eMap == EMap.Graveyard)
+		{
+			ambience.clip = dungeonAmbience;
+		}
+		ambience.loop = true;
+		ambience.Play();
+		currentStageData = stageData;
+		forestBg.SetActive(map == EMap.Forest);
+		desertBg.SetActive(map == EMap.Desert);
+		if (map == EMap.Forest)
+		{
+			RenderSettings.fogDensity = 0.007f;
+		}
+		else if (map == EMap.Desert)
+		{
+			RenderSettings.fogDensity = 0.0048f;
+		}
+		if (map == EMap.Graveyard)
+		{
+			dungeon.SetActive(true);
+			general.SetActive(false);
+			ambience.volume = 0.45f;
+		}
+		else
+		{
+			dungeon.SetActive(false);
+			general.SetActive(true);
+			ambience.volume = 0.3f;
+		}
 	}
 }

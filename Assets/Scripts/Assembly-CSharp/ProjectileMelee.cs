@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class ProjectileMelee : ProjectileBase
@@ -14,29 +17,36 @@ public class ProjectileMelee : ProjectileBase
 
 		public MeleeHit(Vector3 pos, Vector3 dir)
 		{
+			this.pos = pos;
+			this.dir = dir;
 		}
 	}
 
-	public Vector3 colliderOffset;
+	public Vector3 colliderOffset = new Vector3(0f, 0f, 0.5f);
 
-	public float testMultiplier;
+	public float testMultiplier = 1f;
 
 	private float forwardOffset;
 
 	private float upOffset;
 
-	private List<MeleeHit> effectHits;
+	private List<MeleeHit> effectHits = new List<MeleeHit>();
 
-	private bool useAudio;
+	private bool useAudio = true;
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232B1ED) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		forwardOffset = weaponBase.weaponData.spawnOffset.z * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		base.transform.position = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerRenderer.transform.forward * forwardOffset + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+		base.transform.rotation = MyPlayer.Instance.playerRenderer.transform.rotation;
+		CheckZone(weaponBase, projectileRadius, weaponAttack.prefabHit);
+		useAudio = true;
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232BA53) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.forward;
 	}
 
 	protected override void MyFixedUpdate()
@@ -45,7 +55,8 @@ public class ProjectileMelee : ProjectileBase
 
 	protected override void MyUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232BAAD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerRenderer.transform.forward * forwardOffset + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+		base.transform.rotation = MyPlayer.Instance.playerRenderer.transform.rotation;
 	}
 
 	protected override void FindMovementDirection()
@@ -54,22 +65,43 @@ public class ProjectileMelee : ProjectileBase
 
 	public void CheckZone(WeaponBase weaponBase, float radius, GameObject hitEffect = null)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232B4EE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, radius, out Collider[] buffer);
+		bool flag = hitEffect == null;
+		effectHits = new List<MeleeHit>();
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out Enemy enemy))
+			{
+				Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, normalized);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				effectHits.Add(new MeleeHit(buffer[i].ClosestPoint(base.transform.position), damageContainer.direction));
+				if (!flag)
+				{
+					Invoke("SpawnEffect", 0.1f);
+					flag = true;
+				}
+			}
+		}
 	}
 
 	private void SpawnEffect()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232BD46) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (MeleeHit effectHit in effectHits)
+		{
+			weaponAttack.ProjectileHit(effectHit.pos, effectHit.dir, hitEnemy: true, useAudio);
+			useAudio = false;
+		}
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232BE85) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void StepMovement()
@@ -78,10 +110,5 @@ public class ProjectileMelee : ProjectileBase
 
 	protected override void CheckSpawnCollision()
 	{
-	}
-
-	public ProjectileMelee()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x232BF11) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 	}
 }

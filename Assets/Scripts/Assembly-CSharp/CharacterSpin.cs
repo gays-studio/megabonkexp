@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -12,31 +11,60 @@ public class CharacterSpin : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 
 	public Transform playerRenderer;
 
-	private float maxSpin;
+	private float maxSpin = 600f;
 
-	private float controllerSpin;
+	private float controllerSpin = 4f;
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2396160) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mouseSpinning = false;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239619A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (mouseSpinning)
+		{
+			float num = Input.mousePosition.x - lastPosition.x;
+			AddSpin(0f - num);
+			lastPosition = Input.mousePosition;
+		}
+		if (MyInputManager.GetButton(MyInputManager.UIShoulderLeft))
+		{
+			AddSpin(controllerSpin);
+		}
+		else if (MyInputManager.GetButton(MyInputManager.UIShoulderRight))
+		{
+			AddSpin(0f - controllerSpin);
+		}
+		if (totalSpin != 0f)
+		{
+			float num2 = totalSpin * 4f;
+			float num3 = Mathf.Sign(num2);
+			num2 = Mathf.Clamp(Mathf.Abs(num2), 40f, 1500f) * num3;
+			float num4 = num2 * Time.deltaTime;
+			totalSpin -= num4;
+			playerRenderer.Rotate(Vector3.up * num4, Space.World);
+			if (Mathf.Abs(totalSpin) <= 0.1f)
+			{
+				totalSpin = 0f;
+			}
+		}
 	}
 
 	public void OnPointerDown(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23963E1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mouseSpinning = true;
+		lastPosition = eventData.position;
 	}
 
 	public void OnPointerUp(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2396400) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mouseSpinning = false;
 	}
 
 	private void AddSpin(float spin)
 	{
+		totalSpin += spin;
+		totalSpin = Mathf.Clamp(totalSpin, 0f - maxSpin, maxSpin);
 	}
 }

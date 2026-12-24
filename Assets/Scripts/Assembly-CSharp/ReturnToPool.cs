@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -12,15 +12,23 @@ public class ReturnToPool : MonoBehaviour
 
 	public void SetTime(float timeout, ObjectPool<GameObject> pool)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235654C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		this.timeout = timeout;
+		this.pool = pool;
+		base.gameObject.SetActive(true);
+		returnTime = MyTime.time + timeout;
 	}
 
 	private void OnEnable()
 	{
+		returnTime = MyTime.time + timeout;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2356631) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(MyTime.time < returnTime))
+		{
+			base.gameObject.SetActive(false);
+			pool.Release(base.gameObject);
+		}
 	}
 }

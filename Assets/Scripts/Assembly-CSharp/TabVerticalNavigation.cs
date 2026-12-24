@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +8,34 @@ public class TabVerticalNavigation : MonoBehaviour
 
 	public void Set(Button tabButton)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AF51D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<Button> list = new List<Button>();
+		for (int i = 0; i < buttonsParent.transform.childCount; i++)
+		{
+			Button component = buttonsParent.transform.GetChild(i).GetComponent<Button>();
+			if (component != null && component.gameObject.activeSelf)
+			{
+				list.Add(component);
+			}
+		}
+		for (int j = 0; j < list.Count; j++)
+		{
+			Navigation navigation = new Navigation
+			{
+				mode = Navigation.Mode.Explicit
+			};
+			if (j > 0)
+			{
+				navigation.selectOnUp = list[j - 1];
+			}
+			else
+			{
+				navigation.selectOnUp = tabButton;
+			}
+			if (j < list.Count - 1)
+			{
+				navigation.selectOnDown = list[j + 1];
+			}
+			list[j].navigation = navigation;
+		}
 	}
 }

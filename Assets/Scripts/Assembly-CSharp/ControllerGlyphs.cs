@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using Assets.Scripts.Utility;
 using Assets.Scripts.Utility.Controllers;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ControllerGlyphs : MonoBehaviour
@@ -11,24 +11,53 @@ public class ControllerGlyphs : MonoBehaviour
 
 	public List<InputGlyph> pcGlyphs;
 
-	public Dictionary<KeyCode, Texture> xboxGlyphsDict;
+	public Dictionary<KeyCode, Texture> xboxGlyphsDict = new Dictionary<KeyCode, Texture>();
 
-	public Dictionary<KeyCode, Texture> playstationGlyphsDict;
+	public Dictionary<KeyCode, Texture> playstationGlyphsDict = new Dictionary<KeyCode, Texture>();
 
-	public Dictionary<KeyCode, Texture> pcGlyphsDict;
+	public Dictionary<KeyCode, Texture> pcGlyphsDict = new Dictionary<KeyCode, Texture>();
 
 	public void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B8985) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (InputGlyph xboxGlyph in xboxGlyphs)
+		{
+			xboxGlyphsDict[xboxGlyph.keycode] = xboxGlyph.glyph;
+		}
+		foreach (InputGlyph playstationGlyph in playstationGlyphs)
+		{
+			playstationGlyphsDict[playstationGlyph.keycode] = playstationGlyph.glyph;
+		}
+		foreach (InputGlyph pcGlyph in pcGlyphs)
+		{
+			pcGlyphsDict[pcGlyph.keycode] = pcGlyph.glyph;
+		}
 	}
 
 	public Texture GetGlyph(EControllerType controller, KeyCode keycode)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x21B8D83) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ControllerGlyphs()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B8E8D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Dictionary<KeyCode, Texture> dictionary = null;
+		switch (controller)
+		{
+		case EControllerType.Xbox:
+		case EControllerType.SteamDeck:
+			dictionary = xboxGlyphsDict;
+			break;
+		case EControllerType.Playstation:
+			dictionary = playstationGlyphsDict;
+			break;
+		case EControllerType.PC:
+			dictionary = pcGlyphsDict;
+			break;
+		}
+		if (dictionary == null)
+		{
+			MyLogger.LogError("No controller glyph mapping found for " + controller);
+			return null;
+		}
+		if (dictionary.ContainsKey(keycode))
+		{
+			return dictionary[keycode];
+		}
+		return null;
 	}
 }

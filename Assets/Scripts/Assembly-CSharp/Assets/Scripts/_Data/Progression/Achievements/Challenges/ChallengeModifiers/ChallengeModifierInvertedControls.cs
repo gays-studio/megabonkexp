@@ -9,6 +9,7 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 
 		public override void Init(ChallengeData challengeData)
 		{
+			disableInvertedControlsOptions = true;
 		}
 
 		public override void Cleanup()

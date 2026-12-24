@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Settings___Saves.SaveFiles;
 using UnityEngine;
 
 public class ResolutionWindow : Window
@@ -10,16 +10,38 @@ public class ResolutionWindow : Window
 
 	private new void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AE6AD) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		Refresh();
+		savedBtn = resolutionButtons[0];
+		base.OnEnable();
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AE7EB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
+		int resolution = SaveManager.Instance.config.cfVideoSettings.resolution;
+		if (resolutionButtons.Count <= 0)
+		{
+			resolutionButtons.Add(resolutionButtonPrefab.GetComponent<MyButtonResolution>());
+		}
+		foreach (MyButtonResolution resolutionButton in resolutionButtons)
+		{
+			resolutionButton.gameObject.SetActive(false);
+		}
+		for (int i = 0; i < myResolutions.Length; i++)
+		{
+			if (i >= resolutionButtons.Count)
+			{
+				MyButtonResolution component = UnityEngine.Object.Instantiate(resolutionButtonPrefab, resolutionButtonPrefab.transform.parent).GetComponent<MyButtonResolution>();
+				resolutionButtons.Add(component);
+			}
+			resolutionButtons[i].gameObject.SetActive(true);
+			resolutionButtons[i].SetResolution(myResolutions[i], resolution == i, i);
+			savedBtn = resolutionButtons[i];
+		}
 	}
 
 	public ResolutionWindow()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AED09) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		resolutionButtons = new List<MyButtonResolution>();
 	}
 }

@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Settings___Saves.SaveFiles;
 using TMPro;
 
 public class BetterDropdownSetting : BetterSetting
@@ -9,7 +9,7 @@ public class BetterDropdownSetting : BetterSetting
 
 	public override void ControllerInputDir(int dir, float multiplier)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219DBEB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		resButton.GetButton().onClick.Invoke();
 	}
 
 	protected override void OnSetting()
@@ -18,16 +18,23 @@ public class BetterDropdownSetting : BetterSetting
 
 	public void ValueChanged()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219DC38) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveValue();
 	}
 
 	protected override void ShowValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x219DCFA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetValue() < 0 || GetValue() >= options.Length)
+		{
+			title.text = "?";
+		}
+		else
+		{
+			title.text = ConfigSettingsUtility.GetSettingEnumLocalized(options[GetValue()]);
+		}
 	}
 
 	private int GetValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219DDFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return (int)_settingValue;
 	}
 }

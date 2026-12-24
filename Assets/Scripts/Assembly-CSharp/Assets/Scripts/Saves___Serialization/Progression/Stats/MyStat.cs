@@ -11,6 +11,8 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 
 		public MyStat(string name, float value)
 		{
+			this.name = name;
+			this.value = value;
 		}
 	}
 }

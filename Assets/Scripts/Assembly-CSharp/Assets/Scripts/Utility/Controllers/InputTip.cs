@@ -10,6 +10,9 @@ namespace Assets.Scripts.Utility.Controllers
 
 		public InputTip(string tip, string action, float extraDelay)
 		{
+			this.tip = tip;
+			this.action = action;
+			this.extraDelay = extraDelay;
 		}
 	}
 }

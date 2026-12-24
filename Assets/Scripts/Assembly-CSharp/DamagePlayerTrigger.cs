@@ -1,5 +1,7 @@
+using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class DamagePlayerTrigger : MonoBehaviour
@@ -14,20 +16,36 @@ public class DamagePlayerTrigger : MonoBehaviour
 
 	private void Awake()
 	{
+		stopTime = MyTime.time + activeTime;
 	}
 
 	public void Set(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22C65B4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.enemy = enemy;
 	}
 
 	private void OnTriggerEnter(Collider other)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C65ED) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.time >= stopTime)
+		{
+			base.enabled = false;
+			UnityEngine.Object.Destroy(this);
+		}
+		else if (!done && other.gameObject.layer == LayerMask.NameToLayer("Player"))
+		{
+			done = true;
+			DamageContainer damageContainer = new DamageContainer(0f, "Unknown");
+			damageContainer.damage = enemy.enemyData.GetDamage();
+			Vector3 normalized = (MyPlayer.Instance.transform.position - (base.transform.position + Vector3.up * enemy.meshHeight * -0.5f)).normalized;
+			damageContainer.direction = (normalized + Vector3.up).normalized;
+			damageContainer.knockback = 35f;
+			MyLogger.LogError("Not using this function? Or I didn't think so lmao");
+			Debug.Break();
+		}
 	}
 
 	public DamagePlayerTrigger()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C6B30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		activeTime = 0.4f;
 	}
 }

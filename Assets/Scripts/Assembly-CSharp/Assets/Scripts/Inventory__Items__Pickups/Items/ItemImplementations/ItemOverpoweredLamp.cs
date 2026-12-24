@@ -11,7 +11,6 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public ItemOverpoweredLamp(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		public override void Init()
@@ -36,12 +35,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

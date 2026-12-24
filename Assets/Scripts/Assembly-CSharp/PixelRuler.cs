@@ -2,5 +2,5 @@ using UnityEngine;
 
 public class PixelRuler : MonoBehaviour
 {
-	public Color boxColor;
+	public Color boxColor = Color.red;
 }

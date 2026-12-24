@@ -1,5 +1,5 @@
 using System;
-using Cpp2IlInjected;
+using System.Linq;
 using UnityEngine;
 
 [CreateAssetMenu]
@@ -45,15 +45,33 @@ public class TextureData : UpdatableData
 
 	public void ApplyToMaterial(Material material)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234C200) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		material.SetInt("layerCount", layers.Length);
+		material.SetColorArray("baseColours", layers.Select((Layer x) => x.tint).ToArray());
+		material.SetFloatArray("baseStartHeights", layers.Select((Layer x) => x.startHeight).ToArray());
+		material.SetFloatArray("baseBlends", layers.Select((Layer x) => x.blendStrength).ToArray());
+		material.SetFloatArray("baseColourStrength", layers.Select((Layer x) => x.tintStrength).ToArray());
+		material.SetFloatArray("baseTextureScales", layers.Select((Layer x) => x.textureScale).ToArray());
+		Texture2DArray value = GenerateTextureArray(layers.Select((Layer x) => x.texture).ToArray());
+		material.SetTexture("baseTextures", value);
 	}
 
 	public void UpdateMeshHeights(float minHeight, float maxHeight)
 	{
+		savedMinHeight = minHeight;
+		savedMaxHeight = maxHeight;
 	}
 
 	private Texture2DArray GenerateTextureArray(Texture2D[] textures)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234C79B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Texture2DArray texture2DArray = new Texture2DArray(512, 512, textures.Length, TextureFormat.RGB565, true);
+		for (int i = 0; i < textures.Length; i++)
+		{
+			if ((bool)textures[i])
+			{
+				texture2DArray.SetPixels(textures[i].GetPixels(), i);
+			}
+		}
+		texture2DArray.Apply();
+		return texture2DArray;
 	}
 }

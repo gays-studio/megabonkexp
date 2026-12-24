@@ -1,7 +1,7 @@
 using System;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -46,52 +46,90 @@ public class MyButtonQuest : MyButton
 
 	public static Action<MyButtonQuest> A_Hover;
 
-	public MyAchievement achievement
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2390777) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2390787) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public MyAchievement achievement { get; private set; }
 
 	public void Set(MyAchievement achievement)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2390839) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		this.achievement = achievement;
+		bool flag = achievement.IsCompleted();
+		bool flag2 = achievement.IsClaimed();
+		t_description.text = achievement.GetUnlockRequirement();
+		t_reward.text = $"<size=110%><sprite name=silver></size> {achievement.GetSilverReward()}";
+		i_colorOutline.color = Color.Lerp(MyColorUtility.DifficultyToColor(achievement.difficulty), Color.black, 0f);
+		i_completeCheck.color = Color.Lerp(MyColorUtility.DifficultyToColor(achievement.difficulty), Color.white, 0.4f);
+		if (flag)
+		{
+			i_colorBg.color = bgColorCompleted;
+		}
+		else
+		{
+			i_colorBg.color = bgColorDefault;
+		}
+		if (achievement.IsTrackingStat())
+		{
+			float num = Mathf.Clamp(MyStats.GetStat(achievement.statName), 0f, achievement.targetValue);
+			t_progress.text = $"{num:N0}/{achievement.targetValue:N0}";
+			float num2 = num / (float)achievement.targetValue;
+			i_progressBar.transform.localScale = new Vector3(num2, 1f, 1f);
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(num2);
+		}
+		else if (flag || flag2)
+		{
+			t_progress.text = "1 / 1";
+			i_progressBar.transform.localScale = Vector3.one;
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(1f);
+		}
+		else
+		{
+			t_progress.text = "0 / 1";
+			i_progressBar.transform.localScale = new Vector3(0f, 1f, 1f);
+			i_progressBar.color = MyColorUtility.GetRedToGreenGradient(0f);
+		}
+		i_icon.texture = achievement.GetIcon();
+		i_icon.color = (flag ? Color.white : Color.black);
+		t_claimAmount.text = "<size=115%><sprite name=silver></size> " + achievement.GetSilverReward();
+		claimOverlay.SetActive(flag && !flag2);
+		rewardContainer.SetActive(!flag && !flag2);
+		i_completeCheck.gameObject.SetActive(flag || flag2);
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2390E13) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type MyButtonQuest)}) and cannot be created as IL.");
+		hoveringOverlay.SetActive(true);
+		isHovering = true;
+		A_Hover?.Invoke(this);
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2390E5E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hoveringOverlay.SetActive(false);
+		isHovering = false;
 	}
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2390EA2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Time.time - 0.1f < selectedAtTime))
+		{
+			if (achievement.IsCompleted() && !achievement.IsClaimed())
+			{
+				Claim();
+			}
+			A_Select?.Invoke(this);
+		}
 	}
 
 	public void TryClaimButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23910BE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (achievement.IsCompleted() && !achievement.IsClaimed())
+		{
+			Claim();
+		}
 	}
 
 	private void Claim()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2390F55) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public MyButtonQuest()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2391100) is corrupt (Instance or field is null) and cannot be created as IL.");
+		SaveManager.Instance.progression.ClaimAchievement(achievement);
+		claimOverlay.SetActive(false);
+		MenuParticles.Instance.CoinEffect(t_claimAmount.transform.position);
 	}
 }

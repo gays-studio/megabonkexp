@@ -1,5 +1,7 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,71 +31,105 @@ public class SkinContainer : MyButton, IPointerEnterHandler, IEventSystemHandler
 
 	public void SetSkin(SkinData skin)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397B6D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		this.skin = skin;
+		if (MyAchievements.IsUnlocked(skin, out var _))
+		{
+			skinIcon.gameObject.SetActive(true);
+			locked.SetActive(false);
+			skinIcon.texture = skin.icon;
+			purchaseOverlay.SetActive(!MyAchievements.IsPurchased(skin));
+			t_price.text = $"<sprite name=silver> {skin.GetPrice()}";
+		}
+		else
+		{
+			skinIcon.gameObject.SetActive(false);
+			locked.SetActive(true);
+			purchaseOverlay.SetActive(false);
+		}
 	}
 
 	public void SetSelected(bool isSelected)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2397CC8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		notSelectedOverlay.gameObject.SetActive(!isSelected);
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397D23) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
+		TooltipHoverEnter();
+		if (!IsLocked())
+		{
+			A_Hover?.Invoke(this);
+		}
 	}
 
 	private bool IsLocked()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2397E48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return locked.activeInHierarchy;
 	}
 
 	private bool NeedPurchase()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397EA4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return !MyAchievements.IsPurchased(skin);
 	}
 
 	public ECharacter GetCharacter()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2397EBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return skin.character;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397F09) is corrupt (Mismatched instance parameter. Expecting an instance of ToolTip, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
+		TooltipHoverExit();
 	}
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397FA9) is corrupt (Mismatched instance parameter. Expecting an instance of ToolTip, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
+		TooltipHoverExit();
 	}
 
 	protected override void OnClick()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2398086) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (!NeedPurchase() || !MyAchievements.IsUnlocked(skin, out var _))
+		{
+			return;
+		}
+		int price = skin.GetPrice();
+		if (SaveManager.Instance.progression.silver < price)
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_AFFORD"), base.transform.position, MyColorUtility.interactDisabledOutlineColor);
+			return;
+		}
+		string header = "Skin";
+		string content = $"Purchase skin for <sprite name=silver> {price}?";
+		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(header, content, delegate
+		{
+			SaveManager.Instance.progression.PurchaseUnlockable(skin);
+			purchaseOverlay.SetActive(false);
+			A_Purchased?.Invoke(skin);
+			A_Hover?.Invoke(this);
+		});
 	}
 
 	private void TooltipHoverEnter()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397D9F) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
+		string tip = (IsLocked() ? skin.GetUnlockRequirement().GetUnlockRequirement() : skin.GetName());
+		ToolTip.Instance.SetTip(tip, GetComponent<RectTransform>());
 	}
 
 	private void TooltipHoverExit()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2397F59) is corrupt (Mismatched instance parameter. Expecting an instance of ToolTip, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
+		ToolTip.Instance.HideTip();
 	}
 
 	public void OnPointerEnter(PointerEventData eventData)
 	{
+		A_HoverMouse?.Invoke(this);
 		TooltipHoverEnter();
 	}
 
 	public void OnPointerExit(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23983F0) is corrupt (Mismatched instance parameter. Expecting an instance of ToolTip, actually {'this' (function parameter, type SkinContainer)}) and cannot be created as IL.");
-	}
-
-	public SkinContainer()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2398400) is corrupt (Instance or field is null) and cannot be created as IL.");
+		A_HoverMouseExit?.Invoke(this);
+		TooltipHoverExit();
 	}
 }

@@ -1,5 +1,7 @@
+using System;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,41 +21,74 @@ public class TimeFreezeUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238D03D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded = (Action<EStatusEffect, bool>)Delegate.Combine(PlayerStatusEffects.A_StatusEffectAdded, new Action<EStatusEffect, bool>(OnStatusEffectAdded));
+		PlayerStatusEffects.A_StatusEffectRemoved = (Action<EStatusEffect>)Delegate.Combine(PlayerStatusEffects.A_StatusEffectRemoved, new Action<EStatusEffect>(OnStatusEffectRemoved));
+		MyTime.A_TimeScaleChange = (Action)Delegate.Combine(MyTime.A_TimeScaleChange, new Action(RefreshTimeFreeze));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238D2FD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatusEffects.A_StatusEffectAdded = (Action<EStatusEffect, bool>)Delegate.Remove(PlayerStatusEffects.A_StatusEffectAdded, new Action<EStatusEffect, bool>(OnStatusEffectAdded));
+		PlayerStatusEffects.A_StatusEffectRemoved = (Action<EStatusEffect>)Delegate.Remove(PlayerStatusEffects.A_StatusEffectRemoved, new Action<EStatusEffect>(OnStatusEffectRemoved));
+		MyTime.A_TimeScaleChange = (Action)Delegate.Remove(MyTime.A_TimeScaleChange, new Action(RefreshTimeFreeze));
 	}
 
 	private void RefreshTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238D57F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bool flag = isTimeFrozen;
+		bool flag2 = MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze);
+		isTimeFrozen = MyTime.timeScale < 1f || flag2;
+		if (!flag && isTimeFrozen)
+		{
+			StartTimeFreeze();
+		}
+		else if (flag && !isTimeFrozen)
+		{
+			EndTimeFreeze();
+		}
 	}
 
 	private void StartTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238D67B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		vignette.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		vignette.CrossFadeAlpha(1f, 1f, ignoreTimeScale: true);
+		vignette.gameObject.SetActive(true);
+		a_start.Play();
+		a_loop.Play();
 	}
 
 	private void EndTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238D71B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		vignette.gameObject.SetActive(false);
+		a_end.Play();
+		a_loop.Stop();
 	}
 
 	private void OnStatusEffectAdded(EStatusEffect eStatusEffect, bool newEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x238D764) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+			swirl.gameObject.SetActive(true);
+			swirl.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+			swirl.CrossFadeAlpha(1f, 1f, ignoreTimeScale: true);
+		}
 	}
 
 	private void OnStatusEffectRemoved(EStatusEffect eStatusEffect)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x238D7F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (eStatusEffect == EStatusEffect.TimeFreeze)
+		{
+			RefreshTimeFreeze();
+			swirl.gameObject.SetActive(false);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238D839) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isTimeFrozen)
+		{
+			swirl.transform.Rotate(Vector3.forward, Time.deltaTime * 50f);
+		}
 	}
 }

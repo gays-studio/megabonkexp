@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,11 +15,47 @@ public class CreditsWindow : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23997DF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		if (Input.GetAxisRaw("Vertical") > 0.2f)
+		{
+			if (holdingDir != 1)
+			{
+				ResetCooldown();
+			}
+			holdingDir = 1;
+		}
+		else if (Input.GetAxisRaw("Vertical") < -0.2f)
+		{
+			if (holdingDir != -1)
+			{
+				ResetCooldown();
+			}
+			holdingDir = -1;
+		}
+		else
+		{
+			if (holdingDir != 0)
+			{
+				ResetCooldown();
+			}
+			holdingDir = 0;
+		}
+		if (!(nextUpdateTime > Time.time))
+		{
+			nextUpdateTime = Time.time + cooldownTimer;
+			cooldownTimer *= 0.6f;
+			multiplier *= 1.015f;
+			cooldownTimer = Mathf.Clamp(cooldownTimer, 0.01f, 0.35f);
+			if (holdingDir != 0)
+			{
+				scrollRect.verticalNormalizedPosition += (float)holdingDir * 0.01f * multiplier;
+			}
+		}
 	}
 
 	private void ResetCooldown()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2399944) is corrupt (Instance or field is null) and cannot be created as IL.");
+		multiplier = 1f;
+		cooldownTimer = 0.3f;
+		nextUpdateTime = Time.time;
 	}
 }

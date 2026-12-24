@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI;
 using UnityEngine;
 
 public class Window : MonoBehaviour
@@ -25,68 +27,134 @@ public class Window : MonoBehaviour
 
 	protected void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AD563) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ButtonManager.A_ButtonHover = (Action<MyButton>)Delegate.Combine(ButtonManager.A_ButtonHover, new Action<MyButton>(OnButtonHover));
 	}
 
 	protected void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AD9B3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ButtonManager.A_ButtonHover = (Action<MyButton>)Delegate.Remove(ButtonManager.A_ButtonHover, new Action<MyButton>(OnButtonHover));
 	}
 
 	public void FindAllButtonsInWindow()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219C1FE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		allButtons = GetComponentsInChildren<MyButton>(true).ToList();
+		allButtonsHashed = new HashSet<GameObject>();
+		foreach (MyButton allButton in allButtons)
+		{
+			allButtonsHashed.Add(allButton.gameObject);
+		}
 	}
 
 	protected void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AD80D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		FindAllButtonsInWindow();
+		UiUtility.RebuildUi(base.transform);
+		A_WindowOpenedFirstTime?.Invoke();
 	}
 
 	protected void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21ADADE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		WindowManager.WindowOpened(this);
 	}
 
 	protected void OnDisable()
 	{
-		//IL_000f: Expected O, but got I4
 		WindowManager.WindowClosed(this);
-		CancelInvoke(null);
+		CancelInvoke("DelayedButtonFocus");
 	}
 
 	public void Close()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AF988) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.gameObject != null)
+		{
+			base.gameObject.SetActive(false);
+		}
 	}
 
 	private void OnButtonHover(MyButton btn)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21AFA1A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (allButtonsHashed.Contains(btn.gameObject))
+		{
+			savedBtn = btn;
+		}
 	}
 
 	public void FocusWindow()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21AFADA) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFocused = true;
+		if (allButtons == null)
+		{
+			FindAllButtonsInWindow();
+		}
+		foreach (MyButton allButton in allButtons)
+		{
+			allButton.SetFocus(true);
+		}
+		if (openDelay > 0f)
+		{
+			CancelInvoke("DelayedButtonFocus");
+			Invoke("DelayedButtonFocus", openDelay);
+		}
+		else
+		{
+			Invoke("DelayedButtonFocus", 0f);
+		}
 	}
 
 	private void DelayedButtonFocus()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21AFC92) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (savedBtn != null && !alwaysUseStartBtn)
+		{
+			ButtonManager.SetFirstButton(savedBtn);
+			ButtonManager.ForceHoverButton(savedBtn);
+		}
+		else
+		{
+			ButtonManager.SetFirstButton(startBtn);
+			ButtonManager.ForceHoverButton(startBtn);
+		}
 	}
 
 	public void UnfocusWindow()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21AFD5A) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFocused = false;
+		if (allButtons == null)
+		{
+			FindAllButtonsInWindow();
+		}
+		foreach (MyButton allButton in allButtons)
+		{
+			allButton.SetFocus(false);
+		}
 	}
 
 	protected void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21AFE99) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (ButtonManager.GetCurrentButton() != null)
+		{
+			lastHadButtonTime = Time.time;
+			return;
+		}
+		if (!isFocused || Time.time - lastHadButtonTime < 0.5f || (!(Mathf.Abs(MyInputManager.GetAxis(MyInputManager.UIHorizontal)) > 0.1f) && !(Mathf.Abs(MyInputManager.GetAxis(MyInputManager.UIVertical)) > 0.1f) && !MyInputManager.GetButtonDown(MyInputManager.UISubmit) && !MyInputManager.GetButtonDown(MyInputManager.UICancel)) || (ButtonManager.GetCurrentButton() != null && allButtonsHashed.Contains(ButtonManager.GetCurrentButton().gameObject)))
+		{
+			return;
+		}
+		if (startBtn != null && startBtn.gameObject.activeInHierarchy)
+		{
+			ButtonManager.ForceHoverButton(startBtn);
+			return;
+		}
+		for (int i = 0; i < allButtons.Count; i++)
+		{
+			if (allButtons[i] != null && allButtons[i].gameObject.activeInHierarchy)
+			{
+				ButtonManager.ForceHoverButton(allButtons[i]);
+			}
+		}
 	}
 
 	public Window()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21AE629) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		allButtonsHashed = new HashSet<GameObject>();
 	}
 }

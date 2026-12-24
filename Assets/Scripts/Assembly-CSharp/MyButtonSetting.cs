@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,17 +28,23 @@ public class MyButtonSetting : MyButton
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239171B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.color = hoverColor;
+		isHovering = true;
+		ResetCooldown();
+		ResetCanUseHorizontalTime();
+		A_StartHover?.Invoke();
 	}
 
 	private void ResetCanUseHorizontalTime()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23917D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		canUseHorizontalTime = Time.time + 0.2f;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23917FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		background.color = defaultColor;
+		isHovering = false;
+		A_StopHover?.Invoke();
 	}
 
 	protected override void OnClick()
@@ -48,16 +53,63 @@ public class MyButtonSetting : MyButton
 
 	private new void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2391896) is corrupt (Mismatched instance parameter. Expecting an instance of BetterSetting, actually {'this' (function parameter, type MyButtonSetting)}) and cannot be created as IL.");
+		base.Update();
+		if (betterSetting.IsDisabled())
+		{
+			holdingDir = 0;
+		}
+		else
+		{
+			if (!isHovering || Time.time < canUseHorizontalTime)
+			{
+				return;
+			}
+			if (isHovering)
+			{
+				if (MyInputManager.GetAxis(MyInputManager.UIHorizontal) > 0.5f)
+				{
+					if (holdingDir != 1)
+					{
+						ResetCooldown();
+					}
+					holdingDir = 1;
+				}
+				else if (MyInputManager.GetAxis(MyInputManager.UIHorizontal) < -0.5f)
+				{
+					if (holdingDir != -1)
+					{
+						ResetCooldown();
+					}
+					holdingDir = -1;
+				}
+				else
+				{
+					if (holdingDir != 0)
+					{
+						ResetCooldown();
+					}
+					holdingDir = 0;
+				}
+			}
+			if (!(Time.time < nextUpdateTime))
+			{
+				nextUpdateTime = Time.time + cooldownTimer;
+				cooldownTimer *= 0.6f;
+				multiplier *= 1.015f;
+				cooldownTimer = Mathf.Clamp(cooldownTimer, 0.01f, 0.35f);
+				if (holdingDir != 0)
+				{
+					betterSetting.ControllerInputDir(holdingDir, multiplier);
+					AudioManager.Instance?.PlayButtonSelect();
+				}
+			}
+		}
 	}
 
 	private void ResetCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23917B7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public MyButtonSetting()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2391AC0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		cooldownTimer = 0.3f;
+		multiplier = 1f;
+		nextUpdateTime = Time.time;
 	}
 }

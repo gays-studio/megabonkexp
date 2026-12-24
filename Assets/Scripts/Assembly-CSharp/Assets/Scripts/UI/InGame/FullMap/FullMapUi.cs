@@ -9,10 +9,12 @@ namespace Assets.Scripts.UI.InGame.FullMap
 
 		private void OnEnable()
 		{
+			A_Toggle?.Invoke(obj: true);
 		}
 
 		private void OnDisable()
 		{
+			A_Toggle?.Invoke(obj: false);
 		}
 	}
 }

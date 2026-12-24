@@ -1,6 +1,8 @@
+using System;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -26,36 +28,64 @@ public class InteractableDesertGrave : BaseInteractable
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2307793) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23078C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
 	}
 
 	private void OnEnemyDied(Enemy enemy, DamageContainer dc)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2307A0C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (myEnemy != enemy)
+		{
+			return;
+		}
+		myEnemy = null;
+		if (nextShrine != null)
+		{
+			nextShrine.Activate();
+			MyPlayer.Instance.minimapCameraScript.AddArrow(nextShrine.transform, Color.white);
+			UiManager.Instance.objectiveArrow.SetTarget(nextShrine.transform, Vector3.up * 2f, 15f, 60f, 0.5f);
+		}
+		MyPlayer.Instance.minimapCameraScript.RemoveArrow(base.transform);
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2307CF7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		chargeFx.SetActive(true);
+		chargeFx.transform.SetParent(null);
+		Invoke("SpawnEnemy", 1f);
+		return true;
 	}
 
 	private void SpawnEnemy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2307D97) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type InteractableDesertGrave)}) and cannot be created as IL.");
+		explodeFx.SetActive(true);
+		explodeFx.transform.SetParent(null);
+		myEnemy = EnemyManager.Instance.SpawnBoss(enemyData.enemyName, 0, EEnemyFlag.Boss, base.transform.position, sizeMultiplier);
+		myEnemy.teleportTime = 0.25f;
+		myEnemy.SetSwarmMultiplierHp(100f);
+		myEnemy.SetSpeedMultiplier(speedMultiplier);
+		myEnemy.extraKnockbackRes = 3f;
+		base.gameObject.SetActive(false);
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2307EC8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return interactString.GetLocalizedString();
 	}
 
 	public InteractableDesertGrave()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2307EF1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		speedMultiplier = 1f;
+		sizeMultiplier = 1f;
 	}
 }

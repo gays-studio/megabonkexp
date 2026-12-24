@@ -1,5 +1,5 @@
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,6 +26,8 @@ public class StatEntry : MonoBehaviour
 
 	public void Set(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238B874) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		this.stat = stat;
+		t_stat.text = EnumUtility.EnumToReadable(stat);
+		t_value.text = StatsUi.FormatStat(stat, PlayerStats.GetStat(stat));
 	}
 }

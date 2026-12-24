@@ -1,5 +1,7 @@
+using Actors.Enemies;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Managers;
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -19,22 +21,60 @@ public class InteractableGravestone : BaseInteractable
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2307F1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		numInteractions = 0;
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2307FC3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		base.gameObject.SetActive(false);
+		fx.SetActive(true);
+		fx.transform.SetParent(null);
+		EffectStat[] array = statEffects;
+		foreach (EffectStat effectStat in array)
+		{
+			effectStat.ApplyEffect();
+			string effectName = effectStat.GetEffectName();
+			string effectNumber = effectStat.GetEffectNumber();
+			if (!string.IsNullOrEmpty(effectNumber) && !string.IsNullOrEmpty(effectName))
+			{
+				UiManager.Instance.scoreUi.AddScore(effectName, effectNumber);
+			}
+		}
+		EEnemy eEnemy;
+		switch (numInteractions)
+		{
+		case 0:
+			eEnemy = EEnemy.Ghost;
+			break;
+		case 1:
+			eEnemy = EEnemy.GreaterGhost;
+			break;
+		case 2:
+			eEnemy = EEnemy.GhostPurple;
+			break;
+		default:
+			eEnemy = EEnemy.GhostRed;
+			break;
+		}
+		EnemyData enemyData = DataManager.Instance.GetEnemyData(eEnemy);
+		EnemyManager.Instance.SpawnEnemy(enemyData, base.transform.position, 0, forceSpawn: false, EEnemyFlag.None, canBeElite: true, 1f);
+		numInteractions++;
+		return true;
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x2308234) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		return !done;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2308248) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizationName.GetLocalizedString();
 	}
 
 	public override bool ShowInDebug()
@@ -44,16 +84,16 @@ public class InteractableGravestone : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230828B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return debugName;
 	}
 
 	public InteractableGravestone()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23082E0) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 
 	static InteractableGravestone()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x230833E) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		numInteractions = 0;
+		debugName = "Gravestones";
 	}
 }

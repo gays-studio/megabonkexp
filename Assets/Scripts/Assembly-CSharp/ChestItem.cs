@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +16,20 @@ public class ChestItem : MonoBehaviour
 
 	public void Set(ItemData itemData, int amount)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B43AA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.texture = itemData.icon;
+		t_amountText.color = Color.white;
+		if (amount < 0)
+		{
+			t_amountText.color = Color.red;
+		}
+		t_amountText.text = amount.ToString();
+		if (amount > 0)
+		{
+			audioSource.clip = clipPositive;
+		}
+		else
+		{
+			audioSource.clip = clipNegative;
+		}
 	}
 }

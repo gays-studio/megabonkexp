@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class Campfire : MonoBehaviour
 {
@@ -13,27 +13,41 @@ public class Campfire : MonoBehaviour
 
 	private bool isActive;
 
-	private float animateTime;
+	private float animateTime = 0.2f;
 
 	private Vector3 fromScale;
 
 	public void StartFire(Vector3 pos)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2186482) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (createFx.transform.parent != null)
+		{
+			createFx.transform.SetParent(null);
+		}
+		base.gameObject.SetActive(true);
+		base.transform.position = pos;
+		createFx.transform.position = pos + Vector3.up * 0.1f;
+		createFx.gameObject.SetActive(true);
+		createFx.Play();
+		audioSource.enabled = true;
+		randomSfx.Play();
+		isActive = true;
+		fromScale = Vector3.zero;
 	}
 
 	public void EndFire()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2186670) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isActive = false;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x218669B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public Campfire()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2186810) is corrupt (Instance or field is null) and cannot be created as IL.");
+		animationTimer = Mathf.Clamp(animationTimer + (isActive ? Time.deltaTime : (0f - Time.deltaTime)), 0f, animateTime);
+		float t = Easing.InOutCirc(animationTimer / animateTime);
+		base.transform.localScale = Vector3.Lerp(fromScale, Vector3.one * 1.5f, t);
+		if (animationTimer <= 0f)
+		{
+			base.gameObject.SetActive(false);
+			createFx.gameObject.SetActive(false);
+		}
 	}
 }

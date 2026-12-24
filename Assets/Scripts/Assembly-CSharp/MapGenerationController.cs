@@ -1,88 +1,15 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Managers;
+using Assets.Scripts.MapGeneration;
+using Assets.Scripts.MapGeneration.ProceduralTiles;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.MapsAndStages;
 using UnityEngine;
 
 public class MapGenerationController : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CGenerateMap_003Ed__39 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public MapGenerationController _003C_003E4__this;
-
-		private Mesh _003CworldMesh_003E5__2;
-
-		private StageData _003CstageData_003E5__3;
-
-		private MapData _003CmapData_003E5__4;
-
-		private Vector3 _003CworldSize_003E5__5;
-
-		private Vector3 _003CworldCenter_003E5__6;
-
-		private Vector3 _003CspawnPosition_003E5__7;
-
-		private Vector3 _003CspawnDirection_003E5__8;
-
-		private Vector3 _003CworldAreaNew_003E5__9;
-
-		private Vector3 _003CworldCenterNew_003E5__10;
-
-		private float _003CworldAreaMagnitude_003E5__11;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22DA154) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22DA1A4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CGenerateMap_003Ed__39(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x22D850D) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22DA170) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public MapData testMapData;
 
 	public StageData testStageData;
@@ -143,45 +70,155 @@ public class MapGenerationController : MonoBehaviour
 
 	public static int mapSeed;
 
-	public static Vector3 tileSpawnPosition
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D82D9) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public static Vector3 tileSpawnPosition { get; private set; }
 
-	public static Vector3 tileSpawnDir
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D8379) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public static Vector3 tileSpawnDir { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D7CAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MapController.currentStage == null)
+		{
+			MyLogger.LogError("Testing map");
+			MapController.TestMap(testMapData, testStageData);
+		}
+		StartCoroutine(GenerateMap());
 	}
 
 	private void CryptGeneration(int seed, out Vector3 spawnPos, out Vector3 spawnDir)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D7F34) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type MapGenerationController)}) and cannot be created as IL.");
+		cryptParent.SetActive(value: true);
+		rsgController.Generate(seed, RsgController.EDungeonType.Normal, out float traversalTime);
+		rsgController.rsgEnd.SetTeleportTransform(tileSpawnPosition, tileSpawnDir, -tileSpawnDir);
+		gameManager.StartDungeon(traversalTime);
+		Transform transform = proceduralTileGeneration.flatTiles[proceduralTileGeneration.flatTiles.Count - 1].transform;
+		Vector3 vector = VectorExtensions.XZVector(-transform.GetComponent<ProceduralTile>().parentDir);
+		rsgController.roomBoss.interactableGhostBossLeave.SetTeleportTransform(transform.position + vector * 15f, vector);
+		UnityEngine.Object.Instantiate(cryptExitOutside, tileSpawnPosition, Quaternion.LookRotation(tileSpawnDir)).SetActive(value: true);
+		spawnPos = rsgController.rsgStart.spawnTransform.position;
+		spawnDir = rsgController.rsgStart.spawnTransform.forward;
 	}
 
-	[IteratorStateMachine(typeof(_003CGenerateMap_003Ed__39))]
 	private IEnumerator GenerateMap()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D7E6D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		A_PreGeneration?.Invoke();
+		isGenerating = true;
+		mapSeed = UnityEngine.Random.Range(0, int.MaxValue);
+		Mesh worldMesh = null;
+		gameManager.CreateInstances();
+		StageData stageData = MapController.currentStage;
+		MapData mapData = MapController.currentMap;
+		Vector3 worldSize = Vector3.zero;
+		Vector3 worldCenter = Vector3.zero;
+		Vector3 spawnPosition = Vector3.zero;
+		Vector3 spawnDirection = Vector3.zero;
+		cryptParent.SetActive(value: false);
+		if (mapData.mapType == EMapType.Tiles)
+		{
+			spawnPosition = proceduralTileGeneration.Generate(out spawnDirection, stageData, MapController.currentStage.mapParameters);
+			tileSpawnPosition = spawnPosition;
+			tileSpawnDir = spawnDirection;
+			worldSize = proceduralTileGeneration.GetWorldSize();
+			worldCenter = proceduralTileGeneration.GetWorldCenter();
+			RandomTileObjects.Generate(proceduralTileGeneration.flatTiles, stageData);
+			worldMesh = proceduralTileGeneration.collider.GetComponent<MeshFilter>().sharedMesh;
+			if (mapData.eMap == EMap.Graveyard)
+			{
+				CryptGeneration(mapSeed, out spawnPosition, out spawnDirection);
+			}
+			UnityEngine.Object.Instantiate(spawnPortal, spawnPosition, Quaternion.LookRotation(-spawnDirection)).GetComponent<SpawnPlayerPortal>().StartPortal();
+			if (stageData.mapEdgeFillType == MapEdgeFillType.None)
+			{
+				mapEdges.Set(worldCenter, worldSize, stageData);
+			}
+		}
+		else if (mapData.mapType == EMapType.ProceduralMesh)
+		{
+			water.gameObject.SetActive(value: true);
+			water.Set(mapData, stageData);
+			if (!stageData.proceduralTerrainData.useFalloff)
+			{
+				proceduralMapWorldEdges.SetActive(value: true);
+				proceduralMapWorldEdges.transform.localScale *= stageData.proceduralMapScale;
+				yield return null;
+			}
+			proceduralMapMeshGenerator.gameObject.SetActive(value: true);
+			proceduralMapMeshGenerator.GenerateMap(mapData, stageData, mapSeed);
+			spawnDirection = Vector3.forward * 20f;
+			worldMesh = proceduralMapMeshGenerator.display.meshFilter.sharedMesh;
+			worldSize = proceduralMapMeshGenerator.display.meshCollider.bounds.size;
+			worldCenter = new Vector3(0f, worldSize.y * 0.5f, 0f);
+			minimapMesh.transform.localScale = proceduralMapMeshGenerator.display.meshRenderer.transform.localScale;
+			proceduralMeshRenderer.material = stageData.triplanarMaterial;
+		}
+		yield return null;
+		Vector3 worldAreaNew = new Vector3(worldSize.x, 1f, worldSize.z);
+		Vector3 worldCenterNew = worldCenter + Vector3.up * (worldSize.y * 0.5f + 50f);
+		float worldAreaMagnitude = worldAreaNew.x * worldAreaNew.z;
+		randomObjectPlacer.size = worldAreaNew;
+		randomObjectPlacer.center = worldCenterNew;
+		randomObjectPlacer.Generate(stageData.randomMapObjects, 1f);
+		yield return null;
+		randomObjectPlacer.GenerateInteractables(mapData);
+		yield return null;
+		if (mapData.mapType == EMapType.ProceduralMesh)
+		{
+			PlayerCamera playerCamera = UnityEngine.Object.FindAnyObjectByType<PlayerCamera>(FindObjectsInactive.Include);
+			bool flag = false;
+			for (int i = 0; i < 50; i++)
+			{
+				spawnPosition = SpawnPositions.GetObjectSpawnPosition(worldCenter + Vector3.up * 999f, worldSize, 5f, GameManager.Instance.whatIsGround, out Vector3 _, 9999, onlyUseGroundLayer: true, debug: false, canSpawnInWater: false, 10f);
+				spawnPosition += Vector3.up * 2f;
+				spawnDirection = VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere).normalized;
+				for (int j = 0; j < 6; j++)
+				{
+					Vector3 vector = Quaternion.AngleAxis((float)j * 60f, Vector3.up) * spawnDirection;
+					Vector3 vector2 = spawnPosition + Vector3.up * 3.5f + vector * 3f;
+					Vector3 portalOffsetPosition = playerCamera.GetPortalOffsetPosition(-vector);
+					float maxDistance = Vector3.Distance(vector2, vector2 + portalOffsetPosition);
+					if (!Physics.SphereCast(vector2, 0.25f, -vector, out RaycastHit _, maxDistance, GameManager.Instance.whatIsGroundAndObjects))
+					{
+						spawnDirection = vector;
+						flag = true;
+					}
+				}
+				if (flag)
+				{
+					break;
+				}
+			}
+			GameObject gameObject = UnityEngine.Object.Instantiate(spawnPlatform, spawnPosition, spawnPlatform.transform.rotation);
+			UnityEngine.Object.Instantiate(spawnPortal, spawnPosition + spawnDirection * 3f, Quaternion.LookRotation(-spawnDirection)).GetComponent<SpawnPlayerPortal>().StartPortal();
+			gameObject.GetComponent<MeshRenderer>().material = stageData.triplanarMaterial;
+			Vector3 objectSpawnPosition = SpawnPositions.GetObjectSpawnPosition(worldCenter + Vector3.up * 999f, worldSize, 5f, GameManager.Instance.whatIsGround, out Vector3 _, 9999, onlyUseGroundLayer: true, debug: false, canSpawnInWater: false, 10f);
+			GameObject gameObject2 = (MapController.IsLastStage() ? bossPortalFinal : bossPortal);
+			UnityEngine.Object.Instantiate(gameObject2, objectSpawnPosition, gameObject2.transform.rotation);
+		}
+		interactablesSpawner.SetArea(worldAreaNew, worldCenterNew, worldAreaMagnitude);
+		interactablesSpawner.SpawnShit();
+		if (stageData.grassMaterial != null && stageData.grassPerChunk > 0)
+		{
+			grassRenderer.Set(stageData.grassMaterial, stageData.grassPerChunk);
+			grassRenderer.gameObject.SetActive(value: true);
+		}
+		colliderBox.transform.position = worldCenter + Vector3.down * worldSize.y * 0.5f + Vector3.down * 20f;
+		Vector3 vector3 = new Vector3(worldSize.x, worldSize.y + 200f, worldSize.z);
+		if (mapData.mapType == EMapType.Tiles)
+		{
+			vector3 *= 1.55f;
+		}
+		else if (mapData.mapType == EMapType.ProceduralMesh)
+		{
+			vector3 *= 1.2f;
+		}
+		colliderBox.transform.localScale = vector3;
+		MapInfo.mapBoundsLower = worldCenter - worldSize * 0.5f;
+		MapInfo.mapBoundsUpper = worldCenter + worldSize * 0.5f;
+		MapInfo.mapCenter = worldCenter;
+		MapInfo.mapSize = worldSize;
+		stageData.ApplyFogAndSky(sunLight);
+		stageData.SpawnParticles();
+		minimapMesh.Set(worldMesh, stageData.fogColor);
+		isGenerating = false;
+		A_GenerationComplete?.Invoke();
 	}
 }

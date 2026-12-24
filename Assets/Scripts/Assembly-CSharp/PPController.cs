@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
@@ -12,36 +12,69 @@ public class PPController : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x218529D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		PostProcessVolume component = GetComponent<PostProcessVolume>();
+		component.profile.TryGetSettings(out bloom);
+		component.profile.TryGetSettings(out motionBlur);
+		component.profile.TryGetSettings(out ao);
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2185493) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2185576) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null) && SaveManager.Instance.config != null)
+		{
+			SetBloom(SaveManager.Instance.config.cfVideoSettings.bloom);
+			SetMotionBlur(SaveManager.Instance.config.cfVideoSettings.motion_blur);
+			SetAO(SaveManager.Instance.config.cfVideoSettings.ambient_occlusion);
+		}
 	}
 
 	private void OnSettingUpdated(string name, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2185A31) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (name == "bloom")
+		{
+			SetBloom((int)newValue);
+		}
+		else if (name == "motion_blur")
+		{
+			SetMotionBlur((int)newValue);
+		}
+		else if (name == "ambient_occlusion")
+		{
+			SetAO((int)newValue);
+		}
 	}
 
 	public void SetBloom(int value)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2185904) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (value)
+		{
+		case 0:
+			bloom.enabled.value = false;
+			break;
+		case 1:
+			bloom.enabled.value = true;
+			bloom.fastMode.value = true;
+			break;
+		case 2:
+			bloom.enabled.value = true;
+			bloom.fastMode.value = false;
+			break;
+		}
 	}
 
 	public void SetMotionBlur(int on)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2185988) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		motionBlur.enabled.value = on == 1;
 	}
 
 	public void SetAO(int on)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21859B8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ao.enabled.value = on == 1;
 	}
 }

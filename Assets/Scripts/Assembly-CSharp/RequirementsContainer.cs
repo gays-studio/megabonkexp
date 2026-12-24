@@ -1,5 +1,4 @@
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class RequirementsContainer : MonoBehaviour
@@ -8,11 +7,33 @@ public class RequirementsContainer : MonoBehaviour
 
 	public void Set(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A57F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		RequirementPrefab[] array = reqContainers;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].gameObject.SetActive(false);
+		}
+		int num = 0;
+		MyAchievement unlockRequirement = unlockable.GetUnlockRequirement();
+		if (unlockRequirement != null)
+		{
+			reqContainers[num].gameObject.SetActive(true);
+			reqContainers[num].Set(unlockRequirement);
+			num++;
+		}
+		UnlockableBase unlockableRequirement = unlockable.GetUnlockableRequirement();
+		if (unlockableRequirement != null)
+		{
+			reqContainers[num].gameObject.SetActive(true);
+			reqContainers[num].Set(unlockableRequirement);
+		}
 	}
 
 	public void HideBar()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A793F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		RequirementPrefab[] array = reqContainers;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].HideBar();
+		}
 	}
 }

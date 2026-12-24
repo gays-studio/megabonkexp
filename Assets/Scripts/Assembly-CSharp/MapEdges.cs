@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MapEdges : MonoBehaviour
@@ -9,6 +8,15 @@ public class MapEdges : MonoBehaviour
 
 	public void Set(Vector3 worldCenter, Vector3 worldSize, StageData stageData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D72F9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(true);
+		edgeBot.gameObject.SetActive(true);
+		edgeTop.gameObject.SetActive(true);
+		edgeBot.transform.position = worldCenter - Vector3.up * (worldSize.y * 0.5f);
+		edgeTop.transform.position = worldCenter + Vector3.up * (worldSize.y * 0.5f);
+		edgeBot.transform.localScale = new Vector3(worldSize.x * 0.5f, worldSize.y * 0.5f, worldSize.z * 0.5f);
+		float y = edgeTop.transform.localScale.y;
+		edgeTop.transform.localScale = new Vector3(worldSize.x * 0.5f, y, worldSize.z * 0.5f);
+		edgeBot.material = stageData.triplanarMaterial;
+		edgeTop.material = stageData.triplanarMaterial;
 	}
 }

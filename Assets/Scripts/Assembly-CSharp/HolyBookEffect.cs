@@ -1,5 +1,7 @@
+using System;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
 using UnityEngine;
 
 public class HolyBookEffect : MonoBehaviour
@@ -8,31 +10,40 @@ public class HolyBookEffect : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CF15A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemHolyBook.A_OnUse = (Action<float>)Delegate.Combine(ItemHolyBook.A_OnUse, new Action<float>(OnUse));
+		ItemBase.A_ItemAdded = (Action<ItemBase>)Delegate.Combine(ItemBase.A_ItemAdded, new Action<ItemBase>(Refresh));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventory));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CF43A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemHolyBook.A_OnUse = (Action<float>)Delegate.Remove(ItemHolyBook.A_OnUse, new Action<float>(OnUse));
+		ItemBase.A_ItemAdded = (Action<ItemBase>)Delegate.Remove(ItemBase.A_ItemAdded, new Action<ItemBase>(Refresh));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventory));
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CF670) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Refresh(null);
 	}
 
 	private void OnInventory(PlayerInventory inv)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CF7B0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Refresh(null);
 	}
 
 	private void Refresh(ItemBase obj)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CF6A5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null && MyPlayer.Instance.inventory.itemInventory != null)
+		{
+			bool active = MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.HolyBook) > 0;
+			effectPlayer.gameObject.SetActive(active);
+		}
 	}
 
 	public void OnUse(float radius)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CF7D5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		effectPlayer.transform.localScale = Vector3.one * radius;
+		effectPlayer.Play();
 	}
 }

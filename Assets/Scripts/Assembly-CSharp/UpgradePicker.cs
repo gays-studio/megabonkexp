@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
 using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts.UI.Menu.Windows;
+using Assets.Scripts.Utility;
 using Assets.Scripts._Data;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class UpgradePicker : MonoBehaviour
@@ -33,70 +37,215 @@ public class UpgradePicker : MonoBehaviour
 
 	public float banishCooldownOverAtTime;
 
-	public bool banishMode
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2385B83) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool banishMode { get; private set; }
 
 	public void ShuffleUpgrades(EEncounter encounterType)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2384CC9) is corrupt (Instance or field is null) and cannot be created as IL.");
+		banishCooldownOverAtTime = 0f;
+		openedAtTime = Time.time;
+		this.encounterType = encounterType;
+		numUpgrades = 0;
+		UpgradeButton[] array = buttons;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].gameObject.SetActive(false);
+		}
+		switch (encounterType)
+		{
+		case EEncounter.Levelup:
+		{
+			List<IUpgradable> randomUpgrades = InventoryUtility.GetRandomUpgrades();
+			for (int l = 0; l < randomUpgrades.Count; l++)
+			{
+				buttons[l].gameObject.SetActive(true);
+				buttons[l].SetUpgrade(randomUpgrades[l]);
+				numUpgrades++;
+			}
+			break;
+		}
+		case EEncounter.Moai:
+		{
+			List<ItemData> randomItemsMoai = InventoryUtility.GetRandomItemsMoai(moaiLuckMode);
+			if (randomItemsMoai == null || randomItemsMoai.Count == 0)
+			{
+				levelupScreen.CloseLevelupScreen();
+				return;
+			}
+			for (int k = 0; k < randomItemsMoai.Count; k++)
+			{
+				buttons[k].gameObject.SetActive(true);
+				buttons[k].SetItem(randomItemsMoai[k]);
+				numUpgrades++;
+			}
+			break;
+		}
+		case EEncounter.ShadyGuy:
+		{
+			List<ItemData> items = InteractableShadyGuy.currentlyInteracting.items;
+			List<int> prices = InteractableShadyGuy.currentlyInteracting.prices;
+			for (int j = 0; j < items.Count; j++)
+			{
+				buttons[j].gameObject.SetActive(true);
+				buttons[j].SetItemPriced(items[j], prices[j]);
+				numUpgrades++;
+			}
+			break;
+		}
+		}
+		tabsExplicitNavigation.Refresh();
 	}
 
 	public void SetMoaiLuck(int luckMode)
 	{
+		moaiLuckMode = luckMode;
 	}
 
 	private void KeyboardInput()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2385117) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type UpgradePicker)}) and cannot be created as IL.");
+		if (!window.activeInHierarchy || (double)openedAtTime + 0.15 > (double)Time.time || SaveManager.Instance.config.cfControlSettings.select_upgrades_with_number_keys != 1)
+		{
+			return;
+		}
+		int num = -1;
+		if (Input.GetKeyDown(KeyCode.Alpha1))
+		{
+			num = 0;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha2))
+		{
+			num = 1;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha3))
+		{
+			num = 2;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha4))
+		{
+			num = 3;
+		}
+		if (Input.GetKeyDown(KeyCode.Alpha5))
+		{
+			num = 4;
+		}
+		if (num != -1 && num < buttons.Length && buttons[num].gameObject.activeSelf)
+		{
+			buttons[num].SelectUpgrade();
+		}
 	}
 
 	public void SelectUpgrade(IUpgradable upgradable, List<StatModifier> upgradeOffer, UpgradeButton btn, ERarity rarity)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23835DF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (banishMode)
+		{
+			if (upgradable.GetLevel() > 0)
+			{
+				StopBanishMode();
+				AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_BANISH"), btn.transform.position, Color.white);
+				return;
+			}
+			RunUnlockables.BanishUpgradable((UnlockableBase)upgradable);
+			btn.gameObject.SetActive(false);
+			Banish();
+			EffectManager.Instance.BanishItem((UnlockableBase)upgradable);
+		}
+		else
+		{
+			MyPlayer.Instance.inventory.AddUpgrade(upgradable, upgradeOffer, rarity);
+			levelupScreen.CloseLevelupScreen();
+		}
 	}
 
 	public static void AutoSelectUpgrade()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23854B0) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		List<IUpgradable> randomUpgrades = InventoryUtility.GetRandomUpgrades();
+		if (randomUpgrades.Count == 0)
+		{
+			return;
+		}
+		IUpgradable upgradable = randomUpgrades[0];
+		List<StatModifier> upgradeOffer = upgradable.GetUpgradeOffer(ERarity.Common);
+		List<ERarity> list = new List<ERarity>();
+		ERarity eRarity = ERarity.New;
+		foreach (IUpgradable item in randomUpgrades)
+		{
+			ERarity eRarity2;
+			List<StatModifier> upgradeOffer2;
+			if (item.GetLevel() <= 0)
+			{
+				upgradeOffer2 = item.GetUpgradeOffer(ERarity.Common);
+				eRarity2 = ERarity.New;
+			}
+			else
+			{
+				eRarity2 = Rarity.GetUpgradeOfferRarity(PlayerStats.GetStat(EStat.Luck));
+				upgradeOffer2 = item.GetUpgradeOffer(eRarity2);
+			}
+			if (eRarity2 > eRarity)
+			{
+				upgradeOffer = upgradeOffer2;
+				upgradable = item;
+			}
+			if (eRarity2 >= eRarity)
+			{
+				eRarity = eRarity2;
+			}
+			list.Add(eRarity2);
+		}
+		MyPlayer.Instance.inventory.AddUpgrade(upgradable, upgradeOffer, eRarity);
+		UiManager.Instance.feed.SetFeed("<color=#" + MyColorUtility.ColorToHex(MyColorUtility.RarityToColor(eRarity)) + ">" + upgradable.GetName() + "+</color>", 3f, upgradable.GetIcon());
 	}
 
 	public void SelectItem(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23838CF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (banishMode)
+		{
+			RunUnlockables.BanishItem(itemData);
+			Banish();
+			EffectManager.Instance.BanishItem(itemData);
+			return;
+		}
+		MyPlayer.Instance.inventory.itemInventory.AddItem(itemData.eItem);
+		if (encounterType == EEncounter.ShadyGuy)
+		{
+			A_ShadyGuyDone?.Invoke();
+		}
+		levelupScreen.CloseLevelupScreen();
 	}
 
 	public int GetNumUpgrades()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2385B73) is corrupt (Return value is missing) and cannot be created as IL.");
+		return numUpgrades;
 	}
 
 	public void StartBanishMode()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2385BAB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		banisModeOverlay.SetActive(true);
+		banishMode = true;
 	}
 
 	private void Banish()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2385B58) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		levelupScreen.Banish();
 	}
 
 	public void StopBanishMode()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2385319) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		banishCooldownOverAtTime = Time.time + 0.5f;
+		banisModeOverlay.SetActive(false);
+		banishMode = false;
+		UpgradeButton[] array = buttons;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].banishOverlay.SetActive(false);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2385BFF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		KeyboardInput();
+		if (banishMode && MyInputManager.GetButtonDown(MyInputManager.UICancel))
+		{
+			StopBanishMode();
+		}
 	}
 }

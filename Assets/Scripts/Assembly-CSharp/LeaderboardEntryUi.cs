@@ -1,6 +1,8 @@
+using System;
 using Assets.Scripts.Menu.Shop.Leaderboards;
 using Assets.Scripts.Steam;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using Steamworks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,17 +33,19 @@ public class LeaderboardEntryUi : MyButton
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23A09F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamManager.A_PlayerInformationArrived = (Action<ulong>)Delegate.Combine(SteamManager.A_PlayerInformationArrived, new Action<ulong>(OnPlayerInformationArrived));
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A0ABE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hoverOverlay.SetActive(true);
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A0AEE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		hoverOverlay.SetActive(false);
+		isHovering = false;
 	}
 
 	protected override void OnClick()
@@ -50,26 +54,65 @@ public class LeaderboardEntryUi : MyButton
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23A0B93) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamManager.A_PlayerInformationArrived = (Action<ulong>)Delegate.Remove(SteamManager.A_PlayerInformationArrived, new Action<ulong>(OnPlayerInformationArrived));
 	}
 
 	public void Set(LeaderboardEntry entry, int rankIndex, ELeaderboardCategory category = ELeaderboardCategory.Kills)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23A0CF4) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.UI.RawImage, actually {'this' (function parameter, type LeaderboardEntryUi)}) and cannot be created as IL.");
+		this.entry = entry;
+		playerIcon.texture = null;
+		base.gameObject.SetActive(true);
+		rank.text = $"#{rankIndex + 1}";
+		switch (category)
+		{
+		case ELeaderboardCategory.Kills:
+			score.text = DamageNumbers.FormatDamageNumber(entry.leaderboardEntry.m_nScore, "0.00");
+			break;
+		case ELeaderboardCategory.Speedrun:
+		{
+			int num = entry.leaderboardEntry.m_nScore / 60000;
+			int num2 = entry.leaderboardEntry.m_nScore / 1000 % 60;
+			int num3 = entry.leaderboardEntry.m_nScore / 100 % 10;
+			string text = $"{num:00}:{num2:00}.{num3}";
+			score.text = text;
+			score.text = text;
+			break;
+		}
+		}
+		string friendPersonaName = SteamFriends.GetFriendPersonaName(entry.leaderboardEntry.m_steamIDUser);
+		playerName.text = ChatUtility.SanitizePlayerName(friendPersonaName);
+		if (!SteamFriends.RequestUserInformation(entry.leaderboardEntry.m_steamIDUser, false))
+		{
+			LoadAvatar();
+		}
+		ECharacter character = entry.GetCharacter();
+		characterIcon.texture = DataManager.Instance.GetCharacterData(character).GetIcon();
+		localHighlight.gameObject.SetActive(entry.leaderboardEntry.m_steamIDUser.m_SteamID == SteamUser.GetSteamID().m_SteamID);
+		if (outlineColor != null)
+		{
+			outlineColor.color = colorDefault;
+			if (rankIndex == 0)
+			{
+				outlineColor.color = colorGold;
+			}
+		}
 	}
 
 	public void Clear()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23A1153) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(false);
 	}
 
 	private void OnPlayerInformationArrived(ulong steamid)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A117B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (entry != null && entry.leaderboardEntry.m_steamIDUser.m_SteamID == steamid)
+		{
+			LoadAvatar();
+		}
 	}
 
 	private void LoadAvatar()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A111B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		playerIcon.texture = SteamUtility.LoadAvatar(entry.leaderboardEntry.m_steamIDUser.m_SteamID);
 	}
 }

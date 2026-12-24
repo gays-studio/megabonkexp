@@ -1,5 +1,6 @@
 using Assets.Scripts.Actors.Player;
-using Cpp2IlInjected;
+using Assets.Scripts.Game;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class TestPlayer : MonoBehaviour
@@ -14,11 +15,16 @@ public class TestPlayer : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217AAF2) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Testing.isTesting = true;
+		CharacterMenu.selectedCharacter = character;
+		MapController.TestMap(testMapData, testStageData);
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217AB47) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		player.Spawn(base.transform.position, Vector3.right);
+		PlayerCamera.Instance.SetCameraState(PlayerCamera.ECameraState.Player3rd);
+		GameManager.Instance.StartPlaying();
+		UiManager.Instance.hud.SetActive(value: true);
 	}
 }

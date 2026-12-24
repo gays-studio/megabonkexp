@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -8,16 +8,17 @@ public class VersionNumber : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23615E3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamManager.A_Initialized = (Action)Delegate.Combine(SteamManager.A_Initialized, new Action(Refresh));
+		Refresh();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2361773) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SteamManager.A_Initialized = (Action)Delegate.Remove(SteamManager.A_Initialized, new Action(Refresh));
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23616BA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		t_version.text = "version " + Application.version;
 	}
 }

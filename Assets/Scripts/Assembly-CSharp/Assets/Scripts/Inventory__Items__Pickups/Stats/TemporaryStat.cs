@@ -8,6 +8,8 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 
 		public TemporaryStat(StatModifier modifier, float expirationTime)
 		{
+			this.modifier = modifier;
+			this.expirationTime = expirationTime;
 		}
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,16 +10,18 @@ public class CommandSuggestion : MonoBehaviour
 
 	public void SetCommand(DebugCommandBase command)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2362140) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		string text = FindSettingValue(command);
+		textMesh.text = command.commandId + " " + text;
+		selected.gameObject.SetActive(false);
 	}
 
 	public void Select(bool t)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2362228) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		selected.gameObject.SetActive(t);
 	}
 
 	private string FindSettingValue(DebugCommandBase command)
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2362218) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return "";
 	}
 }

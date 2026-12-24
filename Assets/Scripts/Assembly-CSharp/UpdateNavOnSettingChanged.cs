@@ -1,5 +1,5 @@
+using System;
 using Assets.Scripts.UI.Menu.Windows;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class UpdateNavOnSettingChanged : MonoBehaviour
@@ -10,31 +10,35 @@ public class UpdateNavOnSettingChanged : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A4463) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A4593) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A465B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Refresh();
 	}
 
 	private void OnSettingUpdated(string settingName, object o1, object o2)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A46F1) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "show_advanced_settings")
+		{
+			Invoke("Refresh", 0f);
+		}
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A468B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		navigation.Refresh();
+		autoScrollRect.ManualRefresh();
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A47ED) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		navigation = GetComponent<TabsExplicitNavigation>();
 	}
 }

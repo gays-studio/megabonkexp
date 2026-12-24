@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class TargetOfInterestUi : MonoBehaviour
@@ -15,41 +17,99 @@ public class TargetOfInterestUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x237E2AC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_TargetOfInterestSpawn = (Action<Enemy>)Delegate.Combine(Enemy.A_TargetOfInterestSpawn, new Action<Enemy>(OnTargetOfInterestSpawned));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
+		if (!(EnemyManager.Instance != null) || EnemyManager.Instance.enemies == null)
+		{
+			return;
+		}
+		foreach (Enemy value in EnemyManager.Instance.enemies.Values)
+		{
+			if (value.IsBoss())
+			{
+				OnTargetOfInterestSpawned(value);
+			}
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x237E721) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_TargetOfInterestSpawn = (Action<Enemy>)Delegate.Remove(Enemy.A_TargetOfInterestSpawn, new Action<Enemy>(OnTargetOfInterestSpawned));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
 	}
 
 	private void OnTargetOfInterestSpawned(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237E693) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		addTargetQueue.Enqueue(enemy);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237E90B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!UiManager.Instance.cinematicBars.IsShowing())
+		{
+			for (int i = 0; i < addTargetQueue.Count; i++)
+			{
+				DequeueEnemies(addTargetQueue.Dequeue());
+			}
+		}
 	}
 
 	private void DequeueEnemies(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237E9CE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (activeTargets.Count < prefabs.Count)
+		{
+			activeTargets.Add(enemy);
+			RefreshPrefabs();
+		}
+		else
+		{
+			queuedTargets.Add(enemy);
+		}
 	}
 
 	private void OnEnemyReleasedFromPool(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x237EC74) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		bool flag = false;
+		if (queuedTargets.Contains(enemy))
+		{
+			queuedTargets.Remove(enemy);
+			flag = true;
+		}
+		if (activeTargets.Contains(enemy))
+		{
+			activeTargets.Remove(enemy);
+			flag = true;
+		}
+		if (flag)
+		{
+			RefreshPrefabs();
+		}
 	}
 
 	private void RefreshPrefabs()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x237EAF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		while (activeTargets.Count < prefabs.Count && queuedTargets.Count > 0)
+		{
+			activeTargets.Add(queuedTargets[0]);
+			queuedTargets.RemoveAt(0);
+		}
+		for (int i = 0; i < prefabs.Count; i++)
+		{
+			if (i < activeTargets.Count)
+			{
+				prefabs[i].SetEnemy(activeTargets.ElementAt(i));
+			}
+			else
+			{
+				prefabs[i].SetEnemy(null);
+			}
+		}
 	}
 
 	public TargetOfInterestUi()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x237ED69) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		activeTargets = new HashSet<Enemy>();
+		queuedTargets = new List<Enemy>();
+		addTargetQueue = new Queue<Enemy>();
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,11 +10,18 @@ public class ItemsHudElementPrefab : MonoBehaviour
 
 	public void Set(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236E014) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		icon.texture = itemData.GetIcon();
 	}
 
 	public void SetAmount(int amount)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236E090) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (amount <= 1)
+		{
+			t_amount.text = "";
+		}
+		else
+		{
+			t_amount.text = "x" + amount;
+		}
 	}
 }

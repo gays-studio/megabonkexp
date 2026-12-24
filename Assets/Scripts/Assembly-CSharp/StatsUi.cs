@@ -1,69 +1,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.UI;
 using UnityEngine;
 
 public class StatsUi : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CDelayedRebuild_003Ed__10 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public StatsUi _003C_003E4__this;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x238CF44) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x238CF94) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDelayedRebuild_003Ed__10(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238CEAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238CF60) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public Transform rootTransformToRefresh;
 
 	public GameObject entryPrefab;
@@ -72,18 +16,51 @@ public class StatsUi : MonoBehaviour
 
 	private List<StatEntry> entries;
 
-	private int[] spacers;
+	private int[] spacers = new int[4] { 7, 13, 19, 23 };
 
-	private List<EStat> statsToShow;
+	private List<EStat> statsToShow = new List<EStat>
+	{
+		EStat.MaxHealth,
+		EStat.HealthRegen,
+		EStat.Overheal,
+		EStat.Shield,
+		EStat.Armor,
+		EStat.Evasion,
+		EStat.Lifesteal,
+		EStat.Thorns,
+		EStat.DamageMultiplier,
+		EStat.CritChance,
+		EStat.CritDamage,
+		EStat.AttackSpeed,
+		EStat.Projectiles,
+		EStat.ProjectileBounces,
+		EStat.SizeMultiplier,
+		EStat.ProjectileSpeedMultiplier,
+		EStat.DurationMultiplier,
+		EStat.EliteDamageMultiplier,
+		EStat.KnockbackMultiplier,
+		EStat.MoveSpeedMultiplier,
+		EStat.ExtraJumps,
+		EStat.JumpHeight,
+		EStat.Luck,
+		EStat.Difficulty,
+		EStat.PickupRange,
+		EStat.XpIncreaseMultiplier,
+		EStat.GoldIncreaseMultiplier,
+		EStat.SilverIncreaseMultiplier,
+		EStat.EliteSpawnIncrease,
+		EStat.PowerupBoostMultiplier,
+		EStat.PowerupChance
+	};
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238BA42) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatsNew.A_StatUpdate = (Action<EStat>)Delegate.Combine(PlayerStatsNew.A_StatUpdate, new Action<EStat>(OnStatUpdate));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238BB52) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerStatsNew.A_StatUpdate = (Action<EStat>)Delegate.Remove(PlayerStatsNew.A_StatUpdate, new Action<EStat>(OnStatUpdate));
 	}
 
 	private void OnEnable()
@@ -93,32 +70,89 @@ public class StatsUi : MonoBehaviour
 
 	private void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238BDC6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.gameObject.activeInHierarchy)
+		{
+			Refresh();
+		}
 	}
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x238BE9F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (entries != null)
+		{
+			return;
+		}
+		entries = new List<StatEntry>();
+		int num = 0;
+		int num2 = 0;
+		foreach (EStat item in statsToShow)
+		{
+			_ = item;
+			StatEntry component = UnityEngine.Object.Instantiate(entryPrefab, entryPrefab.transform.parent).GetComponent<StatEntry>();
+			entries.Add(component);
+			if (num < spacers.Length && num2 >= spacers[num])
+			{
+				UnityEngine.Object.Instantiate(spacerPrefab, entryPrefab.transform.parent);
+				num++;
+			}
+			num2++;
+		}
+		entryPrefab.SetActive(false);
+		spacerPrefab.SetActive(false);
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x238BC84) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		TryInit();
+		for (int i = 0; i < statsToShow.Count; i++)
+		{
+			entries[i].Set(statsToShow[i]);
+		}
+		StartCoroutine(DelayedRebuild());
 	}
 
-	[IteratorStateMachine(typeof(_003CDelayedRebuild_003Ed__10))]
 	private IEnumerator DelayedRebuild()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x238C2AD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return null;
+		if (rootTransformToRefresh != null)
+		{
+			UiUtility.RebuildUi(rootTransformToRefresh);
+		}
 	}
 
 	public static string FormatStat(EStat stat, float value)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x238B923) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-	}
-
-	public StatsUi()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x238C377) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		switch (stat)
+		{
+		case EStat.Armor:
+		case EStat.Evasion:
+		case EStat.AttackSpeed:
+		case EStat.Lifesteal:
+		case EStat.CritChance:
+		case EStat.FallDamageReduction:
+		case EStat.Luck:
+		case EStat.Difficulty:
+			return $"{value * 100f:N0}%";
+		case EStat.SizeMultiplier:
+		case EStat.DurationMultiplier:
+		case EStat.ProjectileSpeedMultiplier:
+		case EStat.DamageMultiplier:
+		case EStat.EliteDamageMultiplier:
+		case EStat.KnockbackMultiplier:
+		case EStat.GoldIncreaseMultiplier:
+		case EStat.EliteSpawnIncrease:
+		case EStat.PowerupBoostMultiplier:
+		case EStat.PowerupChance:
+		case EStat.SilverIncreaseMultiplier:
+			return $"{value:N1}x";
+		case EStat.CritDamage:
+			return $"{value * 2f:N1}x";
+		case EStat.MoveSpeedMultiplier:
+			return $"{value:N2}x";
+		case EStat.XpIncreaseMultiplier:
+			return $"{Mathf.Min(value, 10f):N1}x";
+		default:
+			return $"{value:N0}";
+		}
 	}
 }

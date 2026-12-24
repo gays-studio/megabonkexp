@@ -1,4 +1,8 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class PlayerEffects : MonoBehaviour
@@ -19,7 +23,7 @@ public class PlayerEffects : MonoBehaviour
 
 	private float dangerTarget;
 
-	private float lastHp;
+	private float lastHp = -1f;
 
 	private float timeLowHp;
 
@@ -33,56 +37,121 @@ public class PlayerEffects : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217ACD4) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.ParticleSystem, actually {'this' (function parameter, type PlayerEffects)}) and cannot be created as IL.");
+		dashEmission = dashPs.emission;
+		ItemMirror.A_MirrorReady = (Action<bool>)Delegate.Combine(ItemMirror.A_MirrorReady, new Action<bool>(OnMirrorReady));
+		PassiveAbilityFlex.A_FlexReady = (Action<bool>)Delegate.Combine(PassiveAbilityFlex.A_FlexReady, new Action<bool>(OnFlexReady));
+		PlayerRenderer obj = playerRenderer;
+		obj.A_CharacterSet = (Action<CharacterData>)Delegate.Combine(obj.A_CharacterSet, new Action<CharacterData>(OnCharacterSet));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217AFB2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemMirror.A_MirrorReady = (Action<bool>)Delegate.Remove(ItemMirror.A_MirrorReady, new Action<bool>(OnMirrorReady));
+		PassiveAbilityFlex.A_FlexReady = (Action<bool>)Delegate.Remove(PassiveAbilityFlex.A_FlexReady, new Action<bool>(OnFlexReady));
+		PlayerRenderer obj = playerRenderer;
+		obj.A_CharacterSet = (Action<CharacterData>)Delegate.Remove(obj.A_CharacterSet, new Action<CharacterData>(OnCharacterSet));
 	}
 
 	private void OnCharacterSet(CharacterData characterData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217B1E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Vector3 position = flexFx.transform.position;
+		position.y = playerRenderer.transform.position.y + characterData.colliderHeight * 0.75f;
+		flexFx.transform.position = position;
+		Vector3 position2 = mirrorFx.transform.position;
+		position2.y = playerRenderer.transform.position.y + characterData.colliderHeight * 0.75f;
+		mirrorFx.transform.position = position;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217B34A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance == null || MyPlayer.Instance.inventory == null || MyPlayer.Instance.inventory.playerHealth == null)
+		{
+			return;
+		}
+		DashFx();
+		if (SaveManager.Instance.config.cfVisualsSettings.low_hp_effects == 0)
+		{
+			dangerValue = 0f;
+			dangerTarget = 0f;
+			return;
+		}
+		if (MyPlayer.Instance.inventory.playerHealth.IsDead())
+		{
+			dangerTarget = 0f;
+			dangerValue = Mathf.Lerp(dangerValue, 0f, MyTime.deltaTime * lerpSpeed);
+			return;
+		}
+		float num = MyPlayer.Instance.inventory.playerHealth.GetCombinedHp();
+		float num2 = MyPlayer.Instance.inventory.playerHealth.GetCombinedMaxHp();
+		if (num / num2 < 0.25f)
+		{
+			timeLowHp += MyTime.deltaTime;
+			if (lastHp > 0f)
+			{
+				float num3 = lastHp - num;
+				if (num3 > 0f)
+				{
+					dangerTarget += num3 / num2 * dangerIncreaseSpeed;
+				}
+			}
+			if (timeLowHp > sustainedLowThreshold)
+			{
+				dangerTarget -= dangerDecaySpeed * MyTime.deltaTime;
+			}
+			dangerTarget = Mathf.Clamp01(dangerTarget);
+		}
+		else
+		{
+			dangerTarget = 0f;
+			timeLowHp = 0f;
+		}
+		lastHp = num;
+		dangerValue = Mathf.Lerp(dangerValue, dangerTarget, MyTime.deltaTime * lerpSpeed);
 	}
 
 	private void DashFx()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217B812) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.ParticleSystem, actually {'this' (function parameter, type PlayerEffects)}) and cannot be created as IL.");
+		if (!dashPs.isPlaying && MyPlayer.Instance.playerMovement.isDashing)
+		{
+			dashCloudPs.Play();
+			dashPs.Play();
+		}
+		else if (dashPs.isPlaying && !MyPlayer.Instance.playerMovement.isDashing)
+		{
+			dashPs.Stop();
+		}
 	}
 
 	private float RemapHpRatio(float hpRatio, float min, float max)
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x217B928) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		if (hpRatio >= max)
+		{
+			return 0f;
+		}
+		if (hpRatio <= min)
+		{
+			return 1f;
+		}
+		return 1f - (hpRatio - min) / (max - min);
 	}
 
 	public float GetDangerRatio()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x217B945) is corrupt (Return value is missing) and cannot be created as IL.");
+		return dangerValue;
 	}
 
 	public float GetDangerRatioMusic()
 	{
-		throw new AnalysisFailedException("Writing IL for DivideRegByGlobalAction is not implemented.");
+		return Mathf.Clamp01((dangerValue - 0.6f) / (1f - 0.6f));
 	}
 
 	private void OnMirrorReady(bool isReady)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217B988) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		mirrorFx.SetActive(isReady);
 	}
 
 	private void OnFlexReady(bool isReady)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217B9A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public PlayerEffects()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217B9C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		flexFx.SetActive(isReady);
 	}
 }

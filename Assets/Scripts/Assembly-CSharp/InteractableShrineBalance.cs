@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableShrineBalance : BaseInteractable
@@ -9,16 +10,25 @@ public class InteractableShrineBalance : BaseInteractable
 
 	public bool done;
 
-	public static string debugName;
+	public static string debugName = "Bald Heads";
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230B583) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		UiManager.Instance.encounterWindows.AddEncounter(EEncounter.BalanceShrine);
+		UnityEngine.Object.Destroy(minimapIcon);
+		UnityEngine.Object.Destroy(alertIcon);
+		UnityEngine.Object.Destroy(this);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230B650) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHRINE_BALANCE");
 	}
 
 	public override bool ShowInDebug()
@@ -28,16 +38,6 @@ public class InteractableShrineBalance : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230B68B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableShrineBalance()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230B6E0) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static InteractableShrineBalance()
-	{
-		throw new AnalysisFailedException("No IL was generated.");
+		return debugName;
 	}
 }

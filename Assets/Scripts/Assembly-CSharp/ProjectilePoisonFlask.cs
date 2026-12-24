@@ -1,36 +1,100 @@
+using System;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
 using UnityEngine;
 
 public class ProjectilePoisonFlask : ProjectileBase
 {
 	public Rigidbody rb;
 
-	private float defaultProjectileRadius;
+	private float defaultProjectileRadius = 0.6f;
 
-	private float maxProjectileSpeed;
+	private float maxProjectileSpeed = 40f;
 
-	protected static Collider[] enemyCollidersBuffer;
+	protected static Collider[] enemyCollidersBuffer = new Collider[EnemyManager.maxNumEnemiesPooled];
 
-	public float explosionRadius;
+	public float explosionRadius = 5f;
 
 	public EffectPlayer effect;
 
-	private Vector3 explosionSizeDefault;
+	private Vector3 explosionSizeDefault = Vector3.zero;
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232CC98) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (explosionSizeDefault == Vector3.zero)
+		{
+			explosionSizeDefault = effect.transform.localScale;
+		}
+		base.transform.localScale = Vector3.one;
+		projectileRadius = defaultProjectileRadius;
+		base.transform.position = MyPlayer.Instance.transform.position;
+		rb.MovePosition(MyPlayer.Instance.transform.position);
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		float speed = GetSpeed();
+		Vector3 gravity = Physics.gravity;
+		Vector3 position = base.transform.position;
+		Vector3 centerPosition = enemy.GetCenterPosition();
+		Vector3 velocity = enemy.enemyMovement.rb.velocity;
+		float num = (centerPosition - position).magnitude / speed;
+		Vector3 vector = centerPosition + velocity * num;
+		Vector3 vector2 = new Vector3(vector.x - position.x, 0f, vector.z - position.z);
+		float magnitude = vector2.magnitude;
+		float num2 = vector.y - position.y;
+		float num3 = Mathf.Abs(gravity.y);
+		Vector3 normalized = vector2.normalized;
+		float num4 = speed * speed;
+		float num5 = num4 * num4 - num3 * (num3 * magnitude * magnitude + 2f * num2 * num4);
+		float f;
+		if (num5 >= 0f)
+		{
+			float num6 = Mathf.Sqrt(num5);
+			float a = Mathf.Atan((num4 + num6) / (num3 * magnitude));
+			float b = Mathf.Atan((num4 - num6) / (num3 * magnitude));
+			f = Mathf.Min(a, b);
+		}
+		else
+		{
+			f = 10f * ((float)Math.PI / 180f);
+		}
+		float num7 = Mathf.Cos(f) * speed;
+		float y = Mathf.Sin(f) * speed;
+		rb.velocity = new Vector3(normalized.x * num7, y, normalized.z * num7);
+		return true;
 	}
 
 	private float GetSpeed()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232D3AA) is corrupt (Return value is missing) and cannot be created as IL.");
+		return Mathf.Min(projectileSpeed, maxProjectileSpeed);
 	}
 
 	protected override void StepMovement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232D406) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		int num = Physics.OverlapSphereNonAlloc(base.transform.position, projectileRadius, enemyCollidersBuffer);
+		bool flag = false;
+		for (int i = 0; i < num; i++)
+		{
+			if (CheckCollision(enemyCollidersBuffer[i], Vector3.zero))
+			{
+				flag = true;
+				break;
+			}
+		}
+		Vector3 normalized = GetMovementDirection().normalized;
+		projectileSpeed = rb.velocity.magnitude * Time.fixedDeltaTime;
+		if (!flag && Physics.SphereCastNonAlloc(base.transform.position, projectileRadius, normalized, ProjectileBase.raycastBuffer, projectileSpeed, GameManager.Instance.whatIsProjectileRaycast, QueryTriggerInteraction.Ignore) > 0)
+		{
+			CheckCollision(ProjectileBase.raycastBuffer[0].collider, ProjectileBase.raycastBuffer[0].normal);
+		}
 	}
 
 	protected override bool HitEnemy(Collider collider, Vector3 normal)
@@ -46,22 +110,44 @@ public class ProjectilePoisonFlask : ProjectileBase
 
 	private float GetExplosionRadius()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232DF80) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return explosionRadius * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
 	}
 
 	private float GetPoisonDuration()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232DFDD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return WeaponUtility.GetDuration(weaponBase);
 	}
 
 	private int GetNumPoisonStacks()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232E008) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return Mathf.FloorToInt(weaponBase.GetValue(EStat.DamageMultiplier));
 	}
 
 	private void ExplodeFlask()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232D965) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		effect.transform.SetParent(null);
+		effect.transform.position = base.transform.position;
+		effect.gameObject.SetActive(value: false);
+		effect.gameObject.SetActive(value: true);
+		effect.transform.localScale = explosionSizeDefault * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		effect.Play();
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, GetExplosionRadius(), out Collider[] buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out Enemy enemy))
+			{
+				Vector3 vector = enemy.GetCenterPosition() - MyPlayer.Instance.transform.position;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, vector);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				int numPoisonStacks = GetNumPoisonStacks();
+				for (int j = 0; j < numPoisonStacks; j++)
+				{
+					enemy.AddDebuff(EDebuff.Poison, damageContainer, GetPoisonDuration());
+				}
+				weaponAttack.ProjectileHit(enemy.collider.ClosestPoint(MyPlayer.Instance.transform.position), GetMovementDirection(), hitEnemy: true, useSfx: true);
+			}
+		}
+		ProjectileDone();
 	}
 
 	protected override void MyFixedUpdate()
@@ -78,16 +164,6 @@ public class ProjectilePoisonFlask : ProjectileBase
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232E0DB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ProjectilePoisonFlask()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x232E23E) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static ProjectilePoisonFlask()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x232E324) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		return rb.velocity.normalized;
 	}
 }

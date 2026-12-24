@@ -1,17 +1,32 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ProjectileLightningBolt : ProjectileBase
 {
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232AED6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		float weaponRange = WeaponUtility.GetWeaponRange(weaponBase);
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, weaponRange, projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		float bounceRange = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * 7f;
+		Vector3 direction = enemy.GetCenterPosition() - MyPlayer.Instance.transform.position;
+		DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, direction);
+		damageContainer.element = EElement.Lightning;
+		WeaponUtility.LightningStrike(enemy, maxBounces, damageContainer, bounceRange, 0.5f);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232B0F8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return Vector3.zero;
 	}
 
 	protected override void MyFixedUpdate()
@@ -28,10 +43,5 @@ public class ProjectileLightningBolt : ProjectileBase
 
 	protected override void StepMovement()
 	{
-	}
-
-	public ProjectileLightningBolt()
-	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232B15E) is corrupt (One of the arguments is null) and cannot be created as IL.");
 	}
 }

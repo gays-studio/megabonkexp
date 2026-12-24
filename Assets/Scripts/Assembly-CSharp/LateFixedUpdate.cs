@@ -7,5 +7,6 @@ public class LateFixedUpdate : MonoBehaviour
 
 	private void FixedUpdate()
 	{
+		A_LateUpdate?.Invoke();
 	}
 }

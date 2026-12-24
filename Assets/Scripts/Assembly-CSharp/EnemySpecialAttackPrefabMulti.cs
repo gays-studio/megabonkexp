@@ -1,105 +1,95 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks.Implementations;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning;
 using UnityEngine;
 
 public class EnemySpecialAttackPrefabMulti : EnemySpecialAttackPrefab
 {
-	[CompilerGenerated]
-	private sealed class _003CDoAttack_003Ed__7 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
+	public bool grounded = true;
 
-		private object _003C_003E2__current;
+	public int numLines = 1;
 
-		public EnemySpecialAttackPrefabMulti _003C_003E4__this;
+	public int degreesBetweenLines = 30;
 
-		private List<Vector3>[] _003CpositionsList_003E5__2;
+	public int numHits = 5;
 
-		private int _003Ci_003E5__3;
+	public float hitsSpacingMultiplier = 1f;
 
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22CA874) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22CA8C4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDoAttack_003Ed__7(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C9FC0) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CA890) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	public bool grounded;
-
-	public int numLines;
-
-	public int degreesBetweenLines;
-
-	public int numHits;
-
-	public float hitsSpacingMultiplier;
-
-	public float delayBetweenHits;
+	public float delayBetweenHits = 0.3f;
 
 	private int numSpawned;
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C99B8) is corrupt (Instance or field is null) and cannot be created as IL.");
+		numSpawned = 0;
+		attackEffectPrefab.transform.localScale = Vector3.one * base.specialAttack.attackRadius;
+		StartCoroutine(DoAttack());
 	}
 
-	[IteratorStateMachine(typeof(_003CDoAttack_003Ed__7))]
 	private IEnumerator DoAttack()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22C9ADD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Vector3 feetPosition = enemy.GetFeetPosition();
+		Vector3 normalized = (MyPlayer.Instance.transform.position - feetPosition).normalized;
+		float attackRadius = base.specialAttack.attackRadius;
+		List<Vector3>[] positionsList = new List<Vector3>[numHits];
+		for (int i = 0; i < numHits; i++)
+		{
+			positionsList[i] = new List<Vector3>();
+		}
+		float num = attackRadius * 2f;
+		float num2 = (float)(-(degreesBetweenLines * (numLines - 1))) * 0.5f;
+		for (int j = 0; j < numLines; j++)
+		{
+			float y = num2 + (float)(j * degreesBetweenLines);
+			Vector3 vector = Quaternion.Euler(0f, y, 0f) * normalized;
+			Vector3 vector2 = feetPosition + vector * base.specialAttack.attackRadius;
+			for (int k = 0; k < numHits; k++)
+			{
+				Vector3 vector3 = vector2 + vector * ((float)k * num * hitsSpacingMultiplier);
+				if (grounded)
+				{
+					RaycastHit[] array = Physics.RaycastAll(vector3 + Vector3.up * 99f, Vector3.down, 999f, GameManager.Instance.whatIsGround);
+					if (array.Length != 0)
+					{
+						vector3 = SpawnPositions.FindHitClosestToPlayerY(array, out bool _).point;
+					}
+				}
+				positionsList[k].Add(vector3);
+			}
+		}
+		for (int i = 0; i < numHits; i++)
+		{
+			foreach (Vector3 pos in positionsList[i])
+			{
+				CreateWarningSphere(pos, delegate
+				{
+					SpawnHitEffect(pos);
+				});
+			}
+			yield return WaitForSecondsCustom(delayBetweenHits);
+		}
 	}
 
 	private void SpawnHitEffect(Vector3 pos)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C9BA6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public EnemySpecialAttackPrefabMulti()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C9E30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		GameObject effectPrefab = GetEffectPrefab();
+		if (effectPrefab != null)
+		{
+			effectPrefab.transform.position = pos;
+			effectPrefab.SetActive(value: true);
+			effectPrefab.transform.localScale = Vector3.one * base.specialAttack.attackRadius;
+		}
+		if (Physics.CheckSphere(pos, base.specialAttack.attackRadius, GameManager.Instance.whatIsPlayer))
+		{
+			float damage = base.specialAttack.GetDamage(enemy);
+			MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, 25f, Vector3.up, ignoreShield: false, "Enemy", GetDamageFlags());
+		}
+		numSpawned++;
+		if (numSpawned >= numHits * numLines)
+		{
+			ReturnToPool();
+		}
 	}
 }

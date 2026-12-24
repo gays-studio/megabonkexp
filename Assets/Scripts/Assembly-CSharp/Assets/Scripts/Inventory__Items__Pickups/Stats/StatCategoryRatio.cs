@@ -11,6 +11,8 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 
 		public StatCategoryRatio(EStatCategory category, float value)
 		{
+			this.category = category;
+			this.value = value;
 		}
 	}
 }

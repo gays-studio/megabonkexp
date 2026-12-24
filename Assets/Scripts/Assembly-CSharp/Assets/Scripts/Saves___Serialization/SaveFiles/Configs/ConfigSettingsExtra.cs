@@ -6,6 +6,6 @@ namespace Assets.Scripts.Saves___Serialization.SaveFiles.Configs
 
 		public bool hasAcceptedPhotoSensitivity;
 
-		public string lastSteamLanguage;
+		public string lastSteamLanguage = "en";
 	}
 }

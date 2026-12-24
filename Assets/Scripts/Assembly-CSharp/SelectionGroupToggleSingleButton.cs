@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class SelectionGroupToggleSingleButton : MyButton
@@ -8,50 +6,38 @@ public class SelectionGroupToggleSingleButton : MyButton
 
 	public GameObject unselectableOverlay;
 
-	public bool canSelect
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B6BF3) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		set
-		{
-		}
-	}
+	public bool canSelect { get; set; } = true;
 
-	public bool isSelected
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B6C13) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isSelected { get; private set; } = true;
 
 	public void Select()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B68F4) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isSelected = true;
+		GameObject[] array = enableOnSelect;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].SetActive(true);
+		}
 	}
 
 	public void Deselect()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6784) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isSelected = false;
+		GameObject[] array = enableOnSelect;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].SetActive(false);
+		}
 	}
 
 	public override void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6C30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = true;
 	}
 
 	public override void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6C40) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isHovering = false;
 	}
 
 	protected override void OnClick()
@@ -60,11 +46,10 @@ public class SelectionGroupToggleSingleButton : MyButton
 
 	public void CanSelect(bool b)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AF13D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public SelectionGroupToggleSingleButton()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B6C60) is corrupt (Instance or field is null) and cannot be created as IL.");
+		canSelect = b;
+		if (unselectableOverlay != null)
+		{
+			unselectableOverlay.SetActive(!b);
+		}
 	}
 }

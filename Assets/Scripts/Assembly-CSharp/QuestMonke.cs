@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.MapGeneration;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class QuestMonke : MonoBehaviour
@@ -9,11 +10,11 @@ public class QuestMonke : MonoBehaviour
 
 	private Vector3 runDir;
 
-	private float speed;
+	private float speed = 12f;
 
 	public GameObject dissapearFx;
 
-	private float aliveTime;
+	private float aliveTime = 120f;
 
 	private float deadTime;
 
@@ -25,45 +26,105 @@ public class QuestMonke : MonoBehaviour
 
 	private bool isClimbingWall;
 
-	private float climbSpeed;
+	private float climbSpeed = 8f;
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DDBA4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		runDir = base.transform.forward;
+		deadTime = MyTime.time + aliveTime;
+		stopMusicAtTime = MyTime.time + 10f;
+		MusicController.Instance.RefreshFilter();
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DDC69) is corrupt (Mismatched instance parameter. Expecting an instance of MusicController, actually {'this' (function parameter, type QuestMonke)}) and cannot be created as IL.");
+		MusicController.Instance.RefreshFilter();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22DDCBF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (animator.GetCurrentAnimatorStateInfo(0).IsName("Walking"))
+		{
+			if (!isWalking)
+			{
+				isWalking = true;
+				rb.isKinematic = true;
+			}
+		}
+		else
+		{
+			isWalking = false;
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22DDD8B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isWalking)
+		{
+			return;
+		}
+		if (MyTime.paused)
+		{
+			if (!rb.isKinematic)
+			{
+				rb.isKinematic = true;
+				savedVelocity = rb.velocity;
+			}
+			return;
+		}
+		if (rb.isKinematic)
+		{
+			rb.isKinematic = false;
+			rb.velocity = savedVelocity;
+		}
+		TryClimb();
+		rb.velocity = new Vector3(runDir.x * speed, rb.velocity.y, runDir.z * speed);
+		if (isClimbingWall)
+		{
+			Vector3 normalized = (Vector3.up - runDir.normalized).normalized;
+			Quaternion b = Quaternion.FromToRotation(base.transform.up, normalized) * base.transform.rotation;
+			rb.MoveRotation(Quaternion.Slerp(rb.rotation, b, Time.fixedDeltaTime * 10f));
+		}
+		else if (Physics.Raycast(base.transform.position, Vector3.down, out RaycastHit hitInfo, 2f))
+		{
+			Vector3 normalized2 = Vector3.ProjectOnPlane(runDir, hitInfo.normal).normalized;
+			if (normalized2.sqrMagnitude > 0.001f)
+			{
+				Quaternion b2 = Quaternion.LookRotation(normalized2, hitInfo.normal);
+				rb.MoveRotation(Quaternion.Slerp(rb.rotation, b2, Time.fixedDeltaTime * 10f));
+			}
+		}
+		CheckDead();
+		isClimbingWall = false;
 	}
 
 	private void TryClimb()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DE639) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Physics.SphereCast(new Ray(base.transform.position + Vector3.up * 0.5f, runDir.normalized), 0.3f, 2.5f, GameManager.Instance.whatIsGroundAndObjects))
+		{
+			Vector3 velocity = rb.velocity;
+			velocity.y = climbSpeed;
+			rb.velocity = velocity;
+			isClimbingWall = true;
+		}
 	}
 
 	private void CheckDead()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DE917) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.transform.position.y < MapInfo.DespawnEnemyHeight())
+		{
+			Die();
+		}
+		if (MyTime.time > deadTime)
+		{
+			Die();
+		}
 	}
 
 	private void Die()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22DEA10) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type QuestMonke)}) and cannot be created as IL.");
-	}
-
-	public QuestMonke()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22DEA80) is corrupt (Instance or field is null) and cannot be created as IL.");
+		dissapearFx.SetActive(value: true);
+		dissapearFx.transform.SetParent(null);
+		UnityEngine.Object.Destroy(base.gameObject);
 	}
 }

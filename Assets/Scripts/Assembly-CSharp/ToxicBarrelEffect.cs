@@ -1,5 +1,6 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
 using UnityEngine;
 
 public class ToxicBarrelEffect : MonoBehaviour
@@ -8,31 +9,40 @@ public class ToxicBarrelEffect : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CF91A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemToxicBarrel.A_OnUse += OnUse;
+		ItemBase.A_ItemAdded += Refresh;
+		MyPlayer.A_PlayerInventoryInitialized += OnInventory;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22CFBFA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ItemToxicBarrel.A_OnUse -= OnUse;
+		ItemBase.A_ItemAdded -= Refresh;
+		MyPlayer.A_PlayerInventoryInitialized -= OnInventory;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CFE30) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Refresh(null);
 	}
 
 	private void OnInventory(PlayerInventory inv)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22CFF70) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Refresh(null);
 	}
 
 	private void Refresh(ItemBase obj)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CFE65) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null && MyPlayer.Instance.inventory.itemInventory != null)
+		{
+			int amount = MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.ToxicBarrel);
+			effectPlayer.gameObject.SetActive(amount > 0);
+		}
 	}
 
 	public void OnUse(float radius)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22CFF95) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		effectPlayer.transform.localScale = Vector3.one * radius;
+		effectPlayer.Play();
 	}
 }

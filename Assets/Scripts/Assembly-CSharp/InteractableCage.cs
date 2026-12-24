@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -20,26 +22,34 @@ public class InteractableCage : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230EA50) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		fx.transform.SetParent(null);
+		fx.SetActive(value: true);
+		collider.enabled = false;
+		meshRenderer.enabled = false;
+		audioSource.Stop();
+		audioSource.enabled = false;
+		monke.SetActive(value: true);
+		MyAchievements.TryUnlock("a_monke");
+		return true;
 	}
 
 	public override bool CanInteract()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230EB40) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return HasKey();
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230EBF8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return localizedString.GetLocalizedString();
 	}
 
 	private bool HasKey()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230EB6B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableCage()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230EC10) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.CageKey) > 0;
 	}
 }

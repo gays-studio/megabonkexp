@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class AlwaysUi : MonoBehaviour
@@ -21,12 +20,19 @@ public class AlwaysUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x235E777) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+		}
+		else
+		{
+			Instance = this;
+		}
 	}
 
 	public void OpenLanguageWindow()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x235E7E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		languageWindow.SetActive(true);
 	}
 
 	private void OnGUI()

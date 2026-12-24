@@ -1048,7 +1048,6 @@ namespace Rewired
 
 		public HOTASTemplate(object payload) : base(payload)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		static HOTASTemplate()

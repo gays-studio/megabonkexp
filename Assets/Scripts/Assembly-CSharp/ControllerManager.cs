@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility.Controllers;
 using UnityEngine;
 
 public class ControllerManager : MonoBehaviour
@@ -9,11 +9,22 @@ public class ControllerManager : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B8F87) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			Destroy(gameObject);
+			return;
+		}
+		Instance = this;
+		controllerGlyphs.Init();
 	}
 
 	public bool GetGlyph(KeyCode keycode, out Texture glyph)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B904F) is corrupt (Mismatched instance parameter. Expecting an instance of ControllerGlyphs, actually {'this' (function parameter, type ControllerManager)}) and cannot be created as IL.");
+		glyph = controllerGlyphs.GetGlyph(EControllerType.Xbox, keycode);
+		if (glyph == null)
+		{
+			glyph = controllerGlyphs.GetGlyph(EControllerType.PC, keycode);
+		}
+		return glyph != null;
 	}
 }

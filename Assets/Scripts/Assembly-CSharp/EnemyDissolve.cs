@@ -1,6 +1,6 @@
 using System;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class EnemyDissolve : MonoBehaviour
@@ -27,21 +27,52 @@ public class EnemyDissolve : MonoBehaviour
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21651FF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isDissolving || MyTime.paused)
+		{
+			return;
+		}
+		dissolveAmount += MyTime.deltaTime / dissolveDuration;
+		mpb.SetFloat("_DissolveAmount", dissolveAmount);
+		mpb.SetFloat("_DisplacementStrength", dissolveAmount * displaceTarget);
+		enemyRenderer.SetPropertyBlock(mpb, 0);
+		if (dissolveAmount >= 1f)
+		{
+			isDissolving = false;
+			dissolveAmount = 1f;
+			A_DissolveFinished?.Invoke();
+		}
 	}
 
 	public void StartDissolve()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2165354) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isDissolving)
+		{
+			isDissolving = true;
+			dissolveAmount = 0f;
+			if (enemyRenderer.sharedMaterial != dissolveMaterial)
+			{
+				enemyRenderer.sharedMaterial = dissolveMaterial;
+			}
+			mpb.SetFloat("_DissolveAmount", dissolveAmount);
+		}
 	}
 
 	public void Reset()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x216540C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (mpb == null)
+		{
+			mpb = new MaterialPropertyBlock();
+		}
+		isDissolving = false;
+		dissolveAmount = 0f;
+		displaceAmount = 0f;
+		mpb.SetFloat("_DissolveAmount", 0f);
+		mpb.SetFloat("_DisplacementStrength", dissolveAmount * displaceTarget);
 	}
 
 	public EnemyDissolve()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21654E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		dissolveDuration = 0.3f;
+		displaceTarget = 0.15f;
 	}
 }

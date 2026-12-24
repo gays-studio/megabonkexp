@@ -1,6 +1,6 @@
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ProjectileFirefield : ProjectileBase
@@ -15,16 +15,20 @@ public class ProjectileFirefield : ProjectileBase
 
 	public Firefield firefield;
 
-	private string damageSource;
+	private string damageSource = EWeapon.Flamewalker.ToString();
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2328F45) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float num = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * 4f;
+		Vector3 vector = base.transform.position + MyPlayer.Instance.playerRenderer.transform.forward * num * -0.5f;
+		base.transform.position = vector;
+		firefield.Set(vector, MyPlayer.Instance.GetFeetPosition(), num, GetDuration(), 0f, weaponBase, damageSource);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23290F8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return Vector3.zero;
 	}
 
 	protected override void MyFixedUpdate()
@@ -49,11 +53,6 @@ public class ProjectileFirefield : ProjectileBase
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
-	}
-
-	public ProjectileFirefield()
-	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23291B7) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type ProjectileFirefield)}) and cannot be created as IL.");
+		return false;
 	}
 }

@@ -1,5 +1,7 @@
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,25 +15,49 @@ public class InteractableUnlock : BaseInteractable
 
 	private bool done;
 
-	public bool useUnlock;
+	public bool useUnlock = true;
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311760) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.Start();
+		icon.texture = unlock.GetIcon();
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311811) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		if (useUnlock)
+		{
+			MyAchievements.TryUnlock(unlock.GetUnlockRequirement().internalName);
+		}
+		if (unlock is WeaponData weaponData)
+		{
+			MyPlayer.Instance.inventory.weaponInventory.AddWeapon(DataManager.Instance.GetWeapon(weaponData.eWeapon), null);
+		}
+		else if (unlock is TomeData tomeData)
+		{
+			MyPlayer.Instance.inventory.tomeInventory.AddTome(tomeData, tomeData.GetUpgradeOffer(ERarity.New), ERarity.New);
+		}
+		else if (unlock is ItemData itemData)
+		{
+			MyPlayer.Instance.inventory.itemInventory.AddItem(itemData.eItem);
+		}
+		else if (unlock is HatData hatData)
+		{
+			MyPlayer.Instance.playerRenderer.SetHat(hatData);
+		}
+		fx.transform.SetParent(null);
+		fx.SetActive(value: true);
+		UnityEngine.Object.Destroy(base.gameObject);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2311B78) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableUnlock()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2311BA0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return unlock.GetName();
 	}
 }

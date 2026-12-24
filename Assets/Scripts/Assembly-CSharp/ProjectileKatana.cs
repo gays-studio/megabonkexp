@@ -1,25 +1,46 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class ProjectileKatana : ProjectileBase
 {
-	public float testMultiplier;
+	public float testMultiplier = 1f;
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232A840) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		float range = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * 8f;
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, range, projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		Vector3 vector = enemy.meshRadius * 0.5f * UnityEngine.Random.insideUnitSphere;
+		base.transform.position = enemy.collider.ClosestPoint(MyPlayer.Instance.transform.position + vector);
+		CheckZone(weaponBase, projectileRadius, weaponAttack.prefabHit);
+		return true;
 	}
 
 	public void CheckZone(WeaponBase weaponBase, float radius, GameObject hitEffect = null)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232AA6D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, projectileRadius, out Collider[] buffer);
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out Enemy enemy) && !enemy.IsDead())
+			{
+				Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, normalized);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+			}
+		}
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232AD93) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.forward;
 	}
 
 	protected override void MyFixedUpdate()
@@ -36,12 +57,12 @@ public class ProjectileKatana : ProjectileBase
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232ADE5) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void StepMovement()
@@ -50,10 +71,5 @@ public class ProjectileKatana : ProjectileBase
 
 	protected override void CheckSpawnCollision()
 	{
-	}
-
-	public ProjectileKatana()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x232AE40) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

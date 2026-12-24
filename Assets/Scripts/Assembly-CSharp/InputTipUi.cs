@@ -1,75 +1,18 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Settings___Saves.SaveFiles;
+using Assets.Scripts.UI;
+using Assets.Scripts.Utility;
 using Assets.Scripts.Utility.Controllers;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class InputTipUi : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CShowTip_003Ed__17 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public InputTipUi _003C_003E4__this;
-
-		public InputTip inputTip;
-
-		private float _003Ct_003E5__2;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x236C454) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x236C4A4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CShowTip_003Ed__17(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x236BDB7) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236C470) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public MyGlyphDisplay glyphContainer;
 
 	public TextMeshProUGUI t_tip;
@@ -82,61 +25,142 @@ public class InputTipUi : MonoBehaviour
 
 	private string currentAction;
 
-	private float timeout;
+	private float timeout = 5f;
 
-	private float fadeTime;
+	private float fadeTime = 0.6f;
 
-	private float delay;
+	private float delay = 0.5f;
 
 	private bool isShowingTip;
 
 	private bool skipping;
 
-	private Queue<InputTip> tipQueue;
+	private Queue<InputTip> tipQueue = new Queue<InputTip>();
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x236AEDB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultPosition = base.transform.localPosition;
+		WeaponInventory.A_WeaponAdded = (Action<WeaponBase>)Delegate.Combine(WeaponInventory.A_WeaponAdded, new Action<WeaponBase>(OnWeaponAdded));
+		GameManager.A_RunStarted = (Action)Delegate.Combine(GameManager.A_RunStarted, new Action(OnRunStarted));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236B0E6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		WeaponInventory.A_WeaponAdded = (Action<WeaponBase>)Delegate.Remove(WeaponInventory.A_WeaponAdded, new Action<WeaponBase>(OnWeaponAdded));
+		GameManager.A_RunStarted = (Action)Delegate.Remove(GameManager.A_RunStarted, new Action(OnRunStarted));
 	}
 
 	public void SetTip(string tip, string action, float extraDelay = 0f)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236B255) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance.config.cfGameSettings.show_tips != 0)
+		{
+			tipQueue.Enqueue(new InputTip(tip, action, extraDelay));
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236B3D6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.paused)
+		{
+			return;
+		}
+		if (!isShowingTip && tipQueue.Count > 0)
+		{
+			StartCoroutine(ShowTip(tipQueue.Dequeue()));
+		}
+		if (!skipping && isShowingTip)
+		{
+			if (MyInputManager.GetButtonDown(currentAction))
+			{
+				SkipTip();
+			}
+			if (Mathf.Abs(MyInputManager.GetAxis(currentAction)) > 0.1f)
+			{
+				SkipTip();
+			}
+		}
+		base.transform.localScale = Vector3.Lerp(base.transform.localScale, Vector3.one, Time.deltaTime * 3f);
 	}
 
 	private void SkipTip()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236B7C1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		skipping = true;
+		base.transform.localScale = Vector3.one * 1.25f;
 	}
 
-	[IteratorStateMachine(typeof(_003CShowTip_003Ed__17))]
 	private IEnumerator ShowTip(InputTip inputTip)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x236B771) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (SaveManager.Instance.config.cfGameSettings.show_tips == 0)
+		{
+			yield break;
+		}
+		group.alpha = 0f;
+		isShowingTip = true;
+		skipping = false;
+		float t = 0f;
+		while (t < delay + inputTip.extraDelay)
+		{
+			t += MyTime.deltaTime;
+			yield return null;
+		}
+		glyphContainer.SetAction(inputTip.action);
+		t_tip.text = inputTip.tip;
+		t_tip.color = Color.white;
+		UiUtility.RebuildUi(base.transform);
+		base.transform.localScale = Vector3.one * 0.4f;
+		audio.Play();
+		t = 0f;
+		while (t < fadeTime)
+		{
+			t += MyTime.deltaTime;
+			group.alpha = Mathf.Lerp(0f, 1f, t / fadeTime);
+			base.transform.localPosition = defaultPosition + new Vector3(0f, Mathf.Lerp(-100f, 0f, Easing.OutCirc(t / fadeTime)), 0f);
+			yield return null;
+		}
+		group.alpha = 1f;
+		currentAction = inputTip.action;
+		t = 0f;
+		while (t < timeout)
+		{
+			t += MyTime.deltaTime;
+			if (skipping)
+			{
+				t_tip.color = Color.green;
+				break;
+			}
+			yield return null;
+		}
+		t = 0f;
+		while (t < delay)
+		{
+			t += MyTime.deltaTime;
+			yield return null;
+		}
+		t = 0f;
+		while (t < fadeTime)
+		{
+			t += MyTime.deltaTime;
+			group.alpha = Mathf.Lerp(1f, 0f, t / fadeTime);
+			yield return null;
+		}
+		currentAction = "";
+		isShowingTip = false;
 	}
 
 	private void OnWeaponAdded(WeaponBase weaponBase)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236B891) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.weaponData.hasCrosshair && weaponBase.level == 1)
+		{
+			SetTip(ConfigSettingsUtility.SettingNameToReadable("aim", SaveManager.Instance.config.cfControlSettings), "Aim", 1f);
+		}
 	}
 
 	private void OnRunStarted()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236B9CA) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InputTipUi()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x236BD0D) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance.stats.stats[EMyStat.runs.ToString()].value >= 3f))
+		{
+			SetTip(ConfigSettingsUtility.SettingNameToReadable("jump", SaveManager.Instance.config.cfControlSettings), "Jump", 10f);
+			SetTip(ConfigSettingsUtility.SettingNameToReadable("slide", SaveManager.Instance.config.cfControlSettings), "Slide", 15f);
+		}
 	}
 }

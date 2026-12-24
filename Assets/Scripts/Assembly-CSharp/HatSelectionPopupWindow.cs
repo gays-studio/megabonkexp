@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class HatSelectionPopupWindow : Window
@@ -20,41 +20,100 @@ public class HatSelectionPopupWindow : Window
 
 	private new void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ADD97) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		base.Update();
+		if (Input.GetKeyDown(KeyCode.Mouse0) && !RectTransformUtility.RectangleContainsScreenPoint(windowRect, Input.mousePosition, null))
+		{
+			CloseWindow();
+		}
 	}
 
 	public void FindStartButton(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23AD6E5) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (hatButtons == null)
+		{
+			return;
+		}
+		startBtn = hatButtons[0];
+		foreach (MyButtonHat hatButton in hatButtons)
+		{
+			if (hatButton.hatData == hatData)
+			{
+				startBtn = hatButton;
+				break;
+			}
+		}
+		foreach (MyButtonHat hatButton2 in hatButtons)
+		{
+			if (hatButton2.hatData == hatData)
+			{
+				hatButton2.SetSelected(true);
+			}
+			else
+			{
+				hatButton2.SetSelected(false);
+			}
+		}
 	}
 
 	public void RefreshHatButtons(List<HatData> availableHats, HatData selectedHat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x23AD088) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (hatButtons == null)
+		{
+			hatButtons = new List<MyButtonHat>();
+			hatButtons.Add(hatButtonPrefab.GetComponent<MyButtonHat>());
+		}
+		for (int i = 0; i < availableHats.Count; i++)
+		{
+			if (i >= hatButtons.Count)
+			{
+				MyButtonHat component = UnityEngine.Object.Instantiate(hatButtonPrefab, hatButtonPrefab.transform.parent).GetComponent<MyButtonHat>();
+				hatButtons.Add(component);
+			}
+			hatButtons[i].Set(availableHats[i]);
+			if (availableHats[i] == selectedHat)
+			{
+				startBtn = hatButtons[i];
+				hatButtons[i].SetSelected(true);
+			}
+			else
+			{
+				hatButtons[i].SetSelected(false);
+			}
+		}
+		FindAllButtonsInWindow();
 	}
 
 	public void HoverButton(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23ADE3A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		hatDataHover = hatData;
+		hatSelection.HoverHat(hatData);
 	}
 
 	public void StopHoverButton(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ADF3B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(hatDataHover != hatData))
+		{
+			hatDataHover = null;
+			hatSelection.HoverHat(selectedHatBeforeOpenWindow);
+		}
 	}
 
 	public void ClickButton(HatData hatData)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23AE00A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		selectedHatBeforeOpenWindow = hatData;
+		hatSelection.SelectHat(hatData);
+		CloseWindow();
 	}
 
 	private void CloseWindow()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23ADE13) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(false);
 	}
 
 	private new void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23AE083) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.OnDisable();
+		hatSelection.HoverHat(selectedHatBeforeOpenWindow);
+		ButtonManager.ForceHoverButton(b_hats);
 	}
 }

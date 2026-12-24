@@ -1,109 +1,185 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using Steamworks;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 
 public class LanguageStartup : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CSetLanguageCoroutine_003Ed__3 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23A0704) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23A0754) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CSetLanguageCoroutine_003Ed__3(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A067A) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23A0720) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239F143) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded = (Action)Delegate.Combine(SaveManager.A_SavesLoaded, new Action(OnSavesLoaded));
+		if (SaveManager.loaded)
+		{
+			OnSavesLoaded();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239F443) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded = (Action)Delegate.Remove(SaveManager.A_SavesLoaded, new Action(OnSavesLoaded));
 	}
 
 	private void OnSavesLoaded()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239F201) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance.config.hasSelectedLanguage)
+		{
+			CheckSteamLanguage();
+			return;
+		}
+		SaveManager.Instance.config.hasSelectedLanguage = true;
+		StartCoroutine(SetLanguageCoroutine());
 	}
 
-	[IteratorStateMachine(typeof(_003CSetLanguageCoroutine_003Ed__3))]
 	private IEnumerator SetLanguageCoroutine()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239F827) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return LocalizationSettings.InitializationOperation;
+		SetSystemLanguage();
 	}
 
 	private static void CheckSteamLanguage()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239F4E2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!SteamManager.IsInitialized())
+		{
+			MyLogger.LogError("Trying to check Steam language when Steam is not initialized..");
+			return;
+		}
+		string text = MapSteamLangToLocale(SteamApps.GetCurrentGameLanguage().ToLowerInvariant());
+		if (string.IsNullOrEmpty(text))
+		{
+			MyLogger.LogError("ERROR. Steam Language " + SteamApps.GetCurrentGameLanguage() + " has no mapping");
+		}
+		if (SaveManager.Instance.config.otherSettings.lastSteamLanguage != text)
+		{
+			SetLocale(text);
+			SaveManager.Instance.config.otherSettings.lastSteamLanguage = text;
+		}
 	}
 
 	public static void SetSystemLanguage()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23A01C2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		string text = null;
+		if (SteamManager.IsInitialized())
+		{
+			text = MapSteamLangToLocale(SteamApps.GetCurrentGameLanguage().ToLowerInvariant());
+			if (string.IsNullOrEmpty(text))
+			{
+				Debug.LogError("ERROR. Steam Language " + SteamApps.GetCurrentGameLanguage() + " has no mapping");
+			}
+			SaveManager.Instance.config.otherSettings.lastSteamLanguage = text;
+		}
+		if (string.IsNullOrEmpty(text))
+		{
+			text = MapSystemLangToLocale(Application.systemLanguage);
+			if (string.IsNullOrEmpty(text))
+			{
+				Debug.LogError("ERROR. OS Language " + SteamApps.GetCurrentGameLanguage() + " has no mapping");
+			}
+		}
+		if (!string.IsNullOrEmpty(text))
+		{
+			SetLocale(text);
+		}
 	}
 
 	private static void SetLocale(string loc)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239FED0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Locale locale = LocalizationSettings.AvailableLocales.GetLocale(loc);
+		if (locale != null)
+		{
+			LocalizationSettings.SelectedLocale = locale;
+			int language = LocalizationSettings.AvailableLocales.Locales.FindIndex((Locale l) => l.Identifier.Code == loc);
+			SaveManager.Instance.config.cfGameSettings.language = language;
+		}
+		else
+		{
+			Debug.LogError("Locale not found for code '" + loc + "'");
+		}
 	}
 
 	private static string MapSteamLangToLocale(string steamLang)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x239FA40) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		switch (steamLang)
+		{
+		case "english":
+			return "en";
+		case "french":
+			return "fr";
+		case "german":
+			return "de";
+		case "spanish":
+			return "es";
+		case "latam":
+			return "es-419";
+		case "italian":
+			return "it";
+		case "japanese":
+			return "ja";
+		case "koreana":
+		case "korean":
+			return "ko";
+		case "polish":
+			return "pl";
+		case "portuguese":
+		case "brazilian":
+			return "pt";
+		case "russian":
+			return "ru";
+		case "thai":
+			return "th";
+		case "turkish":
+			return "tr";
+		case "ukrainian":
+			return "uk";
+		case "czech":
+			return "cs";
+		case "schinese":
+			return "zh-Hans";
+		case "tchinese":
+			return "zh-Hant";
+		default:
+			return null;
+		}
 	}
 
 	private static string MapSystemLangToLocale(SystemLanguage lang)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x23A05BF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (lang)
+		{
+		case SystemLanguage.Czech:
+			return "cs";
+		case SystemLanguage.French:
+			return "fr";
+		case SystemLanguage.German:
+			return "de";
+		case SystemLanguage.Italian:
+			return "it";
+		case SystemLanguage.Japanese:
+			return "ja";
+		case SystemLanguage.Korean:
+			return "ko";
+		case SystemLanguage.Polish:
+			return "pl";
+		case SystemLanguage.Portuguese:
+			return "pt";
+		case SystemLanguage.Russian:
+			return "ru";
+		case SystemLanguage.Spanish:
+			return "es";
+		case SystemLanguage.Thai:
+			return "th";
+		case SystemLanguage.Turkish:
+			return "tr";
+		case SystemLanguage.Ukrainian:
+			return "uk";
+		case SystemLanguage.ChineseSimplified:
+			return "zh-Hans";
+		case SystemLanguage.ChineseTraditional:
+			return "zh-Hant";
+		default:
+			return "en";
+		}
 	}
 }

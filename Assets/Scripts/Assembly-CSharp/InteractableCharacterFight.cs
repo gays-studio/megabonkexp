@@ -1,6 +1,8 @@
+using System;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -24,36 +26,61 @@ public class InteractableCharacterFight : BaseInteractable
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2304F63) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2305093) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
 	}
 
 	private void OnEnemyDied(Enemy enemy, DamageContainer dc)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23051BA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (myEnemy == enemy)
+		{
+			MyAchievements.TryUnlock(character.GetUnlockRequirement().internalName);
+			if (enemyMat2 != null)
+			{
+				Material material = myEnemy.renderer.sharedMaterials[0];
+				myEnemy.renderer.sharedMaterials = new Material[1] { material };
+			}
+		}
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2305344) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		chargeFx.SetActive(true);
+		chargeFx.transform.SetParent(null);
+		Invoke("SpawnEnemy", 1f);
+		return true;
 	}
 
 	private void SpawnEnemy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2305422) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type InteractableCharacterFight)}) and cannot be created as IL.");
+		explodeFx.SetActive(true);
+		explodeFx.transform.SetParent(null);
+		myEnemy = EnemyManager.Instance.SpawnBoss(enemyData.enemyName, 0, EEnemyFlag.Boss, base.transform.position);
+		myEnemy.teleportTime = 0.25f;
+		if (MyAchievements.IsUnlocked(character.achievementRequirement))
+		{
+			myEnemy.SetSwarmMultiplierHp(1.5f);
+		}
+		if (enemyMat2 != null)
+		{
+			Material sharedMaterial = myEnemy.renderer.sharedMaterial;
+			Material material = new Material(enemyMat2);
+			myEnemy.renderer.sharedMaterials = new Material[2] { sharedMaterial, material };
+		}
+		base.gameObject.SetActive(false);
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23056D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public InteractableCharacterFight()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23056F0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return interactString.GetLocalizedString();
 	}
 }

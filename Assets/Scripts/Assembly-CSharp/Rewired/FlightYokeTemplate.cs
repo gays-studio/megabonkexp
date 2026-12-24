@@ -554,7 +554,6 @@ namespace Rewired
 
 		public FlightYokeTemplate(object payload) : base(payload)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		static FlightYokeTemplate()

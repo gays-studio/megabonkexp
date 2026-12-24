@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -12,11 +11,17 @@ public class TooltipNew : MonoBehaviour
 
 	public void Set(string text, RectTransform uiElement)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B0F6D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		tooltipTransform.gameObject.SetActive(true);
+		Vector3[] array = new Vector3[4];
+		uiElement.GetWorldCorners(array);
+		tooltipTransform.position = (array[1] + array[2]) * 0.5f;
+		t_tip.text = text;
+		textSizer.Refresh();
+		textSizer.Recalculate();
 	}
 
 	public void Hide()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B1078) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		tooltipTransform.gameObject.SetActive(false);
 	}
 }

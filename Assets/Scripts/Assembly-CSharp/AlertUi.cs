@@ -1,5 +1,8 @@
+using System;
 using Assets.Scripts.Game.Spawning;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning.New;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 
@@ -27,61 +30,109 @@ public class AlertUi : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2366B74) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SummonerController.A_SwarmStarted = (Action)Delegate.Combine(SummonerController.A_SwarmStarted, new Action(OnSwarmStarted));
+		SummonerController.A_FinalSwarmStarted = (Action)Delegate.Combine(SummonerController.A_FinalSwarmStarted, new Action(OnFinalSwarmStarted));
+		InteractableBossSpawner.A_BossSpawned = (Action)Delegate.Combine(InteractableBossSpawner.A_BossSpawned, new Action(SetAlertBoss));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2366D84) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SummonerController.A_SwarmStarted = (Action)Delegate.Remove(SummonerController.A_SwarmStarted, new Action(OnSwarmStarted));
+		SummonerController.A_FinalSwarmStarted = (Action)Delegate.Remove(SummonerController.A_FinalSwarmStarted, new Action(OnFinalSwarmStarted));
+		InteractableBossSpawner.A_BossSpawned = (Action)Delegate.Remove(InteractableBossSpawner.A_BossSpawned, new Action(SetAlertBoss));
 	}
 
 	private void OnSwarmStarted()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2366F15) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetAlert(EWaveType.Swarm);
 	}
 
 	private void OnFinalSwarmStarted()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2367085) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		SetAlert(EWaveType.FinalSwarm);
 	}
 
 	private void OnNewWave(EWaveType waveType)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2367098) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (waveType == EWaveType.Swarm || waveType == EWaveType.FinalSwarm)
+		{
+			SetAlert(waveType);
+		}
 	}
 
 	public void SetAlertBoss()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23670E6) is corrupt (Mismatched instance parameter. Expecting an instance of TMPro.TMP_Text, actually {'this' (function parameter, type AlertUi)}) and cannot be created as IL.");
+		t_alert.fontSize = 62f;
+		t_alert.color = bossColor;
+		audio.clip = c_boss;
+		t_alert.text = LocalizationUtility.GetLocalizedString("Game_HUD", "ALERT_BOSS");
+		AnimateAlert();
 	}
 
 	public void SetAlertTimesUp()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23672B6) is corrupt (Mismatched instance parameter. Expecting an instance of TMPro.TMP_Text, actually {'this' (function parameter, type AlertUi)}) and cannot be created as IL.");
+		t_alert.fontSize = 62f;
+		t_alert.color = bossColor;
+		audio.clip = c_finalSwarm;
+		t_alert.text = LocalizationUtility.GetLocalizedString("Game_HUD", "ALERT_TIME_UP");
+		AnimateAlert();
 	}
 
 	public void SetAlert(EWaveType waveType)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2366F5F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (waveType)
+		{
+		case EWaveType.Swarm:
+			t_alert.fontSize = 62f;
+			t_alert.color = swarmColor;
+			audio.clip = c_swarm;
+			t_alert.text = LocalizationUtility.GetLocalizedString("Game_HUD", "ALERT_SWARM");
+			break;
+		case EWaveType.FinalSwarm:
+			t_alert.fontSize = 62f;
+			t_alert.color = swarmFinalColor;
+			audio.clip = c_finalSwarm;
+			t_alert.text = LocalizationUtility.GetLocalizedString("Game_HUD", "ALERT_FINAL_SWARM");
+			break;
+		}
+		AnimateAlert();
 	}
 
 	private void AnimateAlert()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2367185) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		CancelInvoke();
+		audio.Play();
+		t_alert.gameObject.SetActive(true);
+		t_alert.transform.localScale = Vector3.zero;
+		audio.Play();
+		t_alert.CrossFadeAlpha(1f, 0f, true);
+		startedFade = false;
+		timer = 0f;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x236737A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!MyTime.paused && t_alert.gameObject.activeInHierarchy)
+		{
+			t_alert.alpha = Mathf.PingPong(Time.time * 4f, 1f) + 0.25f;
+			t_alert.transform.localScale = Vector3.Lerp(t_alert.transform.localScale, Vector3.one, Time.deltaTime * 8f);
+			timer += MyTime.deltaTime;
+			if (timer >= 2.5f && !startedFade)
+			{
+				StartFade();
+			}
+		}
 	}
 
 	private void StartFade()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2367680) is corrupt (Instance or field is null) and cannot be created as IL.");
+		startedFade = true;
+		t_alert.CrossFadeAlpha(0f, 1f, true);
+		Invoke("Disable", 1f);
 	}
 
 	private void Disable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23676D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		t_alert.gameObject.SetActive(false);
 	}
 }

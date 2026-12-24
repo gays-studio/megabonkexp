@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ResetTrail : MonoBehaviour
@@ -7,11 +6,17 @@ public class ResetTrail : MonoBehaviour
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356746) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (trailRenderer != null)
+		{
+			trailRenderer.Clear();
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23567D2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (trailRenderer == null)
+		{
+			trailRenderer = GetComponent<TrailRenderer>();
+		}
 	}
 }

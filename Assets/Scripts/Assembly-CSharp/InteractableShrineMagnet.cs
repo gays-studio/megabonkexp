@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableShrineMagnet : BaseInteractable
@@ -15,12 +15,22 @@ public class InteractableShrineMagnet : BaseInteractable
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230C993) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (done)
+		{
+			return false;
+		}
+		done = true;
+		interactFx.SetActive(true);
+		PickupManager.Instance.PickupAllXp();
+		Destroy(minimapIcon);
+		Destroy(shrineIcon);
+		Destroy(this);
+		return true;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230CA80) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHRINE_MAGNET");
 	}
 
 	public override bool ShowInDebug()
@@ -30,16 +40,15 @@ public class InteractableShrineMagnet : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230CABB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return debugName;
 	}
 
 	public InteractableShrineMagnet()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230CB10) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 
 	static InteractableShrineMagnet()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		debugName = "Magnet Shrines";
 	}
 }

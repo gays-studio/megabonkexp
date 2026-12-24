@@ -1,5 +1,7 @@
+using System;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class ProjectileRocket : ProjectileBase
@@ -10,22 +12,29 @@ public class ProjectileRocket : ProjectileBase
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232E38B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		rocket.A_ProjectileDone = (Action)Delegate.Combine(rocket.A_ProjectileDone, new Action(OnRocketDone));
 	}
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232E45B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+		if (enemy == null)
+		{
+			return false;
+		}
+		rocket.Set(base.transform.position, 0f, 0f, weaponBase, false, damageSource);
+		rocket.SetTarget(enemy);
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232E5E8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return Vector3.zero;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232E62B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		rocket.A_ProjectileDone = (Action)Delegate.Remove(rocket.A_ProjectileDone, new Action(OnRocketDone));
 	}
 
 	private void OnRocketDone()
@@ -51,6 +60,6 @@ public class ProjectileRocket : ProjectileBase
 
 	public ProjectileRocket()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232E757) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type ProjectileRocket)}) and cannot be created as IL.");
+		damageSource = EWeapon.Rockets.ToString();
 	}
 }

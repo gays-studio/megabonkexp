@@ -1,7 +1,13 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class CombatAura : ConstantAttack
 {
@@ -19,60 +25,111 @@ public class CombatAura : ConstantAttack
 
 	private float scaleTimer;
 
-	private float scaleOverTime;
+	private float scaleOverTime = 1f;
 
-	private float fadeMultiplier;
+	private float fadeMultiplier = 0.25f;
 
-	private float minSizeMultiplier;
+	private float minSizeMultiplier = 1.5f;
 
-	private float maxSizeMultiplier;
+	private float maxSizeMultiplier = 8f;
 
-	private float minCooldown;
+	private float minCooldown = 0.04f;
 
 	private float nextCheckDamageTime;
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2191E3E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		defaultColors = new Color[particles.Length];
+		for (int i = 0; i < particles.Length; i++)
+		{
+			defaultColors[i] = particles[i].startColor;
+		}
+		defaultRadius = base.transform.localScale.x;
+		UpdateSize();
+		UpdateCooldown();
 	}
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2192088) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.weaponData.eWeapon == weapon)
+		{
+			OnStatUpdate(stat);
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21920CA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (stat == EStat.AttackSpeed)
+		{
+			UpdateCooldown();
+		}
+		else if (stat == EStat.SizeMultiplier)
+		{
+			UpdateSize();
+		}
 	}
 
 	public override float GetAuraRotationSpeed()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2192148) is corrupt (ConstantDefinition: TypeSignature loading not supported for generic types because it's a mess.) and cannot be created as IL.");
+		return 2f;
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2191F99) is corrupt (Instance or field is null) and cannot be created as IL.");
+		oldRadius = radius;
+		scaleTimer = 0f;
+		radius = WeaponUtility.GetAttackSizeMultiplier(weaponBase) * defaultRadius;
+		base.transform.localScale = Vector3.one * radius;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21921EC) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (scaleTimer < 1f)
+		{
+			scaleTimer = Mathf.Min(1f, scaleTimer + MyTime.deltaTime / scaleOverTime);
+			float num = Mathf.Lerp(oldRadius, radius, Easing.InOutCirc(scaleTimer));
+			base.transform.localScale = Vector3.one * num;
+		}
 	}
 
 	private void UpdateCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2192054) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		cooldown = WeaponUtility.GetWeaponCooldown(weaponBase);
+		if (cooldown < minCooldown)
+		{
+			cooldown = minCooldown;
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219234B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public CombatAura()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21927BB) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(MyTime.time >= nextCheckDamageTime))
+		{
+			return;
+		}
+		nextCheckDamageTime = MyTime.time + cooldown;
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, radius, out Collider[] buffer);
+		if (enemiesInRadiusSafe <= 0)
+		{
+			return;
+		}
+		bool useSfx = true;
+		int num = 0;
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (EnemyManager.Instance.GetEnemy(buffer[i], out Enemy enemy) && !enemy.IsDeadOrDyingNextFrame())
+			{
+				Vector3 normalized = (enemy.transform.position - base.transform.position).normalized;
+				DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, normalized);
+				enemy.DamageFromPlayerWeapon(damageContainer);
+				if (num < 20)
+				{
+					Vector3 hitPos = buffer[i].ClosestPointOnBounds(MyPlayer.Instance.transform.position);
+					EffectManager.Instance.EnemyHitEffect(hitPos, normalized, (bool)enemy, weaponBase.weaponData.eWeapon, null, useSfx);
+					useSfx = false;
+					num++;
+				}
+			}
+		}
 	}
 }

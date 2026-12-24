@@ -1,7 +1,11 @@
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class ProjectileScythe : ProjectileBase
@@ -14,6 +18,8 @@ public class ProjectileScythe : ProjectileBase
 
 		public MeleeHit(Vector3 pos, Vector3 dir)
 		{
+			this.pos = pos;
+			this.dir = dir;
 		}
 	}
 
@@ -49,12 +55,32 @@ public class ProjectileScythe : ProjectileBase
 
 	protected override bool TryInit(int projectileIndex)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232E806) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.ParticleSystem, actually {'this' (function parameter, type ProjectileScythe)}) and cannot be created as IL.");
+		main = ps.main;
+		isThisHitBig = false;
+		if (nextHitIsBig)
+		{
+			nextHitIsBig = false;
+			isThisHitBig = true;
+			projectileRadius *= bigHitMultiplierSize;
+			base.transform.localScale *= bigHitMultiplierSize;
+			bigHitColor.a = main.startColor.color.a;
+			main.startColor = bigHitColor;
+		}
+		else
+		{
+			defaultColor.a = main.startColor.color.a;
+			main.startColor = defaultColor;
+		}
+		base.transform.position = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerRenderer.transform.forward + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+		base.transform.rotation = MyPlayer.Instance.playerRenderer.transform.rotation;
+		CheckZone(weaponBase, projectileRadius, weaponAttack.prefabHit);
+		useAudio = true;
+		return true;
 	}
 
 	protected override Vector3 GetMovementDirection()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232F313) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return base.transform.forward;
 	}
 
 	protected override void MyFixedUpdate()
@@ -63,7 +89,8 @@ public class ProjectileScythe : ProjectileBase
 
 	protected override void MyUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232F36D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerRenderer.transform.forward + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+		base.transform.rotation = MyPlayer.Instance.playerRenderer.transform.rotation;
 	}
 
 	protected override void FindMovementDirection()
@@ -72,22 +99,57 @@ public class ProjectileScythe : ProjectileBase
 
 	public void CheckZone(WeaponBase weaponBase, float radius, GameObject hitEffect = null)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x232ECAA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		_ = base.transform.right;
+		_ = base.transform.up;
+		_ = base.transform.forward;
+		WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, radius, out var buffer);
+		bool flag = hitEffect == null;
+		effectHits = new List<MeleeHit>();
+		for (int i = 0; i < enemiesInRadiusSafe; i++)
+		{
+			if (!EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+			{
+				continue;
+			}
+			Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+			DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, normalized);
+			if (isThisHitBig)
+			{
+				damageContainer.damage *= bigHitMultiplierDamage;
+			}
+			enemy.DamageFromPlayerWeapon(damageContainer);
+			effectHits.Add(new MeleeHit(buffer[i].ClosestPoint(base.transform.position), damageContainer.direction));
+			if (!flag)
+			{
+				Invoke("SpawnEffect", 0.1f);
+				flag = true;
+			}
+			if (!nextHitIsBig && enemy.IsDead() && enemy.IsElite() && MyTime.time >= nextBigHitReadyTime)
+			{
+				nextHitIsBig = true;
+				nextBigHitReadyTime = MyTime.time + bigHitCooldown;
+			}
+		}
 	}
 
 	private void SpawnEffect()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x232F5E6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (MeleeHit effectHit in effectHits)
+		{
+			weaponAttack.ProjectileHit(effectHit.pos, effectHit.dir, true, useAudio);
+			useAudio = false;
+		}
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x232F725) is corrupt (Return value is missing) and cannot be created as IL.");
+		return projectileRadius;
 	}
 
 	protected override bool CheckCollision(Collider collider, Vector3 normal)
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	protected override void StepMovement()
@@ -100,6 +162,12 @@ public class ProjectileScythe : ProjectileBase
 
 	public ProjectileScythe()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x232F7B5) is corrupt (Instance or field is null) and cannot be created as IL.");
+		colliderOffset = new Vector3(0f, 0f, 0.5f);
+		testMultiplier = 1f;
+		bigHitMultiplierSize = 1.5f;
+		bigHitMultiplierDamage = 2f;
+		bigHitCooldown = 2f;
+		effectHits = new List<MeleeHit>();
+		useAudio = true;
 	}
 }

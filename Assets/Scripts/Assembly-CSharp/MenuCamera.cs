@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class MenuCamera : MonoBehaviour
@@ -13,21 +12,23 @@ public class MenuCamera : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218285B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		camera.useOcclusionCulling = false;
+		currentTransform = defaultTransform;
 	}
 
 	public void GoToCharacters()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2182888) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		currentTransform = characterSelectionTransform;
 	}
 
 	public void GoToMain()
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21828A8) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		currentTransform = defaultTransform;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21828CC) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = Vector3.Lerp(base.transform.position, currentTransform.position, Time.deltaTime * 1.5f);
+		base.transform.rotation = Quaternion.Lerp(base.transform.rotation, currentTransform.rotation, Time.deltaTime * 1.5f);
 	}
 }

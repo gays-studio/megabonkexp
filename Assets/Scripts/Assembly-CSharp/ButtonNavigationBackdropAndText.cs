@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -36,37 +35,64 @@ public class ButtonNavigationBackdropAndText : MonoBehaviour, IButton, IPointerE
 
 	public void Select()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B71F6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (associatedContent != null)
+		{
+			associatedContent.SetActive(true);
+		}
+		if (isTabSelectable)
+		{
+			selected = true;
+			text.color = textSelectedColor * overlayMultiplier;
+			overlay.color = c_overlaySelected;
+		}
 	}
 
 	public void Deselect(IButton newButton)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B72FA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (associatedContent != null && newButton.GetAssociatedContent() != null)
+		{
+			associatedContent.SetActive(false);
+		}
+		selected = false;
+		text.color = textDefaultColor;
+		overlay.color = c_overlayDefault;
 	}
 
 	public Button GetButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B747D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (button == null)
+		{
+			button = GetComponent<Button>();
+		}
+		return button;
 	}
 
 	public GameObject GetAssociatedContent()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B74C4) is corrupt (Return value is missing) and cannot be created as IL.");
+		return associatedContent;
 	}
 
 	public bool IsTabSelectable()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23B74D3) is corrupt (Return value is missing) and cannot be created as IL.");
+		return isTabSelectable;
 	}
 
 	public void OnPointerEnter(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B74E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!selected)
+		{
+			overlay.color = c_overlayHover * overlayMultiplier;
+			desiredScale = Vector3.one * 1.05f;
+		}
 	}
 
 	public void OnPointerExit(PointerEventData eventData)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23B7598) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!selected)
+		{
+			overlay.color = c_overlayDefault;
+			desiredScale = Vector3.one;
+		}
 	}
 
 	public void OnPointerClick(PointerEventData eventData)
@@ -75,26 +101,41 @@ public class ButtonNavigationBackdropAndText : MonoBehaviour, IButton, IPointerE
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B762C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		transform.localScale = Vector3.Lerp(transform.localScale, desiredScale, Time.deltaTime * 18f);
 	}
 
 	public void Enable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B7716) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetButton().interactable = true;
+		if ((bool)overlay_disabled)
+		{
+			overlay_disabled.enabled = false;
+		}
 	}
 
 	public void Disable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B77A6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetButton().interactable = false;
+		if ((bool)overlay_disabled)
+		{
+			overlay_disabled.enabled = true;
+		}
 	}
 
 	public bool IsEnabled()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B7811) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return GetButton().interactable;
 	}
 
 	public ButtonNavigationBackdropAndText()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B7834) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isTabSelectable = true;
+		overlayMultiplier = 1f;
+		desiredScale = Vector3.one;
+		textDefaultColor = Color.white;
+		textSelectedColor = Color.cyan;
+		c_overlayDefault = new Color(0f, 0f, 0f, 0f);
+		c_overlayHover = new Color(0f, 0f, 0f, 0.25f);
+		c_overlaySelected = new Color(0f, 0f, 0f, 0.6f);
 	}
 }

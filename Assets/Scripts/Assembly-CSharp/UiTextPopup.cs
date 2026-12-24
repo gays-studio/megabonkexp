@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -10,13 +9,13 @@ public class UiTextPopup : MonoBehaviour
 
 	public CanvasGroup canvasGroup;
 
-	private float startFadeTime;
+	private float startFadeTime = 1f;
 
-	private float fadeTime;
+	private float fadeTime = 0.5f;
 
-	private float upSpeed;
+	private float upSpeed = 100f;
 
-	private float scaleSpeed;
+	private float scaleSpeed = 30f;
 
 	private Vector3 desiredScale;
 
@@ -30,31 +29,61 @@ public class UiTextPopup : MonoBehaviour
 
 	public Vector2 TransformCameraToOverlaySpace(Vector3 position)
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21B17C0) is corrupt (Return value is missing) and cannot be created as IL.");
+		return position;
 	}
 
 	public void SetTextCameraSpace(string text, Vector3 position, Color color, float desiredScale = 1f)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B17D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+		SetText(text, TransformCameraToOverlaySpace(position), color, desiredScale);
 	}
 
 	public void SetText(string text, Vector3 position, Color color, float desiredScale = 1f)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A6BB9) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type UiTextPopup)}) and cannot be created as IL.");
+		parent.SetActive(true);
+		sfx.Play();
+		upSpeed = 70f;
+		parent.transform.position = position;
+		t_text.color = color;
+		t_text.text = text;
+		fadeTimer = 0f;
+		fading = false;
+		this.desiredScale = Vector3.one * desiredScale;
+		parent.transform.localScale = Vector3.zero;
+		CancelInvoke();
+		Invoke("StartFade", startFadeTime);
 	}
 
 	private void StartFade()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B1800) is corrupt (Instance or field is null) and cannot be created as IL.");
+		fading = true;
+		fadeTimer = 0f;
+		Invoke("HideObject", fadeTime);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B185C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (fadeTimer < 1f)
+		{
+			if (fading)
+			{
+				fadeTimer += Time.deltaTime / fadeTime;
+				fadeTimer = Mathf.Clamp01(fadeTimer);
+				canvasGroup.alpha = Mathf.Lerp(1f, 0f, fadeTimer);
+			}
+			else
+			{
+				fadeTimer += Time.deltaTime / (fadeTime * 0.5f);
+				fadeTimer = Mathf.Clamp01(fadeTimer);
+				canvasGroup.alpha = Mathf.Lerp(0f, 1f, fadeTimer);
+			}
+		}
+		upSpeed = Mathf.Lerp(upSpeed, 0f, Time.deltaTime * 2.5f);
+		parent.transform.position += Vector3.up * Time.deltaTime * upSpeed;
+		parent.transform.localScale = Vector3.Lerp(parent.transform.localScale, desiredScale, Time.deltaTime * scaleSpeed);
 	}
 
 	private void HideObject()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B1AE8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		parent.SetActive(false);
 	}
 }

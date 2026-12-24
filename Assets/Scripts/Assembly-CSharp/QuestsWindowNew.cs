@@ -1,9 +1,14 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Assets.Scripts._Data.Progression;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 
 public class QuestsWindowNew : Window
@@ -54,51 +59,193 @@ public class QuestsWindowNew : Window
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23B2F78) is corrupt (Instance or field is null) and cannot be created as IL.");
+		base.Start();
+		achievementTab = EAchievementType.Characters;
+		toggleHideCompleted.Set(SaveManager.Instance.config.otherSettings.hideCompletedQuests);
+		Refresh();
+		tabNavigation.ButtonPressed(0, true);
+		tabVertNavigation.Set(tabNavigation.GetSelectedButton());
+		MyButtonQuest.A_Hover = (Action<MyButtonQuest>)Delegate.Combine(MyButtonQuest.A_Hover, new Action<MyButtonQuest>(OnQuestButtonHover));
+		ButtonNavigationSelectionOnly buttonNavigationSelectionOnly = tabNavigation;
+		buttonNavigationSelectionOnly.A_ButtonSelected = (Action<int>)Delegate.Combine(buttonNavigationSelectionOnly.A_ButtonSelected, new Action<int>(OnTabSelected));
+		MyButtonToggle myButtonToggle = toggleHideCompleted;
+		myButtonToggle.A_Toggled = (Action<bool>)Delegate.Combine(myButtonToggle.A_Toggled, new Action<bool>(OnToggle));
+		SaveManager.Instance.progression.menuMeta.hasVisitedQuests = true;
 	}
 
 	private new void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B3A01) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.OnEnable();
+		Refresh();
+		int num = MyAchievements.NumCompletedAchievements();
+		int num2 = MyAchievements.NumTotalAchievements();
+		t_totalProgress.text = $"{num:N0}/{num2:N0}";
+		float num3 = (float)num / (float)num2;
+		progressBar.transform.localScale = new Vector3(num3, 1f, 1f);
+		progressBar.color = MyColorUtility.GetRedToGreenGradient(num3);
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x23B3BB7) is corrupt (FieldRead is null) and cannot be created as IL.");
+		base.OnDestroy();
+		MyButtonQuest.A_Hover = (Action<MyButtonQuest>)Delegate.Remove(MyButtonQuest.A_Hover, new Action<MyButtonQuest>(OnQuestButtonHover));
+		ButtonNavigationSelectionOnly buttonNavigationSelectionOnly = tabNavigation;
+		buttonNavigationSelectionOnly.A_ButtonSelected = (Action<int>)Delegate.Remove(buttonNavigationSelectionOnly.A_ButtonSelected, new Action<int>(OnTabSelected));
+		MyButtonToggle myButtonToggle = toggleHideCompleted;
+		myButtonToggle.A_Toggled = (Action<bool>)Delegate.Remove(myButtonToggle.A_Toggled, new Action<bool>(OnToggle));
 	}
 
 	private void OnToggle(bool on)
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x23B3E2B) is corrupt (FieldRead is null) and cannot be created as IL.");
+		Refresh();
+		SaveManager.Instance.config.otherSettings.hideCompletedQuests = on;
 	}
 
 	private void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23B34E9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<MyAchievement> list = DataManager.Instance.unsortedAchievements.Where((MyAchievement a) => a.achievementType == achievementTab && a.isEnabled).ToList();
+		list.Sort(delegate(MyAchievement a, MyAchievement b)
+		{
+			bool flag = a.IsUnlocked() && !a.IsClaimed();
+			bool flag2 = b.IsUnlocked() && !b.IsClaimed();
+			if (flag != flag2)
+			{
+				return (!flag) ? 1 : (-1);
+			}
+			if (toggleHideCompleted.IsOn())
+			{
+				int num2 = a.IsClaimed().CompareTo(b.IsClaimed());
+				if (num2 != 0)
+				{
+					return num2;
+				}
+			}
+			return a.CompareTo(b);
+		});
+		if (questButtons == null)
+		{
+			questButtons = new List<MyButtonQuest>();
+			questButtons.Add(questPrefab.GetComponent<MyButtonQuest>());
+		}
+		foreach (MyButtonQuest questButton in questButtons)
+		{
+			questButton.gameObject.SetActive(false);
+		}
+		int num = 0;
+		for (int i = 0; i < list.Count; i++)
+		{
+			if (list[i].IsVisible())
+			{
+				if (num >= questButtons.Count)
+				{
+					MyButtonQuest component = UnityEngine.Object.Instantiate(questPrefab, questPrefab.transform.parent).GetComponent<MyButtonQuest>();
+					questButtons.Add(component);
+				}
+				questButtons[num].gameObject.SetActive(true);
+				questButtons[num].Set(list[i]);
+				num++;
+			}
+		}
 	}
 
 	private void CreateTabs()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B2603) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Array values = Enum.GetValues(typeof(EAchievementType));
+		tabsEnums = new List<EAchievementType>();
+		foreach (EAchievementType type in values)
+		{
+			if (DataManager.Instance.unsortedAchievements.Any((MyAchievement a) => a.achievementType == type && a.isEnabled && a.IsVisible()))
+			{
+				tabsEnums.Add(type);
+			}
+		}
+		tabsEnums.Sort((EAchievementType a, EAchievementType b) => GetAchievementTypeIndex((int)a).CompareTo(GetAchievementTypeIndex((int)b)));
+		for (int i = 0; i < tabsEnums.Count; i++)
+		{
+			GameObject gameObject = ((i != 0) ? UnityEngine.Object.Instantiate(tabPrefab, tabPrefab.transform.parent) : tabPrefab);
+			MyButtonTabsQuest component = gameObject.GetComponent<MyButtonTabsQuest>();
+			component.text.GetComponent<LocalizeStringEvent>().StringReference = GetTabLocalizedString(tabsEnums[i]);
+			component.Set(tabsEnums[i]);
+		}
+		for (int j = 0; j < tabsEnums.Count; j++)
+		{
+			Button component2 = tabNavigation.transform.GetChild(j).GetComponent<Button>();
+			Navigation navigation = component2.navigation;
+			if (j > 0)
+			{
+				navigation.selectOnLeft = tabNavigation.transform.GetChild(j - 1).GetComponent<Button>();
+			}
+			if (j < tabsEnums.Count - 1)
+			{
+				navigation.selectOnRight = tabNavigation.transform.GetChild(j + 1).GetComponent<Button>();
+			}
+			if (j >= tabsEnums.Count - 1)
+			{
+				navigation.selectOnRight = backBtn;
+			}
+			component2.navigation = navigation;
+		}
 	}
 
 	private void OnTabSelected(int index)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23B3F5C) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		achievementTab = tabsEnums[index];
+		Refresh();
+		tabVertNavigation.Set(tabNavigation.GetSelectedButton());
 	}
 
 	private void OnQuestButtonHover(MyButtonQuest btn)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x23B3FA4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		startBtn = btn;
 	}
 
 	private int GetAchievementTypeIndex(int index)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x23B3FB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (index)
+		{
+		case 0:
+			return 4;
+		case 1:
+			return 0;
+		case 2:
+			return 1;
+		case 3:
+			return 5;
+		case 4:
+			return 3;
+		case 5:
+			return 2;
+		case 6:
+			return 6;
+		case 7:
+			return 7;
+		default:
+			return -1;
+		}
 	}
 
 	private LocalizedString GetTabLocalizedString(EAchievementType achType)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x23B3EB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (achType)
+		{
+		case EAchievementType.General:
+			return localizedGeneral;
+		case EAchievementType.Characters:
+			return localizedCharacters;
+		case EAchievementType.Weapons:
+			return localizedWeapons;
+		case EAchievementType.Challenges:
+			return localizedChallenges;
+		case EAchievementType.Items:
+			return localizedItems;
+		case EAchievementType.Tomes:
+			return localizedTomes;
+		case EAchievementType.Skins:
+			return localizedSkins;
+		case EAchievementType.Hats:
+			return localizedHats;
+		default:
+			return null;
+		}
 	}
 }

@@ -14,6 +14,6 @@ namespace Assets.Scripts._Data.Hats
 
 		public Vector3 rot;
 
-		public Vector3 scale;
+		public Vector3 scale = Vector3.one;
 	}
 }

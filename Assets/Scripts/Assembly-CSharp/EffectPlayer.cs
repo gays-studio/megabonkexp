@@ -1,10 +1,10 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class EffectPlayer : MonoBehaviour
 {
-	public float psMinInterval;
+	public float psMinInterval = 0.1f;
 
 	public ParticleSystem ps;
 
@@ -20,21 +20,43 @@ public class EffectPlayer : MonoBehaviour
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2355994) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (playOnEnable)
+		{
+			Play();
+		}
 	}
 
 	public void Play()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2355A3B) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.ParticleSystem, actually {'this' (function parameter, type EffectPlayer)}) and cannot be created as IL.");
+		if (!(nextPlayTime > MyTime.time))
+		{
+			nextPlayTime = MyTime.time + psMinInterval;
+			ps.Play();
+			if (audioSpamFilter != null)
+			{
+				audioSpamFilter.OnEnable();
+			}
+			else if (randomSfx != null)
+			{
+				randomSfx.Play();
+			}
+			A_Played?.Invoke();
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2355B5B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public EffectPlayer()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2355C30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (ps == null)
+		{
+			ps = GetComponent<ParticleSystem>();
+		}
+		if (audioSpamFilter == null)
+		{
+			audioSpamFilter = GetComponent<AudioSpamFilter>();
+		}
+		if (randomSfx == null)
+		{
+			randomSfx = GetComponent<RandomSfx>();
+		}
 	}
 }

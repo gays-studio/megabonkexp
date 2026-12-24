@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Interactables;
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI.Localization;
 using UnityEngine;
 
 public class InteractableBossSpawner : BaseInteractable
@@ -26,46 +29,79 @@ public class InteractableBossSpawner : BaseInteractable
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2303E49) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
+		DetectInteractables.A_Interacted = (Action<BaseInteractable, bool>)Delegate.Combine(DetectInteractables.A_Interacted, new Action<BaseInteractable, bool>(OnInteractable));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2304069) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
+		DetectInteractables.A_Interacted = (Action<BaseInteractable, bool>)Delegate.Remove(DetectInteractables.A_Interacted, new Action<BaseInteractable, bool>(OnInteractable));
 	}
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2304200) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.Start();
+		preventObjectsSpawningHere.SetActive(false);
 	}
 
 	private void OnEnemyReleasedFromPool(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2304299) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (bossEnemies == null || !bossEnemies.Contains(enemy))
+		{
+			return;
+		}
+		bossEnemies.Remove(enemy);
+		numBossesDefeated++;
+		if (bossEnemies.Count == 0)
+		{
+			PickupManager.Instance.PickupAllXp();
+			if (CanSpawnPortal())
+			{
+				portal.SetActive(true);
+				UiManager.Instance.objectiveArrow.SetTarget(portal.transform, Vector3.up * 2f, 8f, 60f);
+			}
+			A_BossDefeated?.Invoke(CanSpawnPortal());
+			A_NumBossesDefeated?.Invoke(numBossesDefeated);
+		}
 	}
 
 	private bool CanSpawnPortal()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x230465D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int mapTierIndex = MapController.runConfig.mapTierIndex;
+		int stageIndex = MapController.GetStageIndex();
+		if (!MapController.IsLastStage())
+		{
+			return stageIndex < mapTierIndex;
+		}
+		return false;
 	}
 
 	public override bool Interact()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230477F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 normalized = VectorExtensions.XZVector(base.transform.position - MyPlayer.Instance.transform.position).normalized;
+		Vector3 pos = base.transform.position + normalized * 7f;
+		bossEnemies = EnemyManager.Instance.summonerController.SpawnStageBoss(pos);
+		minimapIcon.gameObject.SetActive(false);
+		base.gameObject.tag = "Untagged";
+		A_BossSpawned?.Invoke();
+		return true;
 	}
 
 	private void OnInteractable(BaseInteractable interactable, bool success)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2304A90) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (success && interactable is InteractableShrineCursed)
+		{
+			bossCurseFx.SetActive(true);
+		}
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2304B30) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Interactables", "SPAWN_BOSS");
 	}
 
 	public InteractableBossSpawner()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2304B40) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

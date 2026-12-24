@@ -1,8 +1,10 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class HealthUI : MonoBehaviour
 {
@@ -20,51 +22,114 @@ public class HealthUI : MonoBehaviour
 
 	public TextMeshProUGUI t_shield;
 
-	public bool followPlayer;
+	public bool followPlayer = true;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B598B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultPosition = base.transform.localPosition;
+		if (SaveManager.Instance != null && SaveManager.Instance.config != null)
+		{
+			SetHealthBarColor((EHpBarColor)SaveManager.Instance.config.cfGameSettings.hp_bar_color);
+		}
+		PlayerHealth.A_TakeDamage += OnDamageTaken;
+		PlayerHealth.A_MaxValuesChanged += OnMaxValuesChanged;
+		PlayerHealth.A_Heal += OnHeal;
+		PlayerHealth.A_OverhealUpdate += OnOverhealChanged;
+		MyPlayer.A_PlayerInventoryInitialized += OnPlayerInventoryInit;
+		SpawnPlayerPortal.A_PortalOpen += OnPortalOpen;
+		SpawnPlayerPortal.A_PortalClosed += OnPortalClose;
+		CurrentSettings.A_SettingUpdated += OnSettingUpdated;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21B62ED) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_TakeDamage -= OnDamageTaken;
+		PlayerHealth.A_MaxValuesChanged -= OnMaxValuesChanged;
+		MyPlayer.A_PlayerInventoryInitialized -= OnPlayerInventoryInit;
+		PlayerHealth.A_Heal -= OnHeal;
+		PlayerHealth.A_OverhealUpdate -= OnOverhealChanged;
+		SpawnPlayerPortal.A_PortalOpen -= OnPortalOpen;
+		SpawnPlayerPortal.A_PortalClosed -= OnPortalClose;
+		CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
 	}
 
 	private void OnPlayerInventoryInit(PlayerInventory inventory)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B68A4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		UpdateBars(inventory.playerHealth);
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B6C6E) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type HealthUI)}) and cannot be created as IL.");
+		if (GameManager.Instance.GetPlayerInventory() != null)
+		{
+			UpdateBars(GameManager.Instance.GetPlayerInventory().playerHealth);
+		}
+		RefreshHud();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B6F1D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!followPlayer)
+		{
+			return;
+		}
+		Transform transform = GameManager.Instance.GetPlayer().transform;
+		Transform transform2 = PlayerCamera.Instance.transform;
+		Vector3 forward = transform2.forward;
+		float num = Vector3.Angle(forward, Vector3.up);
+		if (forward.y < 0f)
+		{
+			Vector3 normalized = VectorExtensions.XZVector(transform2.position - transform.position).normalized;
+			float num2 = 1f - (180f - num) / 90f;
+			base.transform.localPosition = defaultPosition + normalized * num2 * 2f;
+		}
 	}
 
 	private void UpdateBars(PlayerHealth ph)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B68FF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		UpdateHealthBar(healthBar, ph.hp, ph.maxHp);
+		if (t_hp != null)
+		{
+			t_hp.text = $"{ph.GetCombinedHp():N0}/{ph.GetCombinedMaxHp():N0}";
+		}
+		if (ph.maxShield > 0f)
+		{
+			if (!shieldBar.parent.gameObject.activeInHierarchy)
+			{
+				shieldBar.parent.gameObject.SetActive(true);
+			}
+			UpdateHealthBar(shieldBar, ph.shield, ph.maxShield);
+			if (t_shield != null)
+			{
+				t_shield.text = $"{ph.shield:N0}/{ph.maxShield:N0}";
+			}
+		}
+		else
+		{
+			shieldBar.parent.gameObject.SetActive(false);
+		}
+		UpdateHealthBar(overhealBar, ph.overheal, (float)ph.maxHp + ph.maxOverheal);
 	}
 
 	private void UpdateHealthBar(Transform bar, float value, float max)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B7382) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bar.transform.localScale = new Vector3(value / max, 1f, 1f);
 	}
 
 	private void OnPortalOpen()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B73D5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (followPlayer)
+		{
+			base.gameObject.SetActive(false);
+		}
 	}
 
 	private void OnPortalClose()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B7405) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (followPlayer)
+		{
+			base.gameObject.SetActive(true);
+		}
 	}
 
 	private void OnHeal(PlayerHealth ph, float amount, bool isShield)
@@ -89,21 +154,27 @@ public class HealthUI : MonoBehaviour
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B74C1) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "hp_bar_color")
+		{
+			SetHealthBarColor((EHpBarColor)newValue);
+		}
+		if (settingName == "show_hud")
+		{
+			RefreshHud();
+		}
 	}
 
 	private void RefreshHud()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21B6CE6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance != null && SaveManager.Instance.config != null && SaveManager.Instance.config.cfGameSettings != null && canvasGroup != null)
+		{
+			canvasGroup.alpha = ((SaveManager.Instance.config.cfGameSettings.show_hud == 1) ? 1f : 0f);
+		}
 	}
 
 	private void SetHealthBarColor(EHpBarColor color)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21B615F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
-	}
-
-	public HealthUI()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21B7530) is corrupt (Instance or field is null) and cannot be created as IL.");
+		Color healthBarColor = MyColorUtility.GetHealthBarColor(color);
+		healthBar.GetComponent<RawImage>().color = healthBarColor;
 	}
 }

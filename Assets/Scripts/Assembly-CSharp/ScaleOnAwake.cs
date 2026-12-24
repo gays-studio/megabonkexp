@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class ScaleOnAwake : MonoBehaviour
 {
@@ -11,21 +11,30 @@ public class ScaleOnAwake : MonoBehaviour
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356BAB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (defaultScale == Vector3.zero)
+		{
+			FindScale();
+		}
+		base.transform.localScale = Vector3.zero;
+		t = 0f;
 	}
 
 	private void FindScale()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356C36) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		defaultScale = base.transform.localScale;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2356C84) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(t >= 1f))
+		{
+			t += Time.deltaTime / scaleTime;
+			base.transform.localScale = Vector3.Lerp(base.transform.localScale, defaultScale, Easing.InOutCirc(Mathf.Clamp01(t)));
+		}
 	}
 
 	public ScaleOnAwake()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2356EA0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		scaleTime = 0.5f;
 	}
 }

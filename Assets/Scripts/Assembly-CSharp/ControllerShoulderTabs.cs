@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 public class ControllerShoulderTabs : MonoBehaviour
@@ -9,16 +9,35 @@ public class ControllerShoulderTabs : MonoBehaviour
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23994D2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (parentWindow == null)
+		{
+			parentWindow = GetComponentInParent<Window>();
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x239957F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (parentWindow == null || WindowManager.activeWindow != parentWindow || (KeyListener.Instance != null && KeyListener.Instance.IsListening()))
+		{
+			return;
+		}
+		if (MyInputManager.GetButtonDown(MyInputManager.UIShoulderLeft))
+		{
+			ShoulderNav(-1);
+		}
+		else if (MyInputManager.GetButtonDown(MyInputManager.UIShoulderRight))
+		{
+			ShoulderNav(1);
+		}
 	}
 
 	private void ShoulderNav(int dir)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x2399717) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int current = tabs.current;
+		if ((dir >= 0 || current > 0) && (dir <= 0 || current < tabs.GetNumButtons() - 1))
+		{
+			tabs.ButtonPressed(tabs.current + dir);
+			ButtonManager.ForceHoverButton(tabs.GetSelectedButton().GetComponent<MyButton>());
+		}
 	}
 }
