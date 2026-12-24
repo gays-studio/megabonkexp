@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 
 namespace Rewired
 {
@@ -17,7 +16,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C5A10) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(0);
 			}
 		}
 
@@ -25,7 +24,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C5A53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(1);
 			}
 		}
 
@@ -33,7 +32,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C5A93) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(2);
 			}
 		}
 
@@ -44,7 +43,7 @@ namespace Rewired
 
 		static FlightPedalsTemplate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C5AF2) is corrupt (Mismatched instance parameter. Expecting an instance of System.Guid, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			typeGuid = new Guid("f6fe76f8-be2a-4db2-b853-9e3652075913");
 		}
 	}
 }

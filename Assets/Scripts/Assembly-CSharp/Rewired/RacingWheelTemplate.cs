@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 
 namespace Rewired
 {
@@ -103,7 +102,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2BD0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(0);
 			}
 		}
 
@@ -111,7 +110,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2C13) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(1);
 			}
 		}
 
@@ -119,7 +118,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2C53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(2);
 			}
 		}
 
@@ -127,7 +126,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2C93) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateAxis>(3);
 			}
 		}
 
@@ -135,7 +134,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2CD3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(4);
 			}
 		}
 
@@ -143,7 +142,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2D13) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(5);
 			}
 		}
 
@@ -151,7 +150,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2D53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(6);
 			}
 		}
 
@@ -159,7 +158,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2D93) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(7);
 			}
 		}
 
@@ -167,7 +166,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2DD3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(8);
 			}
 		}
 
@@ -175,7 +174,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2E13) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(9);
 			}
 		}
 
@@ -183,7 +182,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2E53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(10);
 			}
 		}
 
@@ -191,7 +190,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2E93) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(11);
 			}
 		}
 
@@ -199,7 +198,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2ED3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(12);
 			}
 		}
 
@@ -207,7 +206,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2F13) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(13);
 			}
 		}
 
@@ -215,7 +214,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2F53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(14);
 			}
 		}
 
@@ -223,7 +222,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2F93) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(15);
 			}
 		}
 
@@ -231,7 +230,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C2FD3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(16);
 			}
 		}
 
@@ -239,7 +238,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3013) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(17);
 			}
 		}
 
@@ -247,7 +246,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3053) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(18);
 			}
 		}
 
@@ -255,7 +254,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3093) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(19);
 			}
 		}
 
@@ -263,7 +262,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C30D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(20);
 			}
 		}
 
@@ -271,7 +270,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3113) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(21);
 			}
 		}
 
@@ -279,7 +278,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3153) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(22);
 			}
 		}
 
@@ -287,7 +286,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3193) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(23);
 			}
 		}
 
@@ -295,7 +294,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C31D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(24);
 			}
 		}
 
@@ -303,7 +302,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3213) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(25);
 			}
 		}
 
@@ -311,7 +310,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3253) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(26);
 			}
 		}
 
@@ -319,7 +318,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3293) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(27);
 			}
 		}
 
@@ -327,7 +326,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C32D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(28);
 			}
 		}
 
@@ -335,7 +334,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3313) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(29);
 			}
 		}
 
@@ -343,7 +342,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3353) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(30);
 			}
 		}
 
@@ -351,7 +350,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3393) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(31);
 			}
 		}
 
@@ -359,7 +358,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C33D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(32);
 			}
 		}
 
@@ -367,7 +366,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3413) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(33);
 			}
 		}
 
@@ -375,7 +374,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3453) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(34);
 			}
 		}
 
@@ -383,7 +382,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3493) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(35);
 			}
 		}
 
@@ -391,7 +390,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C34D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(44);
 			}
 		}
 
@@ -399,7 +398,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3513) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(36);
 			}
 		}
 
@@ -407,7 +406,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3553) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(37);
 			}
 		}
 
@@ -415,7 +414,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3593) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(38);
 			}
 		}
 
@@ -423,7 +422,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C35D3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateButton>(43);
 			}
 		}
 
@@ -431,7 +430,7 @@ namespace Rewired
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3613) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return GetElement<IControllerTemplateDPad>(45);
 			}
 		}
 
@@ -442,7 +441,7 @@ namespace Rewired
 
 		static RacingWheelTemplate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C3672) is corrupt (Mismatched instance parameter. Expecting an instance of System.Guid, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			typeGuid = new Guid("104e31d8-9115-4dd5-a398-2e54d35e6c83");
 		}
 	}
 }
