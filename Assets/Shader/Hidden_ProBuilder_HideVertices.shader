@@ -1,71 +1,44 @@
 Shader "Hidden/ProBuilder/HideVertices"
 {
-	Properties
-	{
-	}
-	SubShader
-	{
-		Tags { "IGNOREPROJECTOR" = "true" "RenderType" = "Geometry" }
-		Pass
-		{
-			Tags { "IGNOREPROJECTOR" = "true" "RenderType" = "Geometry" }
-			Fog
-			{
-				Color [unity_FogColor]
-				Density [unity_FogDensity]
-				Range [unity_FogStart], [unity_FogEnd]
-			}
-			GpuProgramID 39047
+    SubShader
+    {
+        Tags { "IgnoreProjector"="True" "RenderType"="Geometry" }
+        Lighting Off
+        ZTest On
+        ZWrite On
+        Cull Back
 
-			HLSLPROGRAM
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
 
-			// https://docs.unity3d.com/Manual/SL-PragmaDirectives.html
-			#pragma vertex vert
-			#pragma fragment frag
+            struct appdata
+            {
+                float4 vertex : POSITION;
+            };
 
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+            };
 
-			static float4 gl_Position;
-			struct Vertex_Stage_Output
-			{
-				float4 gl_Position : SV_Position;
-			};
+            v2f vert (appdata v)
+            {
+                v2f o;
+                o.pos = fixed4(0,0,0,0);
 
-			void vert_main()
-			{
-				gl_Position = 0.0f.xxxx;
-			}
+                return o;
+            }
 
-			Vertex_Stage_Output vert()
-			{
-				vert_main();
-				Vertex_Stage_Output stage_output;
-				stage_output.gl_Position = gl_Position;
-				return stage_output;
-			}
+            half4 frag (v2f i) : COLOR
+            {
+                return fixed4(0,0,0,0);
+            }
 
-
-			static float4 fragment_output_0;
-
-			struct Fragment_Stage_Output
-			{
-				float4 fragment_output_0 : SV_Target0;
-			};
-
-			void frag_main()
-			{
-				fragment_output_0 = 0.0f.xxxx;
-			}
-
-			Fragment_Stage_Output frag()
-			{
-				frag_main();
-				Fragment_Stage_Output stage_output;
-				stage_output.fragment_output_0 = fragment_output_0;
-				return stage_output;
-			}
-
-
-			ENDHLSL
-		}
-	}
+            ENDCG
+        }
+    }
 }

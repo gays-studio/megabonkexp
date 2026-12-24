@@ -138,57 +138,97 @@ Shader "MK/Toon/Built-in/Standard/Physically Based + Outline" {
 		[HideInInspector] _MainTex ("", 2D) = "white" {}
 		[HideInInspector] _Color ("", Vector) = (1,1,1,1)
 	}
-	//DummyShaderTextExporter
-	SubShader{
-		Tags { "RenderType"="Opaque" }
+	SubShader
+	{
+		Tags { "RenderType"="Opaque" "Queue"="Geometry" }
 		LOD 200
+
+		Stencil
+		{
+			Ref [_StencilRef]
+			ReadMask [_StencilReadMask]
+			WriteMask [_StencilWriteMask]
+			Comp [_StencilComp]
+			Pass [_StencilPass]
+			Fail [_StencilFail]
+			ZFail [_StencilZFail]
+		}
 
 		Pass
 		{
-			HLSLPROGRAM
-			#pragma vertex vert
-			#pragma fragment frag
+			Name "FORWARD"
+			Tags { "LightMode"="ForwardBase" }
+			Cull [_RenderFace]
+			Blend [_BlendSrc] [_BlendDst]
+			ZWrite [_ZWrite]
+			ZTest [_ZTest]
 
-			float4x4 unity_ObjectToWorld;
-			float4x4 unity_MatrixVP;
-			float4 _MainTex_ST;
+			CGPROGRAM
+			#pragma target 3.0
+			#pragma vertex MKVertBase
+			#pragma fragment MKFragBase
+			#pragma multi_compile_fwdbase
+			#pragma multi_compile_fog
+			#pragma multi_compile_instancing
+			#pragma shader_feature_local _ _MK_ALBEDO_MAP
+			#pragma shader_feature_local _ _MK_ALPHA_CLIPPING
+			#pragma shader_feature_local _ _MK_WRAPPED_DIFFUSE
+			#pragma shader_feature_local _ _MK_LIGHT_CEL _MK_LIGHT_BANDED _MK_LIGHT_RAMP
+			#pragma shader_feature_local _ _MK_ENVIRONMENT_REFLECTIONS_AMBIENT
+			#pragma shader_feature_local _ _MK_SPECULAR_ISOTROPIC
+			#pragma shader_feature_local _ _MK_EMISSION
+			#pragma shader_feature_local _ _MK_EMISSION_MAP
+			#pragma shader_feature_local _ _MK_RIM_DEFAULT _MK_RIM_SPLIT
+			#pragma shader_feature_local _ _MK_IRIDESCENCE_DEFAULT _IRIDESCENCE_ON
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_SINE _MK_VERTEX_ANIMATION_PULSE _MK_VERTEX_ANIMATION_NOISE
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_STUTTER
+			#pragma shader_feature_local _ _MK_DISSOLVE_DEFAULT _MK_DISSOLVE_BORDER_COLOR _MK_DISSOLVE_BORDER_RAMP
+			#include "MKToonCore.cginc"
+			ENDCG
+		}
 
-			struct Vertex_Stage_Input
-			{
-				float4 pos : POSITION;
-				float2 uv : TEXCOORD0;
-			};
+		Pass
+		{
+			Name "OUTLINE"
+			Tags { "LightMode"="Always" }
+			Cull Front
+			ZWrite On
+			ZTest [_ZTest]
 
-			struct Vertex_Stage_Output
-			{
-				float2 uv : TEXCOORD0;
-				float4 pos : SV_POSITION;
-			};
+			CGPROGRAM
+			#pragma target 3.0
+			#pragma vertex MKVertOutline
+			#pragma fragment MKFragOutline
+			#pragma multi_compile_fog
+			#pragma multi_compile_instancing
+			#pragma shader_feature_local _ _MK_ALPHA_CLIPPING
+			#pragma shader_feature_local _ _MK_OUTLINE_HULL_CLIP
+			#pragma shader_feature_local _ _MK_OUTLINE_NOISE
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_SINE _MK_VERTEX_ANIMATION_PULSE _MK_VERTEX_ANIMATION_NOISE
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_STUTTER
+			#include "MKToonCore.cginc"
+			ENDCG
+		}
 
-			Vertex_Stage_Output vert(Vertex_Stage_Input input)
-			{
-				Vertex_Stage_Output output;
-				output.uv = (input.uv.xy * _MainTex_ST.xy) + _MainTex_ST.zw;
-				output.pos = mul(unity_MatrixVP, mul(unity_ObjectToWorld, input.pos));
-				return output;
-			}
+		Pass
+		{
+			Name "SHADOWCASTER"
+			Tags { "LightMode"="ShadowCaster" }
+			Cull [_RenderFace]
+			ZWrite On
 
-			Texture2D<float4> _MainTex;
-			SamplerState sampler_MainTex;
-			float4 _Color;
-
-			struct Fragment_Stage_Input
-			{
-				float2 uv : TEXCOORD0;
-			};
-
-			float4 frag(Fragment_Stage_Input input) : SV_TARGET
-			{
-				return _MainTex.Sample(sampler_MainTex, input.uv.xy) * _Color;
-			}
-
-			ENDHLSL
+			CGPROGRAM
+			#pragma target 3.0
+			#pragma vertex MKVertShadow
+			#pragma fragment MKFragShadow
+			#pragma multi_compile_shadowcaster
+			#pragma multi_compile_instancing
+			#pragma shader_feature_local _ _MK_ALPHA_CLIPPING
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_SINE _MK_VERTEX_ANIMATION_PULSE _MK_VERTEX_ANIMATION_NOISE
+			#pragma shader_feature_local _ _MK_VERTEX_ANIMATION_STUTTER
+			#include "MKToonCore.cginc"
+			ENDCG
 		}
 	}
-	//CustomEditor "MK.Toon.Editor.Legacy.StandardPBSEditor"
+	Fallback "Legacy Shaders/Diffuse"
 }

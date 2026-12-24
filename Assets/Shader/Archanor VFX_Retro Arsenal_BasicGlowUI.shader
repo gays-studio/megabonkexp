@@ -1,50 +1,67 @@
 Shader "Archanor VFX/Retro Arsenal/BasicGlowUI" {
 	Properties {
-		_Tint ("Tint", Vector) = (0,0,0,0)
+		_Tint ("Tint", Color) = (1,1,1,1)
 		_ExtraGlow ("Extra Glow", Range(0, 15)) = 0
 		_TextureSample ("Texture Sample", 2D) = "white" {}
 		[HideInInspector] _texcoord ("", 2D) = "white" {}
 		[HideInInspector] __dirty ("", Float) = 1
 	}
-	//DummyShaderTextExporter
-	SubShader{
-		Tags { "RenderType" = "Opaque" }
+	SubShader {
+		Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" }
 		LOD 200
+		Cull Off
+		Lighting Off
+		ZWrite Off
+		ZTest [unity_GUIZTestMode]
+		Blend SrcAlpha OneMinusSrcAlpha
 
-		Pass
-		{
-			HLSLPROGRAM
+		Pass {
+			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
+			#pragma multi_compile_instancing
+			#include "UnityCG.cginc"
 
-			float4x4 unity_ObjectToWorld;
-			float4x4 unity_MatrixVP;
+			sampler2D _TextureSample;
+			float4 _TextureSample_ST;
+			fixed4 _Tint;
+			half _ExtraGlow;
 
-			struct Vertex_Stage_Input
-			{
-				float4 pos : POSITION;
+			struct appdata {
+				float4 vertex : POSITION;
+				float2 uv : TEXCOORD0;
+				fixed4 color : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
-			struct Vertex_Stage_Output
-			{
+			struct v2f {
 				float4 pos : SV_POSITION;
+				float2 uv : TEXCOORD0;
+				fixed4 color : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
-			Vertex_Stage_Output vert(Vertex_Stage_Input input)
-			{
-				Vertex_Stage_Output output;
-				output.pos = mul(unity_MatrixVP, mul(unity_ObjectToWorld, input.pos));
-				return output;
+			v2f vert(appdata v) {
+				v2f o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+				o.pos = UnityObjectToClipPos(v.vertex);
+				o.uv = TRANSFORM_TEX(v.uv, _TextureSample);
+				o.color = v.color;
+				return o;
 			}
 
-			float4 frag(Vertex_Stage_Output input) : SV_TARGET
-			{
-				return float4(1.0, 1.0, 1.0, 1.0); // RGBA
+			half4 frag(v2f i) : SV_Target {
+				UNITY_SETUP_INSTANCE_ID(i);
+				half4 tex = tex2D(_TextureSample, i.uv);
+				half4 tint = (_Tint.a <= 0.0001 && dot(_Tint.rgb, _Tint.rgb) <= 0.0001) ? half4(1,1,1,1) : _Tint;
+				half4 col = tex * tint * i.color;
+				col.rgb *= (1.0 + _ExtraGlow);
+				return col;
 			}
-
-			ENDHLSL
+			ENDCG
 		}
 	}
-	Fallback "Diffuse"
-	//CustomEditor "ASEMaterialInspector"
 }
