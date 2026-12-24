@@ -730273,11 +730273,11 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   mainFont: {fileID: 11400000, guid: 3185ff1e8ffe6174b8ee74f8972a890e, type: 2}
   notoDefault: {fileID: 11400000, guid: 3834f4aa9f9b6f848803b314d62e5698, type: 2}
-  notoJp: {fileID: 11400000, guid: b1b8be73787ce684f84d9b6fad311d20, type: 2}
-  notoKo: {fileID: 11400000, guid: d0608da604a6bfc4c962dd47ad8c07e9, type: 2}
-  notoSc: {fileID: 11400000, guid: e6d522456a4fcf541a1db4b05349f54b, type: 2}
-  notoTc: {fileID: 11400000, guid: 495bf105c57c5da4db3e66dac1ea84cd, type: 2}
-  notoTh: {fileID: 11400000, guid: bb3a2a982e3b9dc4b8217afe1053b3d1, type: 2}
+  notoJp: {fileID: 0}
+  notoKo: {fileID: 0}
+  notoSc: {fileID: 0}
+  notoTc: {fileID: 0}
+  notoTh: {fileID: 0}
   tableNamesToPreload:
   - AchievementsCharacters
   - AchievementsGeneral

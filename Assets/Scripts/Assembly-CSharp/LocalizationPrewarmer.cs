@@ -119,14 +119,52 @@ public class LocalizationPrewarmer : MonoBehaviour
 
 	private void SortFallbacks(TMP_FontAsset fontAsset)
 	{
-		List<TMP_FontAsset> list = new List<TMP_FontAsset> { notoDefault, notoJp, notoKo, notoSc, notoTc, notoTh };
-		list.Remove(fontAsset);
-		list.Insert(0, fontAsset);
-		mainFont.fallbackFontAssetTable = new List<TMP_FontAsset> { list[0] };
-		for (int i = 0; i < list.Count - 1; i++)
+		// Only chain fonts that are actually loaded. The CJK/Thai SDF atlases
+		// live in Resources and are loaded lazily for the active locale, so we
+		// must not keep cross-links in their serialized fallback tables (that
+		// would pull every language atlas into memory at startup).
+		TMP_FontAsset[] loadedFonts = new TMP_FontAsset[] { mainFont, notoDefault, notoJp, notoKo, notoSc, notoTc, notoTh };
+		for (int i = 0; i < loadedFonts.Length; i++)
 		{
-			list[i].fallbackFontAssetTable = new List<TMP_FontAsset> { list[i + 1] };
+			if (loadedFonts[i] != null)
+			{
+				loadedFonts[i].fallbackFontAssetTable = new List<TMP_FontAsset>();
+			}
 		}
+		List<TMP_FontAsset> list = new List<TMP_FontAsset>();
+		if (fontAsset != null)
+		{
+			list.Add(fontAsset);
+		}
+		if (notoDefault != null && notoDefault != fontAsset)
+		{
+			list.Add(notoDefault);
+		}
+		if (list.Count == 0)
+		{
+			return;
+		}
+		if (mainFont != null)
+		{
+			mainFont.fallbackFontAssetTable = new List<TMP_FontAsset> { list[0] };
+		}
+		for (int j = 0; j < list.Count - 1; j++)
+		{
+			list[j].fallbackFontAssetTable = new List<TMP_FontAsset> { list[j + 1] };
+		}
+	}
+
+	private TMP_FontAsset LoadPortFont(ref TMP_FontAsset cache, string resourceName)
+	{
+		if (cache == null)
+		{
+			cache = Resources.Load<TMP_FontAsset>("PortFonts/" + resourceName);
+			if (cache == null)
+			{
+				Debug.LogError("Port font missing from Resources: " + resourceName);
+			}
+		}
+		return cache;
 	}
 
 	private TMP_FontAsset GetFontAsset(Locale locale)
@@ -134,23 +172,23 @@ public class LocalizationPrewarmer : MonoBehaviour
 		string text = locale.Identifier.Code.ToLower();
 		if (text.StartsWith("ja"))
 		{
-			return notoJp;
+			return LoadPortFont(ref notoJp, "NotoSansJP-Bold SDF");
 		}
 		if (text.StartsWith("ko"))
 		{
-			return notoKo;
+			return LoadPortFont(ref notoKo, "NotoSansKR-Bold SDF");
 		}
 		if (text.StartsWith("zh-hans") || text == "zh-cn")
 		{
-			return notoSc;
+			return LoadPortFont(ref notoSc, "NotoSansSC-Bold SDF");
 		}
 		if (text.StartsWith("zh-hant") || text == "zh-tw" || text == "zh-hk")
 		{
-			return notoTc;
+			return LoadPortFont(ref notoTc, "NotoSansTC-Bold SDF");
 		}
 		if (text.StartsWith("th"))
 		{
-			return notoTh;
+			return LoadPortFont(ref notoTh, "NotoSansThai_Condensed-Bold SDF");
 		}
 		return notoDefault;
 	}
