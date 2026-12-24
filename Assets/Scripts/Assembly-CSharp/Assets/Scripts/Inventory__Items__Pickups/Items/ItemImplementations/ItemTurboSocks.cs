@@ -14,7 +14,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A114D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 
-		public ItemTurboSocks(ItemInventory itemInventoryRef)
+		public ItemTurboSocks(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A11A0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

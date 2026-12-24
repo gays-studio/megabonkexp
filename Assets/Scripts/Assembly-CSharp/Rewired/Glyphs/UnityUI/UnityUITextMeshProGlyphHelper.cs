@@ -108,7 +108,7 @@ namespace Rewired.Glyphs.UnityUI
 				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FA962) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 			}
 
-			public ControllerElementTag()
+			public ControllerElementTag() : base(TagType.ControllerElement)
 			{
 				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAB09) is corrupt (Instance or field is null) and cannot be created as IL.");
 			}
@@ -149,7 +149,7 @@ namespace Rewired.Glyphs.UnityUI
 				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FAC5E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 			}
 
-			public ActionTag()
+			public ActionTag() : base(TagType.Action)
 			{
 				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAD7B) is corrupt (Instance or field is null) and cannot be created as IL.");
 			}
@@ -188,7 +188,7 @@ namespace Rewired.Glyphs.UnityUI
 				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FAE32) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 			}
 
-			public PlayerTag()
+			public PlayerTag() : base(TagType.Player)
 			{
 				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAF0B) is corrupt (Instance or field is null) and cannot be created as IL.");
 			}

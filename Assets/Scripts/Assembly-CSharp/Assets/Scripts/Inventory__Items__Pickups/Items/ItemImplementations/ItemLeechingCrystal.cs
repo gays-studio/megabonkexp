@@ -18,10 +18,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2297E4E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 
-		public ItemLeechingCrystal(ItemInventory itemInventoryRef)
+		public ItemLeechingCrystal(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector((ItemInventory)0);
 		}
 
 		public override void Init()

@@ -54,7 +54,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return 0 != 0;
 		}
 
-		public ItemElectricPlug(ItemInventory itemInventoryRef)
+		public ItemElectricPlug(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228D59D) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemElectricPlug)}) and cannot be created as IL.");
 		}

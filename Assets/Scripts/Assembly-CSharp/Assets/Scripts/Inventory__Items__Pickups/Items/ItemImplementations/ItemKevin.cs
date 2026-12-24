@@ -49,7 +49,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			CheckSelfDamage();
 		}
 
-		public ItemKevin(ItemInventory itemInventoryRef)
+		public ItemKevin(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22979A0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

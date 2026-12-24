@@ -7,7 +7,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
 	public class SpecialSkeletonSummoner : BaseSummoner
 	{
-		public SpecialSkeletonSummoner(int id, List<EEnemy> defaultEnemies)
+		public SpecialSkeletonSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BC2E0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}

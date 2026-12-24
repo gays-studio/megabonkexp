@@ -22,7 +22,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private EffectPlayer fx;
 
-		public ItemGlovesPoison(ItemInventory itemInventoryRef)
+		public ItemGlovesPoison(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2291742) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

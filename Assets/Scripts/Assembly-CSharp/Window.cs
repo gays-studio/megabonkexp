@@ -52,8 +52,7 @@ public class Window : MonoBehaviour
 	{
 		//IL_000f: Expected O, but got I4
 		WindowManager.WindowClosed(this);
-		int num = 0;
-		CancelInvoke((string)num);
+		CancelInvoke(null);
 	}
 
 	public void Close()

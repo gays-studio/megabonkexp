@@ -29,7 +29,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float cooldown;
 
-		public ItemGlovesPower(ItemInventory itemInventoryRef)
+		public ItemGlovesPower(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2291EA4) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

@@ -29,7 +29,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private int numProcsThisTick;
 
-		public ItemGlovesCursed(ItemInventory itemInventoryRef)
+		public ItemGlovesCursed(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2290426) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

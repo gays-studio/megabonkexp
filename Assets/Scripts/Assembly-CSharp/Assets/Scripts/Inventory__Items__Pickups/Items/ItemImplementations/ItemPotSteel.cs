@@ -24,15 +24,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 		{
 			//IL_000d: Unknown result type (might be due to invalid IL or missing references)
 			//IL_000f: Expected I4, but got Unknown
-			int num = ((int*)minPerAmount)->m_value;
-			if ((nint)this > 0)
+			int num = minPerAmount;
+			if (amount > 0)
 			{
-				num -= this;
+				num -= amount;
 			}
 			return num;
 		}
 
-		public ItemPotSteel(ItemInventory itemInventoryRef)
+		public ItemPotSteel(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229B03E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

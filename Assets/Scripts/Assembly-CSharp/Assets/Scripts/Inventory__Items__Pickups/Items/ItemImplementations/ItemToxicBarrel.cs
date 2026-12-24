@@ -55,7 +55,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 		{
 		}
 
-		public ItemToxicBarrel(ItemInventory itemInventoryRef)
+		public ItemToxicBarrel(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A1008) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

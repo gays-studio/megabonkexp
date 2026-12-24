@@ -26,7 +26,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemUnstableTransfusion(ItemInventory itemInventoryRef)
+		public ItemUnstableTransfusion(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A1520) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

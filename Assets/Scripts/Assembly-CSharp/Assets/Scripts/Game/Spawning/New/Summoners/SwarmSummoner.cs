@@ -70,7 +70,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 			return 0 != 0;
 		}
 
-		public SwarmSummoner(int id, List<EEnemy> defaultEnemies)
+		public SwarmSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BE086) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

@@ -35,7 +35,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2288F00) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public ItemCreditCardGreen(ItemInventory itemInventoryRef)
+		public ItemCreditCardGreen(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F740) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

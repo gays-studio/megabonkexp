@@ -613,7 +613,7 @@ namespace Rewired.Data
 
 		private unsafe void SaveControllerDataNow(int playerId, ControllerType controllerType, int controllerId)
 		{
-			int value = ((int*)playerId)->m_value;
+			int value = playerId;
 			SaveControllerMaps(playerId, controllerType, controllerId);
 			if (value == 2)
 			{

@@ -25,10 +25,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 		{
 		}
 
-		public ItemWrench(ItemInventory itemInventoryRef)
+		public ItemWrench(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector((ItemInventory)0);
 		}
 
 		public override void Init()

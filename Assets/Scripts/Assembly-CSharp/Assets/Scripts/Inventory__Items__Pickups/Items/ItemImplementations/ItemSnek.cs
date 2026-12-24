@@ -44,7 +44,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemSnek(ItemInventory itemInventoryRef)
+		public ItemSnek(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229DCC7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

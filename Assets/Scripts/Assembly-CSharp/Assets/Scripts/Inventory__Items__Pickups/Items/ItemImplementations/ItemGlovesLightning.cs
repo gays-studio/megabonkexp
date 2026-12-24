@@ -21,7 +21,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private EffectPlayer fx;
 
-		public ItemGlovesLightning(ItemInventory itemInventoryRef)
+		public ItemGlovesLightning(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2290E75) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

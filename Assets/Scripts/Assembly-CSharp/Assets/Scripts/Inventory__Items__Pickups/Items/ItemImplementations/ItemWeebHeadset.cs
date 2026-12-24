@@ -18,7 +18,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private int numProcsThisTick;
 
-		public ItemWeebHeadset(ItemInventory itemInventoryRef)
+		public ItemWeebHeadset(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A179E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

@@ -37,10 +37,9 @@ namespace Rewired
 			}
 		}
 
-		public FlightPedalsTemplate(object payload)
+		public FlightPedalsTemplate(object payload) : base(payload)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector(0);
 		}
 
 		static FlightPedalsTemplate()

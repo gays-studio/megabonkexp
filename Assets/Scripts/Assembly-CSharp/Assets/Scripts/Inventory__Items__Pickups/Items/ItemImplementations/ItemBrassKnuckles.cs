@@ -32,7 +32,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemBrassKnuckles(ItemInventory itemInventoryRef)
+		public ItemBrassKnuckles(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F5F0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

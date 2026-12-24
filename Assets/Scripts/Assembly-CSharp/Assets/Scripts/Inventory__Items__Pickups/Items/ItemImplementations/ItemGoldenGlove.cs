@@ -23,7 +23,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2292931) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public ItemGoldenGlove(ItemInventory itemInventoryRef)
+		public ItemGoldenGlove(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22929C0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

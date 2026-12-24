@@ -47,7 +47,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2284B68) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
 		}
 
-		public ItemBobDead(ItemInventory itemInventoryRef)
+		public ItemBobDead(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227F5AD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemBobDead)}) and cannot be created as IL.");
 		}

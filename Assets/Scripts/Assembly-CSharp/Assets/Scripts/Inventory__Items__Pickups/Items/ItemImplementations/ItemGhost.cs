@@ -70,7 +70,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return 0 != 0;
 		}
 
-		public ItemGhost(ItemInventory itemInventoryRef)
+		public ItemGhost(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228F429) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

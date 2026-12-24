@@ -9,7 +9,7 @@ public class VectorExtensions : MonoBehaviour
 		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x217205E) is corrupt (Return value is missing) and cannot be created as IL.");
 	}
 
-	public static Vector2 XZVector2(UnityEngine.Vector3 v)
+	public static UnityEngine.Vector2 XZVector2(UnityEngine.Vector3 v)
 	{
 		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x216B89B) is corrupt (Return value is missing) and cannot be created as IL.");
 	}

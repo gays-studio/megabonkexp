@@ -33,7 +33,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226B9D1) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public WeaponPassiveDice(WeaponBase weaponBase)
+		public WeaponPassiveDice(WeaponBase weaponBase) : base(weaponBase)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226BB03) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

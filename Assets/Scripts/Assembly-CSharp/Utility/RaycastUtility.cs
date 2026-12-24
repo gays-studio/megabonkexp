@@ -12,7 +12,7 @@ namespace Utility
 
 			public float radius;
 
-			public ConeSphere(Vector3 position, float radius)
+			public ConeSphere(Vector3 position, float radius) : this()
 			{
 			}
 		}

@@ -45,10 +45,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228B2D3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 
-		public ItemDemonicBlood(ItemInventory itemInventoryRef)
+		public ItemDemonicBlood(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector((ItemInventory)0);
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)

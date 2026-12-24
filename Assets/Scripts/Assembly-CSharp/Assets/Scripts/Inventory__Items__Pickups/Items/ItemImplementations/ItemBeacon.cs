@@ -28,7 +28,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2283287) is corrupt (Return value is missing) and cannot be created as IL.");
 		}
 
-		public ItemBeacon(ItemInventory itemInventoryRef)
+		public ItemBeacon(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F810) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

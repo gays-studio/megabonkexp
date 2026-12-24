@@ -69,10 +69,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229AD03) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 
-		public ItemPhantomShroud(ItemInventory itemInventoryRef)
+		public ItemPhantomShroud(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector((ItemInventory)0);
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)

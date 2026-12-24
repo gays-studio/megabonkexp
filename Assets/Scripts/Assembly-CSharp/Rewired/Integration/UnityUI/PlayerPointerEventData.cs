@@ -87,7 +87,7 @@ namespace Rewired.Integration.UnityUI
 			}
 		}
 
-		public PlayerPointerEventData(EventSystem eventSystem)
+		public PlayerPointerEventData(EventSystem eventSystem) : base(eventSystem)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21E024B) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

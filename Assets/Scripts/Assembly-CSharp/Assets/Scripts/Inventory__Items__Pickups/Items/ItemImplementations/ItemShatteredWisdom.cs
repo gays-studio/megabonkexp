@@ -20,10 +20,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229CADB) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public ItemShatteredWisdom(ItemInventory itemInventoryRef)
+		public ItemShatteredWisdom(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector((ItemInventory)0);
 		}
 
 		public override void Init()

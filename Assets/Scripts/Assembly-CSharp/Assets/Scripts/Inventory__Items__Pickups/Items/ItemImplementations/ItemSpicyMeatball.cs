@@ -47,7 +47,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229FCD0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
-		public ItemSpicyMeatball(ItemInventory itemInventoryRef)
+		public ItemSpicyMeatball(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229FD28) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

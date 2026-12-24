@@ -22,7 +22,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227F996) is corrupt (Mismatched instance parameter. Expecting an instance of EffectManager, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemSuckyHoof)}) and cannot be created as IL.");
 		}
 
-		public ItemSuckyHoof(ItemInventory itemInventoryRef)
+		public ItemSuckyHoof(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F390) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

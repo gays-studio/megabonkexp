@@ -49,7 +49,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 		{
 		}
 
-		public ItemGasmask(ItemInventory itemInventoryRef)
+		public ItemGasmask(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228EC4B) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

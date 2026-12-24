@@ -38,7 +38,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229B6B9) is corrupt (FieldRead was null) and cannot be created as IL.");
 		}
 
-		public ItemQuinsMask(ItemInventory itemInventoryRef)
+		public ItemQuinsMask(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229B7B6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

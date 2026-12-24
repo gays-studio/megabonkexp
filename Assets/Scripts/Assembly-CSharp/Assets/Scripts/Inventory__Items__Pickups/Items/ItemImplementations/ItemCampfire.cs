@@ -28,7 +28,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2287675) is corrupt (FieldRead was null) and cannot be created as IL.");
 		}
 
-		public ItemCampfire(ItemInventory itemInventoryRef)
+		public ItemCampfire(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F3C0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

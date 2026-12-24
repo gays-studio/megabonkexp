@@ -49,7 +49,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return 20;
 		}
 
-		public ItemBorgor(ItemInventory itemInventoryRef)
+		public ItemBorgor(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F61B) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

@@ -1,0 +1,48 @@
+## Objective
+- Reverse-engineer Megabonk (Unity `2023.2.22f1`, Linux x86_64 IL2CPP) into a reconstructed managed `Assembly-CSharp` and standalone project via `il2cpp` dump + IDA Pro analysis.
+
+## Requirements
+- Use `il2kit` and `rodroid-il2cppdumper` (`https://github.com/rodroidmods/rodroid-il2cppdumper`).
+- Target Megabonk's exact Unity version (`2023.2.22f1`).
+- Commit after each stage in `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/ExportedProject/`.
+- DeepSeek agent `lingling` (`/home/aj/.local/bin/lingling`) is available.
+
+## Decisions
+- Keep working cache and IDA helper scripts on `/` ext4 (`/home/aj/megabonk-work/`) instead of exFAT `/media/aj/Extreme Pro` (1 MB clusters) to avoid multi-GB overhead.
+- `statics_slot = 23` (`0xB8`) for Unity `2023.2.22f1` x86_64 (from `il2cpp-class-internals.h`).
+- Session working directory moved to `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/ExportedProject`.
+
+## Work State
+### Completed
+- Chiki's Chase 2.4.5 artifacts archived to `/media/aj/Extreme Pro/a/WebPorts/chiki2.4.5/` (`diff -qr` verified identical); ~4.2 GB of build/temp artifacts cleaned from `/home/aj/Downloads/chikis-port-work` and `/tmp/opencode/`.
+- Unity `6000.0.58f2` removed; Unity `2023.2.22f1` installed as default (`/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Unity`), bundled `dotnet` symlinked to `/home/aj/.local/bin/dotnet`.
+- `il2kit` configured: shared profile `/home/aj/il2kit/projects/megabonk/il2kit.json` + `NOTES.md`; project configs at `MEGABONK/il2kit.json` and `ExportedProject/il2kit.json` (committed at `2f5b5a8`).
+- Rodroid `il2cpp-dumper-rs` v8.5.0 built at `/home/aj/tools/il2cpp-dumper-rs`, linked at `/home/aj/.local/bin/il2cpp_dumper`.
+- Dumped Megabonk into `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/` (`dump.cs`, `script.json`, `il2cpp.h`, `stringliteral.json`, `static_metadata.json`, `generics_dump.txt`, `DiffableCs/Assembly-CSharp/`).
+- Roslyn compile-check script `ExportedProject/recon/build.sh` (uncommitted) — baseline: 1 error (`CS0104` in `VectorExtensions.cs`), 850/992 files with 6,710 `AnalysisFailedException` stubs.
+- IDA Pro 9.5 scripts created at `/home/aj/megabonk-work/ida95_with_struct.py` and `/home/aj/megabonk-work/export_ac_from_ida.py` (original `ida_with_struct_py3.py` fails in IDA 9.5 on `idaapi.get_inf_structure` line 105).
+
+### Active
+- User reported IDA Pro is stuck cancelling the Python script; continue from there.
+
+### Blocked
+- None recorded.
+
+## Next Move
+1. Confirm/resolve IDA script cancellation, then rerun `ida95_with_struct.py` and `export_ac_from_ida.py` to export `Assembly-CSharp`.
+
+## Relevant Files
+- `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/ExportedProject/il2kit.json` (committed locally at `2f5b5a8`, ahead of `origin/master` `76fbb80` at `https://github.com/gays-studio/megabonkexp`).
+- `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/ExportedProject/recon/build.sh` (untracked).
+- `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/` — Rodroid v8.5.0 outputs.
+- `/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/DiffableCs/Assembly-CSharp/SteamManager.cs` — `APP_ID = 0x33f61c`; calls `SteamAPI.RestartAppIfNecessary` and `SteamAPI.Init()` (codebase fact).
+- `/home/aj/megabonk-work/ida95_with_struct.py`, `/home/aj/megabonk-work/export_ac_from_ida.py`.
+- `/home/aj/il2kit/projects/megabonk/il2kit.json`.
+- `/home/aj/.local/share/Steam/steamapps/common/Megabonk/` — `GameAssembly.so`, `Megabonk_Data/il2cpp_data/Metadata/global-metadata.dat`.
+- `/home/aj/Unity/Hub/Editor/2023.2.22f1/Editor/Unity`.
+
+## Important Context
+- `ExportedProject` git: `2f5b5a8` local, ahead of `origin/master`; `recon/build.sh` untracked.
+- `/media/aj/Extreme Pro` exFAT 1 MB clusters (~25 GB free); `/` ext4 (~14 GB free).
+- PATH tools: `/home/aj/.local/bin/{il2kit,il2cpp_dumper,dotnet,unity}`, `/usr/bin/rodroid-il2cppdumper` (v6.1.0 GUI).
+- Megabonk is a commercial Steam game (`Ved` / Megabonk, AppID `3405340`).

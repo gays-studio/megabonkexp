@@ -48,7 +48,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2284F8D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}
 
-		public ItemBobLantern(ItemInventory itemInventoryRef)
+		public ItemBobLantern(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F83E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

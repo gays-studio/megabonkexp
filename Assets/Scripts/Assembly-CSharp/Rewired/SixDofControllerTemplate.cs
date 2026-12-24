@@ -469,10 +469,9 @@ namespace Rewired
 			}
 		}
 
-		public SixDofControllerTemplate(object payload)
+		public SixDofControllerTemplate(object payload) : base(payload)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector(0);
 		}
 
 		static SixDofControllerTemplate()

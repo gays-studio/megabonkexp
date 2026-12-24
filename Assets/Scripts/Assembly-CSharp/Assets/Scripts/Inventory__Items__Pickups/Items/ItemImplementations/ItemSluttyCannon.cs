@@ -61,7 +61,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return 0 != 0;
 		}
 
-		public ItemSluttyCannon(ItemInventory itemInventoryRef)
+		public ItemSluttyCannon(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229D511) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

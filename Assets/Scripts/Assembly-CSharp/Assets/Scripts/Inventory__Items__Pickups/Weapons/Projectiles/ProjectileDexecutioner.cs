@@ -13,7 +13,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 			public Vector3 dir;
 
-			public MeleeHit(Vector3 pos, Vector3 dir)
+			public MeleeHit(Vector3 pos, Vector3 dir) : this()
 			{
 			}
 		}

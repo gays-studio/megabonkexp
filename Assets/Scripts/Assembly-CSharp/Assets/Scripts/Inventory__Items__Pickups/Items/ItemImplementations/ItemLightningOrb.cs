@@ -34,7 +34,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private Collider[] enemies;
 
-		public ItemLightningOrb(ItemInventory itemInventoryRef)
+		public ItemLightningOrb(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2298244) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

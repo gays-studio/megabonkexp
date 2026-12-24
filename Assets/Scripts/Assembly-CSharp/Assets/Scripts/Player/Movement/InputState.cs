@@ -18,7 +18,7 @@ namespace Assets.Scripts.Player.Movement
 
 		public bool holdingWallrun;
 
-		public InputState(float mH, float mV, float rH, float rV, bool ju, bool cr, bool holdingJump, bool holdingWallrun)
+		public InputState(float mH, float mV, float rH, float rV, bool ju, bool cr, bool holdingJump, bool holdingWallrun) : this()
 		{
 		}
 	}

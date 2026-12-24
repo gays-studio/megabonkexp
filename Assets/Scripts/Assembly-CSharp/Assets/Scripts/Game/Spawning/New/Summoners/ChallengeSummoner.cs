@@ -12,7 +12,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		private Vector3 pos;
 
-		public ChallengeSummoner(int id, List<EEnemy> defaultEnemies)
+		public ChallengeSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BECE2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

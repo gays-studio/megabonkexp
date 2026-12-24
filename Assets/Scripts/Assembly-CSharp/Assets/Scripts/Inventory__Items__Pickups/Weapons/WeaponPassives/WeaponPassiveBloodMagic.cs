@@ -33,7 +33,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226B539) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}
 
-		public WeaponPassiveBloodMagic(WeaponBase weaponBase)
+		public WeaponPassiveBloodMagic(WeaponBase weaponBase) : base(weaponBase)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226B6F7) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}

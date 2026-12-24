@@ -69,7 +69,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BFDB1) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public StageSummoner(int id, List<EEnemy> defaultEnemies)
+		public StageSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
 			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BBE23) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}

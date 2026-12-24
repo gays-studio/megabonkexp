@@ -60,7 +60,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2299C25) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 
-		public ItemMirror(ItemInventory itemInventoryRef)
+		public ItemMirror(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2299CCD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemMirror)}) and cannot be created as IL.");
 		}

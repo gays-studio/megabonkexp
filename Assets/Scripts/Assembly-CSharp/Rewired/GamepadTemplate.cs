@@ -317,10 +317,9 @@ namespace Rewired
 			}
 		}
 
-		public GamepadTemplate(object payload)
+		public GamepadTemplate(object payload) : base(payload)
 		{
 			//IL_0009: Expected O, but got I4
-			base._002Ector(0);
 		}
 
 		static GamepadTemplate()

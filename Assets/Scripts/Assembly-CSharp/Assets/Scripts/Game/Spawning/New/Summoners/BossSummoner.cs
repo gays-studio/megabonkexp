@@ -6,7 +6,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
 	public class BossSummoner : BaseSummoner
 	{
-		public BossSummoner(int id, List<EEnemy> defaultEnemies)
+		public BossSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
 			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BEC10) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}

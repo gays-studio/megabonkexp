@@ -22,7 +22,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float slowdownHpRatio;
 
-		public ItemSpeedBoi(ItemInventory itemInventoryRef)
+		public ItemSpeedBoi(ItemInventory itemInventoryRef) : base(itemInventoryRef)
 		{
 			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229EDF0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
