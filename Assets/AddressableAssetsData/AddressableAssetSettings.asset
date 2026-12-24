@@ -15,7 +15,7 @@ MonoBehaviour:
   m_DefaultGroup: 243ee7546cf53ac35b738f6aa3617942
   m_currentHash:
     serializedVersion: 2
-    Hash: 163b8cd1c728265a5a2f959a83cd8947
+    Hash: 00000000000000000000000000000000
   m_OptimizeCatalogSize: 0
   m_BuildRemoteCatalog: 0
   m_BundleLocalCatalog: 0
@@ -47,6 +47,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5775d8c36b161d379b9e25b02a1aa8cd, type: 2}
   - {fileID: 11400000, guid: aa8b751dd96d324bb856560980ab20ff, type: 2}
   - {fileID: 11400000, guid: 8aaf57abe852c47e28372b0685d1a571, type: 2}
+  - {fileID: 11400000, guid: 2026d067f782df507a6fc9f9466e984e, type: 2}
+  - {fileID: 11400000, guid: 08c2fba912247b6c382bf86e3d16abc3, type: 2}
+  - {fileID: 11400000, guid: 9cd4ab7c5db0db0a5833241cf39f1955, type: 2}
+  - {fileID: 11400000, guid: 31903e96da847654093c5c8cbcf4f16b, type: 2}
+  - {fileID: 11400000, guid: 7c42f7f08883dbe41824e3993f5bb706, type: 2}
+  - {fileID: 11400000, guid: 76e8cc0c84669d2e3b216e0d83bf5f0a, type: 2}
+  - {fileID: 11400000, guid: bbb6fb2d0c448c22fb35b26ee5bbb0c2, type: 2}
+  - {fileID: 11400000, guid: 664439cf3eaa68cd2ae060b5a4460fc9, type: 2}
+  - {fileID: 11400000, guid: e7ef79b47d87ac988b6a4ec676632099, type: 2}
+  - {fileID: 11400000, guid: 51d8c1275d4e037c0908e43e7e2f627d, type: 2}
+  - {fileID: 11400000, guid: c54113fadce74dc36aa89a883930c4cc, type: 2}
+  - {fileID: 11400000, guid: de9f0906340d1789ebd6791b81f523a0, type: 2}
+  - {fileID: 11400000, guid: 612a07deb83f96234ba858476d419a9c, type: 2}
+  - {fileID: 11400000, guid: 7dc3e4b6426cdf026bd6a4209e908a68, type: 2}
+  - {fileID: 11400000, guid: 3929feed015d1287baf336d94e9bb961, type: 2}
+  - {fileID: 11400000, guid: ca24fb72cf8f4baab836efb211edd39b, type: 2}
+  - {fileID: 11400000, guid: be8e0778c315f1642bb234ca6e1075df, type: 2}
+  - {fileID: 11400000, guid: 4c0bff36849b62fe9ac0a46c14d95e78, type: 2}
   m_BuildSettings:
     m_CompileScriptsInVirtualMode: 0
     m_CleanupStreamingAssetsAfterBuilds: 1
@@ -89,6 +107,23 @@ MonoBehaviour:
     m_LabelNames:
     - default
     - Locale
+    - Locale-cs
+    - Locale-de
+    - Locale-en
+    - Locale-es-419
+    - Locale-es
+    - Locale-fr
+    - Locale-it
+    - Locale-ja
+    - Locale-ko
+    - Locale-pl
+    - Locale-pt
+    - Locale-ru
+    - Locale-th
+    - Locale-tr
+    - Locale-uk
+    - Locale-zh-Hans
+    - Locale-zh-Hant
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: 2fd1464051c4dcfc7966675964c927e4, type: 2}

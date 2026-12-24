@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5be51871efa6c3e4eae1703925c8f5ac, type: 3}
+  m_Name: Unlockables
+  m_EditorClassIdentifier: 
+  m_SharedTableData: {fileID: 11400000, guid: 9eb459067796ee241824ba1aa47b7b47, type: 2}
+  m_Tables:
+  - {fileID: 11400000, guid: f9f457cb67862a14493bed0a261e8b84, type: 2}
+  - {fileID: 11400000, guid: 90e0353685036e243b40dd40c8afacc6, type: 2}
+  - {fileID: 11400000, guid: 398aa892d57a6614e9e12230a59fc789, type: 2}
+  - {fileID: 11400000, guid: 0c475b3d2f286334eb40d0b088d6409c, type: 2}
+  - {fileID: 11400000, guid: d168542865bb04a429ffaa318324c15a, type: 2}
+  - {fileID: 11400000, guid: 567652b847ea785479f6553afdb6b272, type: 2}
+  - {fileID: 11400000, guid: 85a0baf221124ac4bb264b3a31f0d530, type: 2}
+  - {fileID: 11400000, guid: 2c31cd931839a104abbd33aa535b0303, type: 2}
+  - {fileID: 11400000, guid: 810cbe33bbb24b74ab675af715f3882f, type: 2}
+  - {fileID: 11400000, guid: e8b19c67e4134da48b4c62994232e116, type: 2}
+  - {fileID: 11400000, guid: f1f5a355ef2c31b428ddd02c947c8993, type: 2}
+  - {fileID: 11400000, guid: fad82cfea0d1ad74e97a9c896ae0b625, type: 2}
+  - {fileID: 11400000, guid: e941e843eafb77945acf1fe912135b11, type: 2}
+  - {fileID: 11400000, guid: 9f333b1212e05f34ba70259cd3419159, type: 2}
+  - {fileID: 11400000, guid: 3a5db081c9a418844820cebc17c0ae31, type: 2}
+  - {fileID: 11400000, guid: 43db5c0e024bc2c429d504e19ac88793, type: 2}
+  - {fileID: 11400000, guid: 2ddd93ac6cc2e7647b06f72cf131c25d, type: 2}
+  m_Extensions: []
+  m_Group: String Table
+  references:
+    version: 2
+    RefIds: []

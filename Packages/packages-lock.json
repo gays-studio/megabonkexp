@@ -10,13 +10,6 @@
       },
       "hash": "fed927559f4f4a3184d447e248af5b4fe6ecdd80"
     },
-    "com.rlabrecque.steamworks.net": {
-      "version": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2024.8.0",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "a2fc889ab2672981ec3e6225d551d86ce6923121"
-    },
     "com.unity.addressables": {
       "version": "1.21.20",
       "depth": 0,

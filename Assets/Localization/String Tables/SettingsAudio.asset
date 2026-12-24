@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5be51871efa6c3e4eae1703925c8f5ac, type: 3}
+  m_Name: SettingsAudio
+  m_EditorClassIdentifier: 
+  m_SharedTableData: {fileID: 11400000, guid: 55fe6629d1a671341bcba62213863256, type: 2}
+  m_Tables:
+  - {fileID: 11400000, guid: fa6096386bc646c4196813e0de9b5cbc, type: 2}
+  - {fileID: 11400000, guid: ef82cf37ca341124dae6a639d7f86a37, type: 2}
+  - {fileID: 11400000, guid: de5390f48a716984eb2d377ccac09707, type: 2}
+  - {fileID: 11400000, guid: 6626ecaa08ead244588b790bfb0de72c, type: 2}
+  - {fileID: 11400000, guid: ad76b034df168c54cb65b912d95e1c0f, type: 2}
+  - {fileID: 11400000, guid: 3926d6aad35b1074eb5366dd6eb706e0, type: 2}
+  - {fileID: 11400000, guid: a3b38ba8306802c4995c0a5ac35c0d4a, type: 2}
+  - {fileID: 11400000, guid: 856837c4e134fce4bb8d3590d735c594, type: 2}
+  - {fileID: 11400000, guid: 06512fa4037458c42944760be88513e1, type: 2}
+  - {fileID: 11400000, guid: 8089604c472a9294fab3b2aa94496634, type: 2}
+  - {fileID: 11400000, guid: b24648eecac9dec4bb0b4ce9b869db0c, type: 2}
+  - {fileID: 11400000, guid: 1785871ca8f6e714abcd396a3ad29d23, type: 2}
+  - {fileID: 11400000, guid: 3be5ba28853f6b84c9180e03653086e1, type: 2}
+  - {fileID: 11400000, guid: c6ec576cf81877943ac39640a94cc1f8, type: 2}
+  - {fileID: 11400000, guid: d6adeb2853e1673418ce542082c45b7f, type: 2}
+  - {fileID: 11400000, guid: 392ed78c6b9833c42bb60dbdb7244dd3, type: 2}
+  - {fileID: 11400000, guid: 71845990a9a5fa44d8ae761727f344ad, type: 2}
+  m_Extensions: []
+  m_Group: String Table
+  references:
+    version: 2
+    RefIds: []

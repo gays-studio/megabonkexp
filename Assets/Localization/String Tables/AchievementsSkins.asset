@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5be51871efa6c3e4eae1703925c8f5ac, type: 3}
+  m_Name: AchievementsSkins
+  m_EditorClassIdentifier: 
+  m_SharedTableData: {fileID: 11400000, guid: 3e1f93069a8dbeb4abc8dd77fe9823be, type: 2}
+  m_Tables:
+  - {fileID: 11400000, guid: ba26d564c7beb24439c0d0cf260af048, type: 2}
+  - {fileID: 11400000, guid: 22db764e086dc394a8e42b801eb886b6, type: 2}
+  - {fileID: 11400000, guid: e5bc58389a89ed341905ad1915677c2a, type: 2}
+  - {fileID: 11400000, guid: a90045df1c6c5e44dad3c530dfb73386, type: 2}
+  - {fileID: 11400000, guid: c65771f80f94f5e4a92f0fd9769cd45c, type: 2}
+  - {fileID: 11400000, guid: e007df3a194f6e440ad9214d77498638, type: 2}
+  - {fileID: 11400000, guid: cf5899e87fd2ebb47921896bb9a59c8e, type: 2}
+  - {fileID: 11400000, guid: 600310d28ee76694eb3413d51a7d3ab0, type: 2}
+  - {fileID: 11400000, guid: cd0f3349597713e43acd42b679d184ef, type: 2}
+  - {fileID: 11400000, guid: 0eb7509360f75f14393b2853492e29e3, type: 2}
+  - {fileID: 11400000, guid: b9e3877b9f8737f48881b71feafde0cf, type: 2}
+  - {fileID: 11400000, guid: 69302466ac55acc4092d6b55e488a800, type: 2}
+  - {fileID: 11400000, guid: b6b28789cb14ab34e88ca2e2cfb6e499, type: 2}
+  - {fileID: 11400000, guid: 923f85e39fed9354a9ca609cb10bd5b3, type: 2}
+  - {fileID: 11400000, guid: a036dc4aff1b48b458f10aed4aa15e99, type: 2}
+  - {fileID: 11400000, guid: fa353831fccc6c44ead6047ea1f8a761, type: 2}
+  - {fileID: 11400000, guid: 712f4cfeb9fd3ef4ab958ad5299df75d, type: 2}
+  m_Extensions: []
+  m_Group: String Table
+  references:
+    version: 2
+    RefIds: []

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5be51871efa6c3e4eae1703925c8f5ac, type: 3}
+  m_Name: ChallengesUi
+  m_EditorClassIdentifier: 
+  m_SharedTableData: {fileID: 11400000, guid: cad98a10bc16ebe448665870e0ae0999, type: 2}
+  m_Tables:
+  - {fileID: 11400000, guid: 8505bc3523fb8f046a4461861daf8b81, type: 2}
+  - {fileID: 11400000, guid: ebdb57b5e546ecc4db9fa0d386cf113a, type: 2}
+  - {fileID: 11400000, guid: 90f137ee9fddc4746af49d1c3e3ca773, type: 2}
+  - {fileID: 11400000, guid: ec43968795777654f967dcf2e85e0984, type: 2}
+  - {fileID: 11400000, guid: 5fb81aa560a3169438a9b5bf108716f8, type: 2}
+  - {fileID: 11400000, guid: ad1673f53764048448b2c8a4b5398c4f, type: 2}
+  - {fileID: 11400000, guid: 16b22a3811ebc054492f760e1b38d409, type: 2}
+  - {fileID: 11400000, guid: efa8aa5a531c2d24b8d4d2d9f1186f9d, type: 2}
+  - {fileID: 11400000, guid: 58255a6fc64ae7b4d96dd383846723a0, type: 2}
+  - {fileID: 11400000, guid: ac8ae684c9dda76478dcab4f84f503df, type: 2}
+  - {fileID: 11400000, guid: 7223f0ab6ddb9564fb682d138e75f76a, type: 2}
+  - {fileID: 11400000, guid: 7db9bffd4d74bfb4bbf96a1cb2db1e9b, type: 2}
+  - {fileID: 11400000, guid: dcfae3ba04b059349a39362f636aa812, type: 2}
+  - {fileID: 11400000, guid: 1d4367b2a9828e0469348fe393465e84, type: 2}
+  - {fileID: 11400000, guid: e7f0f9163540bd641bb065ab4f01acdd, type: 2}
+  - {fileID: 11400000, guid: 87118e3acf426984e8dfeef979238bb3, type: 2}
+  - {fileID: 11400000, guid: 4ec5f6f2463b1a9489ca19d083c770d6, type: 2}
+  m_Extensions: []
+  m_Group: String Table
+  references:
+    version: 2
+    RefIds: []

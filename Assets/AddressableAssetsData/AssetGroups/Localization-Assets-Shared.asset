@@ -1,0 +1,280 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-Shared
+  m_EditorClassIdentifier: 
+  m_GroupName: Localization-Assets-Shared
+  m_Data:
+    m_SerializedData: []
+  m_GUID: 3be52e14a103dad61bf26e18c990514e
+  m_SerializeEntries:
+  - m_GUID: 4ac6365b9f3aeb44183bdfe9d71a10a3
+    m_Address: Assets/Localization/String Tables/AchievementsCharacters Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c9d68ce889de4404da1adde8eb54517e
+    m_Address: Assets/Localization/String Tables/AchievementsGeneral Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e439161ddef4d714ebdded0a6354f906
+    m_Address: Assets/Localization/String Tables/AchievementsHats Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89439985ddb99574dbbec00018647553
+    m_Address: Assets/Localization/String Tables/AchievementsItems Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: abc0524705565aa4fb19f4c886f711e2
+    m_Address: Assets/Localization/String Tables/AchievementsMaps Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3e1f93069a8dbeb4abc8dd77fe9823be
+    m_Address: Assets/Localization/String Tables/AchievementsSkins Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f47f0aea177c75b409e12af76199b708
+    m_Address: Assets/Localization/String Tables/AchievementsTomes Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6c95ce7c46a9e2147bf8382fd05bb10f
+    m_Address: Assets/Localization/String Tables/AchievementsWeapons Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d840097f24a2802409da695745fd1ac7
+    m_Address: Assets/Localization/String Tables/ChallengesForest Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cad98a10bc16ebe448665870e0ae0999
+    m_Address: Assets/Localization/String Tables/ChallengesUi Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 36fed2ce60cbc2a4eb9ba3b7458950c2
+    m_Address: Assets/Localization/String Tables/Characters Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b208be8c520dd774a9c50df0868f4970
+    m_Address: Assets/Localization/String Tables/DamageSources Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4a72acda583f8c45bf5cdecf999ff90
+    m_Address: Assets/Localization/String Tables/DynamicWindows Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89dd8e9b8c6a15f409a13cb568a4487e
+    m_Address: Assets/Localization/String Tables/Enemies Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1e0653e8d38e407488ec6283b2b888fd
+    m_Address: Assets/Localization/String Tables/Game_HUD Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3894d128473d724d8463b01af29535d
+    m_Address: Assets/Localization/String Tables/Game_Interactables Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d81a7d25e49dcea43ad4ac67068817ee
+    m_Address: Assets/Localization/String Tables/Game_Moai Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a1872fbb296f3a14f8dd28a9328362df
+    m_Address: Assets/Localization/String Tables/Game_PauseUi Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cd4960d919563bb4094923bee8dc2fd0
+    m_Address: Assets/Localization/String Tables/Game_RoundOver Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 05608d7f71f6c94478b24d149750f4a9
+    m_Address: Assets/Localization/String Tables/Game_ScoreUi Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2322583f63b6adf48a25a648b3f6a369
+    m_Address: Assets/Localization/String Tables/Game_ShadyGuy Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be6bc77bcd9d28343beca786d45464cb
+    m_Address: Assets/Localization/String Tables/Game_Ui Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0095d26e7293a624a805f0ea6c0dead3
+    m_Address: Assets/Localization/String Tables/Hats Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 23d3ae005d9240e42b442f32b12cc569
+    m_Address: Assets/Localization/String Tables/ItemsBlue Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8809293292347af46815bcf22a473c2e
+    m_Address: Assets/Localization/String Tables/ItemsGray Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2a046877b23a724c9635ca115d62e53
+    m_Address: Assets/Localization/String Tables/ItemsPink Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c92896fad953e847bf39280a5f8d771
+    m_Address: Assets/Localization/String Tables/ItemsQuest Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2bd3356f8f20b644babd91377f0010fd
+    m_Address: Assets/Localization/String Tables/ItemsYellow Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 56b4be30af52e1343acb4ef54c12d8a2
+    m_Address: Assets/Localization/String Tables/ItemUtility Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 56da0f4473413b94fa6ce8b81abd7ac4
+    m_Address: Assets/Localization/String Tables/Main Menu Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 977fe347e5582fd4a93e96ccc618ce8f
+    m_Address: Assets/Localization/String Tables/MainMenuOther Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cd9090e2a7c6bdc40862b007beaf8f48
+    m_Address: Assets/Localization/String Tables/Maps Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 29c44f43d7d879546a54806760a91455
+    m_Address: Assets/Localization/String Tables/Other Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 351da95c01b15364ea49191c725273bb
+    m_Address: Assets/Localization/String Tables/PassiveAbilities Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7465e18df5133e14d95e3a873fd2a5a6
+    m_Address: Assets/Localization/String Tables/PopupText Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d285902206ef0d4da7f7dcdfe2c02b6
+    m_Address: Assets/Localization/String Tables/QuestsUi Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0f5297d566ff0a4db50932ba14645e0
+    m_Address: Assets/Localization/String Tables/Rarities Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5769d92c8557f2145a1f7ddc5c9e9bab
+    m_Address: Assets/Localization/String Tables/SettingEnums Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55fe6629d1a671341bcba62213863256
+    m_Address: Assets/Localization/String Tables/SettingsAudio Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 516bb177541a6e748adbe61c5778f946
+    m_Address: Assets/Localization/String Tables/SettingsControls Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1f4efe6f65a5693489277b48b7583553
+    m_Address: Assets/Localization/String Tables/SettingsGame Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d9a74e625c54ad14cba8cc5a171cbaaf
+    m_Address: Assets/Localization/String Tables/SettingsHeaders Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a03ba47fdcb6eb64c85f9acaa32f7be4
+    m_Address: Assets/Localization/String Tables/SettingsUi Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c16bab6a4f6009942894f445bea5f5ea
+    m_Address: Assets/Localization/String Tables/SettingsVideo Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70c9c1f77ba666542ba90a9d7493a257
+    m_Address: Assets/Localization/String Tables/SettingsVisuals Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89ba4a04a20cb97499434da2f922f0cb
+    m_Address: Assets/Localization/String Tables/ShopItems Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0df39cefc799ac74782c2ec1a5ee37a0
+    m_Address: Assets/Localization/String Tables/Skins Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6c0d68fae488957428edb15bfefb52c0
+    m_Address: Assets/Localization/String Tables/Stats Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e69100d4f8f9bfb47ade01dfc3375f11
+    m_Address: Assets/Localization/String Tables/Tomes Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9eb459067796ee241824ba1aa47b7b47
+    m_Address: Assets/Localization/String Tables/Unlockables Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 968fb97752026bd478e727a10ee187e9
+    m_Address: Assets/Localization/String Tables/Weapons Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 27095fd1981f955e4b0ebac712dc4923, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 1e15a8a0e95b37f04bda1d6cee4af54e, type: 2}
+    - {fileID: 11400000, guid: 60bedae3f549ab56dad115c86b1a0426, type: 2}

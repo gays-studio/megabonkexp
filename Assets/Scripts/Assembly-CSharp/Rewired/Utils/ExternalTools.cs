@@ -114,7 +114,11 @@ namespace Rewired.Utils
 
 		public bool LinuxInput_IsJoystickPreconfigured(string name)
 		{
+#if UNITY_STANDALONE_LINUX && !UNITY_WEBGL
 			return Input.IsJoystickPreconfigured(name);
+#else
+			return false;
+#endif
 		}
 
 		public int XboxOneInput_GetUserIdForGamepad(uint id)

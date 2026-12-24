@@ -1,0 +1,331 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-String-Tables-Portuguese (pt)
+  m_EditorClassIdentifier: 
+  m_GroupName: Localization-String-Tables-Portuguese (pt)
+  m_Data:
+    m_SerializedData: []
+  m_GUID: b235c5a55e4fc474bbe8ae37692db498
+  m_SerializeEntries:
+  - m_GUID: b51b9180f511f754faade4a3cc1d326f
+    m_Address: AchievementsCharacters_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cd8b9b3d35208df4aabdafa9bcf331f2
+    m_Address: AchievementsGeneral_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a76b959383ee964da4b8f938cc1cd93
+    m_Address: AchievementsHats_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e80b1c32422a8e43a172eed9f4fcca9
+    m_Address: AchievementsItems_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f4af5d08f814fac47897839b96fbd372
+    m_Address: AchievementsMaps_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9e3877b9f8737f48881b71feafde0cf
+    m_Address: AchievementsSkins_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32cc3b2a088b23942b4402af1e0f7547
+    m_Address: AchievementsTomes_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef3dcb0d328d6e1448427a58699db655
+    m_Address: AchievementsWeapons_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 87828ad0a5e3bf3498626273f53d93ea
+    m_Address: Challenges_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7223f0ab6ddb9564fb682d138e75f76a
+    m_Address: ChallengesUi_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cdeb676c1a14a414cac43c2358152d0b
+    m_Address: Characters_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d507ad18f1218ab478453129913aef04
+    m_Address: DamageSources_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1df9d5ff1b972c04cb97cfb93ff4e8c4
+    m_Address: DynamicWindows_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86e784b1e0b68874c8d5719bd1ee01aa
+    m_Address: Enemies_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 37f69bd4e7fd21e47b138d09acb4bae9
+    m_Address: Game_HUD_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9c0406d5db500a4d9f5ae6b784cd6f1
+    m_Address: Game_Interactables_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0bf5ef1467f418240a47dcecfaf2f581
+    m_Address: Game_Moai_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9d353ca1742e8c4aa48f9d2d9e919f9
+    m_Address: Game_PauseUi_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d9885a88cad1b354f873175f444b5ff9
+    m_Address: Game_RoundOver_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6099581c44265c141b1dc71f2b14cde7
+    m_Address: Game_ScoreUi_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e2f3214811f51fa45b348acbc04cf95c
+    m_Address: Game_ShadyGuy_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4558b42809c2fbc41b788fb72e4ad9be
+    m_Address: Game_Ui_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d577804dafe7154bb2efd5a68c95f76
+    m_Address: Hats_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cb2f79a7799d321439dd03c792f2fa7b
+    m_Address: ItemsBlue_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a07cea344af0a824d907bf8ad3cf8d97
+    m_Address: ItemsGray_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df7f8cf78c8efcb41b99207a8b9c2214
+    m_Address: ItemsPink_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c023e482a76ee7e439a6fe196b95126a
+    m_Address: ItemsQuest_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 75dae8dfc96c87642be255d125bdbb12
+    m_Address: ItemsYellow_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 56df4abc22ac6294d82eeb37ffddc1df
+    m_Address: ItemUtility_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 52a13c8867f0c2849bbbe8d9c2070979
+    m_Address: Main Menu_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 69424f2547ae89745acb1bffc2705341
+    m_Address: MainMenuOther_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0a8a849055805b42bfca3697f4c2e3a
+    m_Address: Maps_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77ac6be63cbe98842909c25eb0de70e8
+    m_Address: Other_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d69a38ac659c3734ea134478338ea653
+    m_Address: PassiveAbilities_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96393f0beb9ace846909ea7da782a228
+    m_Address: PopupText_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 85aead313ec1f414e9c0f32a8ab03ec7
+    m_Address: QuestsUi_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e05df5918d8d2d642804347cd43a507a
+    m_Address: Rarities_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad59ab102b3aafc4394173d0beb040c7
+    m_Address: SettingEnums_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b24648eecac9dec4bb0b4ce9b869db0c
+    m_Address: SettingsAudio_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 530ebed5419bf6b47b9584727d6899f7
+    m_Address: SettingsControls_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b5a5a1892371e794286951f0baa8cc7e
+    m_Address: SettingsGame_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a177160d98dc82546b2c2463832c47b4
+    m_Address: SettingsHeaders_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 458834a2f4bc94e4cb87a82fb04f7ec7
+    m_Address: SettingsUi_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55b1dce5fe8e1cd49ade6852b0a558a7
+    m_Address: SettingsVideo_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4be1e543a4063c7439cf598ffb867273
+    m_Address: SettingsVisuals_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b487e201a12985646a519fee85a825d9
+    m_Address: ShopItems_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 02eb8153862f2df44b71d916db3cadc1
+    m_Address: Skins_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac548f33f7f3aaf48a598a48a5165775
+    m_Address: Stats_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fe202f90e29fce8408243ce2797e5a7f
+    m_Address: Tomes_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f1f5a355ef2c31b428ddd02c947c8993
+    m_Address: Unlockables_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 09d21dcf56a75b0408431c89716a3434
+    m_Address: Weapons_pt
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-pt
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 27095fd1981f955e4b0ebac712dc4923, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 74e44accf62d8491ba378b5606c8630e, type: 2}
+    - {fileID: 11400000, guid: a66a666681972ceb28d49a48d72ece56, type: 2}

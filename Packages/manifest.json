@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "com.coffee.ui-particle": "https://github.com/mob-sakai/ParticleEffectForUGUI.git?path=/Packages/src#v4.11.4",
-    "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2024.8.0",
     "com.unity.addressables": "1.21.20",
     "com.unity.ai.navigation": "2.0.0",
     "com.unity.localization": "1.4.4",
