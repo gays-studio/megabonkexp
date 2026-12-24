@@ -1,7 +1,14 @@
 using System;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -29,35 +36,57 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A0A77) is corrupt (FieldRead was null) and cannot be created as IL.");
+			radius = (float)amount * radiusPerAmount + 7f;
+			poisonStacks = poisonStacksPerAmount * amount;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A0B13) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage += OnTakeDamage;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A0C43) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage -= OnTakeDamage;
 		}
 
 		private void OnTakeDamage(PlayerHealth ph, DamageContainer dc, bool shieldDamage)
 		{
+			if (!(MyTime.time < readyAtTime))
+			{
+				readyAtTime = MyTime.time + cooldown;
+				Activate();
+			}
 		}
 
 		private void Activate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A0E05) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float num = radius * PlayerStats.GetStat(EStat.SizeMultiplier);
+			Collider[] buffer;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, MyPlayer.Instance.transform.position, num, out buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					enemy.AddDebuff(EDebuff.Poison, null, poisonDuration, poisonStacks);
+				}
+			}
+			A_OnUse?.Invoke(num);
 		}
 
 		public override void Tick()
 		{
 		}
 
-		public ItemToxicBarrel(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemToxicBarrel(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A1008) is corrupt (Instance or field is null) and cannot be created as IL.");
+			radiusPerAmount = 1f;
+			poisonStacksPerAmount = 5;
+			cooldown = 0.25f;
+			poisonDuration = 5f;
+			damageSource = EItem.ToxicBarrel.ToString();
+			dc = new DamageContainer(0.5f, EItem.ToxicBarrel.ToString());
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -66,7 +95,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -75,7 +104,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

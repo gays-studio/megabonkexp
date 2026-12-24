@@ -1,6 +1,11 @@
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Utility;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 {
@@ -8,39 +13,54 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 	{
 		private int stacks;
 
-		private float stackChance;
+		private float stackChance = 0.05f;
 
 		private static string bloodMagicDamageSource;
 
 		private static float maxRollsUpgradesPerMinute;
 
-		private float rollCooldown;
+		private float rollCooldown = maxRollsUpgradesPerMinute / 60f;
 
 		private float nextReadyTime;
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226B263) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied += OnEnemyDied;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226B393) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied -= OnEnemyDied;
 		}
 
 		private void OnEnemyDied(Enemy enemy, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226B539) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (dc == null || MyTime.time < nextReadyTime || dc.damageSource != bloodMagicDamageSource || MyRandom.random.NextDouble() >= (double)stackChance)
+			{
+				return;
+			}
+			nextReadyTime = MyTime.time + rollCooldown;
+			stacks++;
+			StatInventory statInventory = MyPlayer.Instance.inventory.statInventory;
+			StatModifier statModifier = new StatModifier
+			{
+				modification = stacks,
+				stat = EStat.MaxHealth,
+				modifyType = EStatModifyType.Flat
+			};
+			statInventory.ChangeMovingStat(bloodMagicDamageSource, statModifier);
+			MyStats.AddValue(EMyStat.bloodMagicProcs, 1f);
 		}
 
-		public WeaponPassiveBloodMagic(WeaponBase weaponBase) : base(weaponBase)
+		public WeaponPassiveBloodMagic(WeaponBase weaponBase)
+			: base(weaponBase)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226B6F7) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		static WeaponPassiveBloodMagic()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226B7A4) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			bloodMagicDamageSource = EWeapon.BloodMagic.ToString();
+			maxRollsUpgradesPerMinute = 100f;
 		}
 	}
 }

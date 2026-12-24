@@ -1,7 +1,13 @@
 using System;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -9,60 +15,111 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		public static Action<bool> A_MirrorReady;
 
-		public float cooldown;
+		public float cooldown = 8f;
 
-		private float minCooldown;
+		private float minCooldown = 4f;
 
-		private float damageMultiplier;
+		private float damageMultiplier = 1f;
 
-		private float damagePerAmount;
+		private float damagePerAmount = 0.25f;
 
 		private float lastReflectedTime;
 
 		private bool canReflect;
 
-		private string damageSource;
+		private string damageSource = EItem.Mirror.ToString();
 
-		private DamageContainer reuseDc;
+		private DamageContainer reuseDc = new DamageContainer(1f, EItem.Mirror.ToString());
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2298D4B) is corrupt (FieldRead was null) and cannot be created as IL.");
+			cooldown = Mathf.Max(8f - (float)amount, minCooldown);
+			damageMultiplier = 1f + (float)amount * damagePerAmount;
+			A_MirrorReady?.Invoke(obj: true);
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2298E03) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_CheckStopDamage += OnCheckStopDamage;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2298F3F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_CheckStopDamage -= OnCheckStopDamage;
+			A_MirrorReady?.Invoke(obj: false);
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2299063) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!canReflect && MyTime.time > lastReflectedTime + cooldown)
+			{
+				canReflect = true;
+				A_MirrorReady?.Invoke(obj: true);
+			}
 		}
 
 		private bool IsReady()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22990E3) is corrupt (Return value is missing) and cannot be created as IL.");
+			return canReflect;
 		}
 
 		private bool ReflectDamage(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2299200) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.enemy == null)
+			{
+				return false;
+			}
+			canReflect = false;
+			float stat = PlayerStats.GetStat(EStat.SizeMultiplier);
+			Vector3 normalized = (dc.enemy.GetFeetPosition() - MyPlayer.Instance.GetFeetPosition()).normalized;
+			EffectManager.Instance.SpawnMirrorFx(MyPlayer.Instance.transform.position, normalized, 5f * stat);
+			foreach (Collider item in RaycastUtility.ConeCastAll(MyPlayer.Instance.transform.position, normalized, 10f * stat, 60f))
+			{
+				if (EnemyManager.Instance.GetEnemy(item, out var enemy))
+				{
+					reuseDc.Reuse(1f, damageSource);
+					reuseDc.damage = dc.damage * damageMultiplier * PlayerStats.GetStat(EStat.DamageMultiplier);
+					reuseDc.enemy = dc.enemy;
+					reuseDc.direction = normalized;
+					reuseDc.knockback = PlayerStats.GetStat(EStat.KnockbackMultiplier) * 3f;
+					enemy.DamageFromPlayerWeapon(reuseDc);
+					EffectManager.Instance.EnemyHitEffect(item.ClosestPoint(MyPlayer.Instance.transform.position), normalized, enemy, damageSource, null, useSfx: true);
+				}
+			}
+			EffectManager.Instance.PopupText("REFLECT", MyColorUtility.aegisColor, MyPlayer.Instance.transform.position, 22);
+			lastReflectedTime = MyTime.time;
+			StatusEffect statusEffect = new StatusEffect(EStatusEffect.Invulnerability, lastReflectedTime + 0.5f, new StatModifier[1]
+			{
+				new StatModifier
+				{
+					stat = EStat.DamageReductionMultiplier,
+					modifyType = EStatModifyType.Flat,
+					modification = 1f
+				}
+			});
+			MyPlayer.Instance.inventory.statusEffects.AddNewEffect(statusEffect, 0.5f);
+			A_MirrorReady?.Invoke(obj: false);
+			return true;
 		}
 
 		private void OnCheckStopDamage(DamageContainer dc, bool shieldDamage)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2299C25) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsReady() && ReflectDamage(dc))
+			{
+				if ((dc.flags & DcFlags.BossDamage) != 0)
+				{
+					dc.damage *= 0.25f;
+				}
+				else
+				{
+					dc.damage = 0f;
+				}
+			}
 		}
 
-		public ItemMirror(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemMirror(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2299CCD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemMirror)}) and cannot be created as IL.");
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -71,7 +128,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -80,7 +137,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

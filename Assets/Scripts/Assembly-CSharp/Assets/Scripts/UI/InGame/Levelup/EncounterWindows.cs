@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.InGame.Levelup
@@ -33,97 +35,185 @@ namespace Assets.Scripts.UI.InGame.Levelup
 
 		public int currentLevel;
 
-		public bool encounterInProgress
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2213063) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public bool encounterInProgress { get; private set; }
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2213159) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp = (Action<int>)Delegate.Combine(PlayerXp.A_LevelUp, new Action<int>(OnLevelUp));
+			MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
+			SpawnPlayerPortal.A_PortalClosed = (Action)Delegate.Combine(SpawnPlayerPortal.A_PortalClosed, new Action(OnPortalClosed));
+			GameManager.A_GameOver = (Action)Delegate.Combine(GameManager.A_GameOver, new Action(OnGameOver));
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22134E9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp = (Action<int>)Delegate.Remove(PlayerXp.A_LevelUp, new Action<int>(OnLevelUp));
+			MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
+			SpawnPlayerPortal.A_PortalClosed = (Action)Delegate.Remove(SpawnPlayerPortal.A_PortalClosed, new Action(OnPortalClosed));
+			GameManager.A_GameOver = (Action)Delegate.Remove(GameManager.A_GameOver, new Action(OnGameOver));
 		}
 
 		private void OnGameOver()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22137EB) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			rewardQueue.Clear();
+			nextMapQueue.Clear();
 		}
 
 		private void OnPortalClosed()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22138D5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!MapController.IsFirstStage())
+			{
+				foreach (EEncounter item in nextMapQueue)
+				{
+					AddEncounter(item);
+				}
+			}
+			nextMapQueue = new List<EEncounter>();
 		}
 
 		private bool QueueEncountersForNextMap()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2213C1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.isTeleporting;
 		}
 
 		public bool HasEncounter()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2213C86) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!encounterInProgress)
+			{
+				return closedEncounterThisFrame;
+			}
+			return true;
 		}
 
 		public void AddEncounter(EEncounter rewardWindowType)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2213A96) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (QueueEncountersForNextMap())
+			{
+				nextMapQueue.Add(rewardWindowType);
+				return;
+			}
+			rewardQueue.Enqueue(rewardWindowType);
+			if (!encounterInProgress)
+			{
+				PopReward();
+			}
 		}
 
 		public void RewardFinished()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2213EE5) is corrupt (Instance or field is null) and cannot be created as IL.");
+			activeEncounterWindow.OnClose();
+			activeEncounterWindow = null;
+			encounterInProgress = false;
+			closedEncounterThisFrame = true;
+			if (rewardQueue.Count > 0)
+			{
+				while (rewardQueue.Count > 1 && rewardQueue.Peek() == EEncounter.Levelup && IsPlayerMaxed())
+				{
+					rewardQueue.Dequeue();
+				}
+				PopReward();
+			}
+			else
+			{
+				MyTime.Unpause();
+				A_WindowClosed?.Invoke();
+			}
 		}
 
 		private void PopReward()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2213D38) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (MyPlayer.Instance == null || MyPlayer.Instance.IsDead())
+			{
+				return;
+			}
+			encounterInProgress = true;
+			EEncounter eEncounter = rewardQueue.Dequeue();
+			switch (eEncounter)
+			{
+			case EEncounter.ChestNormal:
+			case EEncounter.ChestFree:
+			case EEncounter.ChestEvil:
+			case EEncounter.ChestFreeCrypt:
+			case EEncounter.ChestGhost:
+				activeEncounterWindow = chestWindow;
+				break;
+			case EEncounter.Levelup:
+			case EEncounter.Moai:
+			case EEncounter.ShadyGuy:
+				activeEncounterWindow = levelupScreen;
+				break;
+			case EEncounter.Microwave:
+				activeEncounterWindow = microwaveWindow;
+				break;
+			default:
+				activeEncounterWindow = genericEncounterWindow;
+				break;
+			}
+			MyTime.Pause();
+			activeEncounterWindow?.Open(eEncounter);
+			A_WindowOpened?.Invoke();
 		}
 
 		private void OnInventoryInitialized(PlayerInventory inventory)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22140F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			currentLevel = inventory.playerXp.level;
 		}
 
 		private void LateUpdate()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2214110) is corrupt (Instance or field is null) and cannot be created as IL.");
+			closedEncounterThisFrame = false;
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2214141) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+			{
+				currentLevel = MyPlayer.Instance.inventory.playerXp.level;
+			}
 		}
 
 		private void OnLevelUp(int level)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2214249) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!IsPlayerMaxed())
+			{
+				int num = level - currentLevel;
+				bool flag = SaveManager.Instance.config.cfGameSettings.auto_select_upgrades == 1 && (float)currentLevel >= SaveManager.Instance.config.cfGameSettings.auto_select_after_level;
+				for (int i = 0; i < num; i++)
+				{
+					if (flag && activeEncounterWindow != levelupScreen)
+					{
+						if (IsPlayerMaxed())
+						{
+							break;
+						}
+						UpgradePicker.AutoSelectUpgrade();
+					}
+					else
+					{
+						AddEncounter(EEncounter.Levelup);
+					}
+				}
+			}
+			currentLevel = level;
 		}
 
 		private bool IsPlayerMaxed()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221400F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance.inventory.weaponInventory.IsMaxed())
+			{
+				return MyPlayer.Instance.inventory.tomeInventory.IsMaxed();
+			}
+			return false;
 		}
 
 		public EncounterWindows()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22144C9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			rewardQueue = new Queue<EEncounter>();
 		}
 
 		static EncounterWindows()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x221454F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			nextMapQueue = new List<EEncounter>();
 		}
 	}
 }

@@ -1,8 +1,13 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -11,49 +16,101 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		private int maxNumCursedEnemies;
 
-		private float damageMaxHpPercentage;
+		private float damageMaxHpPercentage = 0.3f;
 
-		private int enemiesCursedPerDoll;
+		private int enemiesCursedPerDoll = 2;
 
-		private int maxNumCursesPerCheck;
+		private int maxNumCursesPerCheck = 5;
 
-		private DamageContainer reuseDc;
+		private DamageContainer reuseDc = new DamageContainer(1f, EItem.CursedDoll.ToString());
 
-		private string damageSource;
+		private string damageSource = EItem.CursedDoll.ToString();
 
-		private HashSet<Enemy> cursedEnemies;
+		private HashSet<Enemy> cursedEnemies = new HashSet<Enemy>();
 
-		private float attackCooldown;
+		private float attackCooldown = 1f;
 
 		private float nextAttackTime;
 
 		protected override void OnInitOrAmountChanged()
 		{
+			maxNumCursedEnemies = amount * enemiesCursedPerDoll;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2289A99) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time < nextAttackTime)
+			{
+				return;
+			}
+			nextAttackTime = MyTime.time + attackCooldown;
+			if (cursedEnemies.Count < maxNumCursedEnemies)
+			{
+				Dictionary<uint, Enemy>.ValueCollection values = EnemyManager.Instance.enemies.Values;
+				if (values.Count == 0)
+				{
+					return;
+				}
+				int num = 0;
+				foreach (Enemy item in values)
+				{
+					if (!(item == null) && !item.IsDead() && !item.IsTeleporting() && !cursedEnemies.Contains(item))
+					{
+						cursedEnemies.Add(item);
+						num++;
+						if (num >= maxNumCursesPerCheck || cursedEnemies.Count >= maxNumCursedEnemies)
+						{
+							break;
+						}
+					}
+				}
+			}
+			foreach (Enemy cursedEnemy in cursedEnemies)
+			{
+				if (!(cursedEnemy == null) && !cursedEnemy.IsDead())
+				{
+					GameObject gameObject = PoolManager.Instance.cursedHitPool.Get();
+					if (gameObject != null)
+					{
+						gameObject.transform.position = cursedEnemy.GetHeadPosition();
+					}
+					if (cursedEnemy.IsBoss())
+					{
+						reuseDc.damage = MyPlayer.Instance.GetBaseDamage() * 0.7f;
+					}
+					else
+					{
+						reuseDc.damage = Mathf.Max(cursedEnemy.maxHp * damageMaxHpPercentage);
+					}
+					reuseDc.enemy = cursedEnemy;
+					reuseDc.damageEffect = EDamageEffect.Cursed;
+					cursedEnemy.DamageFromPlayerOther(reuseDc);
+				}
+			}
+			cursedEnemies.RemoveWhere((Enemy enemy) => enemy == null || enemy.IsDead());
 		}
 
 		private void OnEnemyDied(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228A3E8) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (cursedEnemies.Contains(enemy))
+			{
+				cursedEnemies.Remove(enemy);
+			}
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228A493) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyReleasedFromPool += OnEnemyDied;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228A5C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyReleasedFromPool -= OnEnemyDied;
 		}
 
-		public ItemCursedDoll(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemCursedDoll(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F452) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -62,7 +119,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -71,12 +128,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228A730) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>
+			{
+				{
+					"value1",
+					$"{damageMaxHpPercentage * 100f}%"
+				}
+			};
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

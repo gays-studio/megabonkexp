@@ -1,10 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
-using Cpp2IlInjected;
 using Rewired.Utils.Attributes;
 using Rewired.Utils.Libraries.TinyJson;
 using UnityEngine;
@@ -29,18 +26,29 @@ namespace Rewired.Data
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC1E7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						if (joysticks == null)
+						{
+							return 0;
+						}
+						return joysticks.Length;
 					}
 				}
 
 				public int IndexOfJoystick(int joystickId)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21DF27B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					for (int i = 0; i < joystickCount; i++)
+					{
+						if (joysticks[i] != null && joysticks[i].id == joystickId)
+						{
+							return i;
+						}
+					}
+					return -1;
 				}
 
 				public bool ContainsJoystick(int joystickId)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DF298) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return IndexOfJoystick(joystickId) >= 0;
 				}
 			}
 
@@ -59,7 +67,11 @@ namespace Rewired.Data
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC547) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					if (players == null)
+					{
+						return 0;
+					}
+					return players.Length;
 				}
 			}
 
@@ -69,17 +81,28 @@ namespace Rewired.Data
 
 			public ControllerAssignmentSaveInfo(int playerCount)
 			{
-				throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x21DE05E) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+				players = new PlayerInfo[playerCount];
+				for (int i = 0; i < playerCount; i++)
+				{
+					players[i] = new PlayerInfo();
+				}
 			}
 
 			public int IndexOfPlayer(int playerId)
 			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21DBE6F) is corrupt (FieldRead is null) and cannot be created as IL.");
+				for (int i = 0; i < playerCount; i++)
+				{
+					if (players[i] != null && players[i].id == playerId)
+					{
+						return i;
+					}
+				}
+				return -1;
 			}
 
 			public bool ContainsPlayer(int playerId)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DBE08) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				return IndexOfPlayer(playerId) >= 0;
 			}
 		}
 
@@ -91,7 +114,12 @@ namespace Rewired.Data
 
 			public JoystickAssignmentHistoryInfo(Joystick joystick, int oldJoystickId)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC177) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (joystick == null)
+				{
+					throw new ArgumentNullException("joystick");
+				}
+				this.joystick = joystick;
+				this.oldJoystickId = oldJoystickId;
 			}
 		}
 
@@ -113,12 +141,44 @@ namespace Rewired.Data
 
 				public bool TryGetElementAssignment(ControllerType controllerType, Controller.Element targetElement, out ElementAssignment assignment)
 				{
-					throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21D8C6C) is corrupt (FieldRead is null) and cannot be created as IL.");
+					if (targetElement.type == elementType)
+					{
+						assignment = ElementAssignment.CompleteAssignment(controllerType, targetElement.type, targetElement.elementIdentifier.id, axisRange, KeyCode.None, ModifierKeyFlags.None, actionId, axisContribution, invert);
+						return true;
+					}
+					if (elementType == ControllerElementType.Button && targetElement.type == ControllerElementType.Axis)
+					{
+						assignment = ElementAssignment.CompleteAssignment(controllerType, ControllerElementType.Axis, targetElement.elementIdentifier.id, AxisRange.Positive, KeyCode.None, ModifierKeyFlags.None, actionId, axisContribution, false);
+						return true;
+					}
+					if (elementType == ControllerElementType.Axis && targetElement.type == ControllerElementType.Button)
+					{
+						Pole pole = axisContribution;
+						if (axisRange == AxisRange.Full && invert)
+						{
+							pole = Pole.Negative;
+						}
+						assignment = ElementAssignment.CompleteAssignment(controllerType, ControllerElementType.Button, targetElement.elementIdentifier.id, AxisRange.Full, KeyCode.None, ModifierKeyFlags.None, actionId, pole, false);
+						return true;
+					}
+					assignment = default(ElementAssignment);
+					return false;
 				}
 
 				public override string ToString()
 				{
-					throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21DF580) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+					StringBuilder stringBuilder = new StringBuilder();
+					stringBuilder.Append("actionId: ");
+					stringBuilder.Append(actionId);
+					stringBuilder.Append("\nelementType: ");
+					stringBuilder.Append(elementType);
+					stringBuilder.Append("\naxisRange: ");
+					stringBuilder.Append(axisRange);
+					stringBuilder.Append("\ninvert: ");
+					stringBuilder.Append(invert);
+					stringBuilder.Append("\naxisContribution: ");
+					stringBuilder.Append(axisContribution);
+					return stringBuilder.ToString();
 				}
 			}
 
@@ -130,27 +190,55 @@ namespace Rewired.Data
 			[Preserve]
 			public ControllerElementByRoleMap()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21DDD33) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				data = new List<Entry>();
 			}
 
 			public void Add(ActionElementMap elementMap)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DDDBC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				data.Add(new Entry
+				{
+					actionId = elementMap.actionId,
+					elementType = elementMap.elementType,
+					axisRange = elementMap.axisRange,
+					invert = elementMap.invert,
+					axisContribution = elementMap.axisContribution
+				});
 			}
 
 			public override string ToString()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21DF387) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				StringBuilder stringBuilder = new StringBuilder();
+				stringBuilder.Append("role: ");
+				stringBuilder.Append(role);
+				stringBuilder.Append("\nentries:");
+				stringBuilder.Append((data != null) ? data.Count : 0);
+				stringBuilder.Append("\n");
+				if (data != null)
+				{
+					for (int i = 0; i < data.Count; i++)
+					{
+						stringBuilder.Append("Entry[");
+						stringBuilder.Append(i);
+						stringBuilder.Append("]:\n");
+						stringBuilder.Append(data[i]);
+					}
+				}
+				return stringBuilder.ToString();
 			}
 
 			public string ToJson()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DDD72) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				return JsonWriter.ToJson(this);
 			}
 
 			public static ControllerElementByRoleMap FromJson(string role, string json)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D9BB7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				ControllerElementByRoleMap controllerElementByRoleMap = JsonParser.FromJson<ControllerElementByRoleMap>(json);
+				if (controllerElementByRoleMap != null)
+				{
+					controllerElementByRoleMap.role = role;
+				}
+				return controllerElementByRoleMap;
 			}
 		}
 
@@ -158,61 +246,6 @@ namespace Rewired.Data
 		{
 			ByController = 0,
 			ByControllerElementRole = 1
-		}
-
-		[CompilerGenerated]
-		private sealed class _003CLoadJoystickAssignmentsDeferred_003Ed__88 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public UserDataStore_PlayerPrefs _003C_003E4__this;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21DF884) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21DF8D4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CLoadJoystickAssignmentsDeferred_003Ed__88(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DF769) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21DF8A0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
 		}
 
 		private const string thisScriptName = "UserDataStore_PlayerPrefs";
@@ -235,23 +268,23 @@ namespace Rewired.Data
 
 		[Tooltip("Should this script be used? If disabled, nothing will be saved or loaded.")]
 		[SerializeField]
-		private bool isEnabled;
+		private bool isEnabled = true;
 
 		[Tooltip("Should saved data be loaded on start?")]
 		[SerializeField]
-		private bool loadDataOnStart;
+		private bool loadDataOnStart = true;
 
 		[Tooltip("Should Player Joystick assignments be saved and loaded? This is not totally reliable for all Joysticks on all platforms. Some platforms/input sources do not provide enough information to reliably save assignments from session to session and reboot to reboot.")]
 		[SerializeField]
-		private bool loadJoystickAssignments;
+		private bool loadJoystickAssignments = true;
 
 		[Tooltip("Should Player Keyboard assignments be saved and loaded?")]
 		[SerializeField]
-		private bool loadKeyboardAssignments;
+		private bool loadKeyboardAssignments = true;
 
 		[Tooltip("Should Player Mouse assignments be saved and loaded?")]
 		[SerializeField]
-		private bool loadMouseAssignments;
+		private bool loadMouseAssignments = true;
 
 		[Tooltip("How should Action mapping data be saved?\n\nBy Controller: Data is stored per-controller. Action mappings apply only to the specific controller for which it was saved.\n\nBy Controller Element Role: Data is stored per-element on the controller if the controller element has a known role. Action mappings are mirrored on controller elements with the same role on all other controllers for the Player. Example: When saving Action mappings for a gamepad, element on all gamepads that have the same roles will inherit the mappings. This allows you to remap once for all compatible gamepads simultaneously, for example. This can extend beyond just gamepads, however. For example: On a console platform, a racing wheel with A, B, X, Y, D-Pad etc. elements will also reflect the same Action mappings if the gamepad is remapped. Action mappings for any controller elements that do not have known roles will be saved per-controller. Warning: Do not use this mode if you need to allow a Player to save different mappings for multiple controllers of the same type such as gamepads. (This option currently works best for gamepads and only miminally for other controller types.)")]
 		[SerializeField]
@@ -259,10 +292,10 @@ namespace Rewired.Data
 
 		[Tooltip("The PlayerPrefs key prefix. Change this to change how keys are stored in PlayerPrefs. Changing this will make saved data already stored with the old key no longer accessible.")]
 		[SerializeField]
-		private string playerPrefsKeyPrefix;
+		private string playerPrefsKeyPrefix = "RewiredSaveData";
 
 		[NonSerialized]
-		private bool allowImpreciseJoystickAssignmentMatching;
+		private bool allowImpreciseJoystickAssignmentMatching = true;
 
 		[NonSerialized]
 		private bool deferredJoystickAssignmentLoadPending;
@@ -277,7 +310,7 @@ namespace Rewired.Data
 		private string __allActionIdsString;
 
 		[NonSerialized]
-		private readonly StringBuilder _sb;
+		private readonly StringBuilder _sb = new StringBuilder();
 
 		[NonSerialized]
 		private Dictionary<string, ControllerElementByRoleMap> _tempElementByRoleMaps;
@@ -289,10 +322,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D4323) is corrupt (Return value is missing) and cannot be created as IL.");
+				return isEnabled;
 			}
 			set
 			{
+				isEnabled = value;
 			}
 		}
 
@@ -300,10 +334,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D4343) is corrupt (Return value is missing) and cannot be created as IL.");
+				return loadDataOnStart;
 			}
 			set
 			{
+				loadDataOnStart = value;
 			}
 		}
 
@@ -311,10 +346,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D4363) is corrupt (Return value is missing) and cannot be created as IL.");
+				return loadJoystickAssignments;
 			}
 			set
 			{
+				loadJoystickAssignments = value;
 			}
 		}
 
@@ -322,10 +358,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D4383) is corrupt (Return value is missing) and cannot be created as IL.");
+				return loadKeyboardAssignments;
 			}
 			set
 			{
+				loadKeyboardAssignments = value;
 			}
 		}
 
@@ -333,10 +370,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D43A3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return loadMouseAssignments;
 			}
 			set
 			{
+				loadMouseAssignments = value;
 			}
 		}
 
@@ -344,10 +382,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D43C3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _actionMappingSaveMode;
 			}
 			set
 			{
+				_actionMappingSaveMode = value;
 			}
 		}
 
@@ -355,11 +394,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21D43E4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return playerPrefsKeyPrefix;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21D43F4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				playerPrefsKeyPrefix = value;
 			}
 		}
 
@@ -367,7 +406,7 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D4447) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+				return string.Format("{0}_{1}", playerPrefsKeyPrefix, "ControllerAssignments");
 			}
 		}
 
@@ -375,7 +414,11 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D4456) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (!loadKeyboardAssignments && !loadMouseAssignments)
+				{
+					return loadJoystickAssignments;
+				}
+				return true;
 			}
 		}
 
@@ -383,7 +426,18 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D44DD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__allActionIds != null)
+				{
+					return __allActionIds;
+				}
+				List<int> list = new List<int>();
+				IList<InputAction> actions = ReInput.mapping.Actions;
+				for (int i = 0; i < actions.Count; i++)
+				{
+					list.Add(actions[i].id);
+				}
+				__allActionIds = list;
+				return list;
 			}
 		}
 
@@ -391,426 +445,1437 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D4808) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				if (!string.IsNullOrEmpty(__allActionIdsString))
+				{
+					return __allActionIdsString;
+				}
+				StringBuilder stringBuilder = new StringBuilder();
+				List<int> list = allActionIds;
+				for (int i = 0; i < list.Count; i++)
+				{
+					if (i > 0)
+					{
+						stringBuilder.Append(",");
+					}
+					stringBuilder.Append(list[i]);
+				}
+				__allActionIdsString = stringBuilder.ToString();
+				return __allActionIdsString;
 			}
 		}
 
 		public override void Save()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4930) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not save any data.", this);
+			}
+			else
+			{
+				SaveAll();
+			}
 		}
 
 		public override void SaveControllerData(int playerId, ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4CAE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not save any data.", this);
+			}
+			else
+			{
+				SaveControllerDataNow(playerId, controllerType, controllerId);
+			}
 		}
 
 		public override void SaveControllerData(ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4D98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not save any data.", this);
+			}
+			else
+			{
+				SaveControllerDataNow(controllerType, controllerId);
+			}
 		}
 
 		public override void SavePlayerData(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4E44) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not save any data.", this);
+			}
+			else
+			{
+				SavePlayerDataNow(playerId);
+			}
 		}
 
 		public override void SaveInputBehavior(int playerId, int behaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4F68) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not save any data.", this);
+			}
+			else
+			{
+				SaveInputBehaviorNow(playerId, behaviorId);
+			}
 		}
 
 		public override void Load()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D50F0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not load any data.", this);
+			}
+			else
+			{
+				LoadAll();
+			}
 		}
 
 		public override void LoadControllerData(int playerId, ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D536E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not load any data.", this);
+			}
+			else
+			{
+				LoadControllerDataNow(playerId, controllerType, controllerId);
+			}
 		}
 
 		public override void LoadControllerData(ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D5468) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not load any data.", this);
+			}
+			else
+			{
+				LoadControllerDataNow(controllerType, controllerId);
+			}
 		}
 
 		public override void LoadPlayerData(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D5504) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not load any data.", this);
+			}
+			else
+			{
+				LoadPlayerDataNow(playerId);
+			}
 		}
 
 		public override void LoadInputBehavior(int playerId, int behaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D5698) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isEnabled)
+			{
+				Debug.LogWarning("Rewired: UserDataStore_PlayerPrefs is disabled and will not load any data.", this);
+			}
+			else
+			{
+				LoadInputBehaviorNow(playerId, behaviorId);
+			}
 		}
 
 		protected override void OnInitialize()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D57F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (loadDataOnStart)
+			{
+				Load();
+				if (loadControllerAssignments && ReInput.controllers.joystickCount > 0)
+				{
+					wasJoystickEverDetected = true;
+					SaveControllerAssignments();
+				}
+			}
 		}
 
 		protected override void OnControllerConnected(ControllerStatusChangedEventArgs args)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D6248) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isEnabled && args.controllerType == ControllerType.Joystick)
+			{
+				LoadJoystickData(args.controllerId);
+				if (loadDataOnStart && loadJoystickAssignments && !wasJoystickEverDetected)
+				{
+					StartCoroutine(LoadJoystickAssignmentsDeferred());
+				}
+				if (loadJoystickAssignments && !deferredJoystickAssignmentLoadPending)
+				{
+					SaveControllerAssignments();
+				}
+				wasJoystickEverDetected = true;
+			}
 		}
 
 		protected override void OnControllerPreDisconnect(ControllerStatusChangedEventArgs args)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D65A5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isEnabled && args.controllerType == ControllerType.Joystick)
+			{
+				SaveJoystickData(args.controllerId);
+			}
 		}
 
 		protected override void OnControllerDisconnected(ControllerStatusChangedEventArgs args)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D67D4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isEnabled && loadControllerAssignments)
+			{
+				SaveControllerAssignments();
+			}
 		}
 
 		public override void SaveControllerMap(int playerId, ControllerMap controllerMap)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D6837) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (controllerMap != null)
+			{
+				Player player = ReInput.players.GetPlayer(playerId);
+				if (player != null)
+				{
+					SaveControllerMap(player, controllerMap);
+				}
+			}
 		}
 
 		public override ControllerMap LoadControllerMap(int playerId, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D6937) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null)
+			{
+				return null;
+			}
+			return LoadControllerMap(player, controllerIdentifier, categoryId, layoutId);
 		}
 
 		private int LoadAll()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D5177) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			if (loadControllerAssignments && LoadControllerAssignmentsNow())
+			{
+				num++;
+			}
+			IList<Player> allPlayers = ReInput.players.AllPlayers;
+			for (int i = 0; i < allPlayers.Count; i++)
+			{
+				num += LoadPlayerDataNow(allPlayers[i]);
+			}
+			return num + LoadAllJoystickCalibrationData();
 		}
 
 		private int LoadPlayerDataNow(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D55F2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return LoadPlayerDataNow(ReInput.players.GetPlayer(playerId));
 		}
 
 		private int LoadPlayerDataNow(Player player)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D6CB4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player == null)
+			{
+				return 0;
+			}
+			int num = 0;
+			num += LoadInputBehaviors(player.id);
+			num += LoadControllerMaps(player.id, ControllerType.Keyboard, 0);
+			num += LoadControllerMaps(player.id, ControllerType.Mouse, 0);
+			foreach (Joystick joystick in player.controllers.Joysticks)
+			{
+				num += LoadControllerMaps(player.id, ControllerType.Joystick, joystick.id);
+			}
+			RefreshLayoutManager(player.id);
+			return num;
 		}
 
 		private int LoadAllJoystickCalibrationData()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D7089) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			IList<Joystick> joysticks = ReInput.controllers.Joysticks;
+			for (int i = 0; i < joysticks.Count; i++)
+			{
+				num += LoadJoystickCalibrationData(joysticks[i]);
+			}
+			return num;
 		}
 
 		private int LoadJoystickCalibrationData(Joystick joystick)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D88D7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (joystick == null)
+			{
+				return 0;
+			}
+			if (!joystick.ImportCalibrationMapFromXmlString(GetJoystickCalibrationMapXml(joystick)))
+			{
+				return 0;
+			}
+			return 1;
 		}
 
 		private int LoadJoystickCalibrationData(int joystickId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D89C4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return LoadJoystickCalibrationData(ReInput.controllers.GetJoystick(joystickId));
 		}
 
 		private int LoadJoystickData(int joystickId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D633C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			IList<Player> allPlayers = ReInput.players.AllPlayers;
+			for (int i = 0; i < allPlayers.Count; i++)
+			{
+				Player player = allPlayers[i];
+				if (player.controllers.ContainsController(ControllerType.Joystick, joystickId))
+				{
+					num += LoadControllerMaps(player.id, ControllerType.Joystick, joystickId);
+					RefreshLayoutManager(player.id);
+				}
+			}
+			return num + LoadJoystickCalibrationData(joystickId);
 		}
 
 		private int LoadControllerDataNow(int playerId, ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D5402) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			int num = 0;
+			num += LoadControllerMaps(playerId, controllerType, controllerId);
+			RefreshLayoutManager(playerId);
+			return num + LoadControllerDataNow(controllerType, controllerId);
 		}
 
 		private int LoadControllerDataNow(ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D54C3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			if (controllerType == ControllerType.Joystick)
+			{
+				num += LoadJoystickCalibrationData(controllerId);
+			}
+			return num;
 		}
 
 		private int LoadControllerMaps(int playerId, ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D765C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			int num = 0;
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null)
+			{
+				return num;
+			}
+			Controller controller = ReInput.controllers.GetController(controllerType, controllerId);
+			if (controller == null)
+			{
+				return num;
+			}
+			IList<InputMapCategory> mapCategories = ReInput.mapping.MapCategories;
+			for (int i = 0; i < mapCategories.Count; i++)
+			{
+				InputMapCategory inputMapCategory = mapCategories[i];
+				if (!inputMapCategory.userAssignable)
+				{
+					continue;
+				}
+				IList<InputLayout> list = ReInput.mapping.MapLayouts(controller.type);
+				for (int j = 0; j < list.Count; j++)
+				{
+					InputLayout inputLayout = list[j];
+					switch (_actionMappingSaveMode)
+					{
+					case ActionMappingSaveMode.ByController:
+					{
+						ControllerMap controllerMap = LoadControllerMap(player, controller.identifier, inputMapCategory.id, inputLayout.id);
+						if (controllerMap != null)
+						{
+							player.controllers.maps.AddMap(controller, controllerMap);
+							num++;
+						}
+						break;
+					}
+					case ActionMappingSaveMode.ByControllerElementRole:
+					{
+						if (_tempElementByRoleMaps == null)
+						{
+							_tempElementByRoleMaps = new Dictionary<string, ControllerElementByRoleMap>();
+						}
+						_tempElementByRoleMaps.Clear();
+						for (int k = 0; k < controller.elementCount; k++)
+						{
+							string role = controller.Elements[k].elementIdentifier.role;
+							if (!string.IsNullOrEmpty(role))
+							{
+								LoadControllerElementMapByRole(player, controller, role, inputMapCategory.id, inputLayout.id, _tempElementByRoleMaps);
+							}
+						}
+						bool flag = false;
+						ControllerMap controllerMap = LoadControllerMap(player, controller.identifier, inputMapCategory.id, inputLayout.id);
+						if (controllerMap != null)
+						{
+							flag = true;
+						}
+						else
+						{
+							controllerMap = player.controllers.maps.GetMap(controller.type, controller.id, inputMapCategory.id, inputLayout.id);
+							if (controllerMap == null)
+							{
+								if (_tempElementByRoleMaps.Count == 0)
+								{
+									continue;
+								}
+								controllerMap = ControllerMap.Create(controller, inputMapCategory.id, inputLayout.id);
+							}
+						}
+						if (_tempElementByRoleMaps.Count > 0)
+						{
+							if (_tempElementByRoleMapsEnabled == null)
+							{
+								_tempElementByRoleMapsEnabled = new Dictionary<string, bool>();
+							}
+							_tempElementByRoleMapsEnabled.Clear();
+							bool flag2 = false;
+							for (int num2 = controllerMap.elementMapCount - 1; num2 >= 0; num2--)
+							{
+								ActionElementMap actionElementMap = controllerMap.ElementMaps[num2];
+								ControllerElementIdentifier elementIdentifierById = controller.GetElementIdentifierById(actionElementMap.elementIdentifierId);
+								if (elementIdentifierById != null && _tempElementByRoleMaps.ContainsKey(elementIdentifierById.role))
+								{
+									_tempElementByRoleMapsEnabled[elementIdentifierById.role] = actionElementMap.enabled;
+									controllerMap.DeleteElementMap(actionElementMap.id);
+									flag2 = true;
+								}
+							}
+							foreach (KeyValuePair<string, ControllerElementByRoleMap> tempElementByRoleMap in _tempElementByRoleMaps)
+							{
+								ControllerElementByRoleMap value = tempElementByRoleMap.Value;
+								for (int l = 0; l < controller.Elements.Count; l++)
+								{
+									Controller.Element element = controller.Elements[l];
+									if (element.elementIdentifier.role != value.role || value.data == null)
+									{
+										continue;
+									}
+									for (int m = 0; m < value.data.Count; m++)
+									{
+										if (value.data[m].TryGetElementAssignment(controllerType, element, out var assignment) && controllerMap.CreateElementMap(assignment, out var result))
+										{
+											if (_tempElementByRoleMapsEnabled.TryGetValue(value.role, out var value2))
+											{
+												result.enabled = value2;
+											}
+											flag2 = true;
+											flag = true;
+										}
+									}
+								}
+							}
+							if (flag2)
+							{
+								controllerMap.isModified = false;
+							}
+						}
+						if (flag)
+						{
+							player.controllers.maps.AddMap(controller, controllerMap);
+							num++;
+						}
+						break;
+					}
+					default:
+						throw new NotImplementedException();
+					}
+				}
+			}
+			return num;
 		}
 
 		private ControllerMap LoadControllerMap(Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D6AB1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player == null)
+			{
+				return null;
+			}
+			string controllerMapXml = GetControllerMapXml(player, controllerIdentifier, categoryId, layoutId);
+			if (string.IsNullOrEmpty(controllerMapXml))
+			{
+				return null;
+			}
+			ControllerMap controllerMap = ControllerMap.CreateFromXml(controllerIdentifier.controllerType, controllerMapXml);
+			if (controllerMap == null)
+			{
+				return null;
+			}
+			List<int> controllerMapKnownActionIds = GetControllerMapKnownActionIds(player, controllerIdentifier, categoryId, layoutId);
+			AddDefaultMappingsForNewActions(controllerIdentifier, controllerMap, controllerMapKnownActionIds);
+			return controllerMap;
 		}
 
 		private bool LoadControllerElementMapByRole(Player player, Controller controller, string role, int mapCategoryId, int layoutId, Dictionary<string, ControllerElementByRoleMap> elementByRoleMaps)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D8A8D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (string.IsNullOrEmpty(role))
+			{
+				return false;
+			}
+			string controllerElementByRoleMapPlayerPrefsKey = GetControllerElementByRoleMapPlayerPrefsKey(player, role, mapCategoryId, layoutId, 0);
+			if (!PlayerPrefs.HasKey(controllerElementByRoleMapPlayerPrefsKey))
+			{
+				return false;
+			}
+			string @string = PlayerPrefs.GetString(controllerElementByRoleMapPlayerPrefsKey);
+			if (string.IsNullOrEmpty(@string))
+			{
+				return false;
+			}
+			try
+			{
+				ControllerElementByRoleMap controllerElementByRoleMap = ControllerElementByRoleMap.FromJson(role, @string);
+				if (controllerElementByRoleMap == null)
+				{
+					return false;
+				}
+				elementByRoleMaps[role] = controllerElementByRoleMap;
+				return true;
+			}
+			catch
+			{
+				return false;
+			}
 		}
 
 		private int LoadInputBehaviors(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D72F2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null)
+			{
+				return 0;
+			}
+			int num = 0;
+			IList<InputBehavior> inputBehaviors = ReInput.mapping.GetInputBehaviors(player.id);
+			for (int i = 0; i < inputBehaviors.Count; i++)
+			{
+				num += LoadInputBehaviorNow(player, inputBehaviors[i]);
+			}
+			return num;
 		}
 
 		private int LoadInputBehaviorNow(int playerId, int behaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D570B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null)
+			{
+				return 0;
+			}
+			InputBehavior inputBehavior = ReInput.mapping.GetInputBehavior(playerId, behaviorId);
+			if (inputBehavior == null)
+			{
+				return 0;
+			}
+			return LoadInputBehaviorNow(player, inputBehavior);
 		}
 
 		private int LoadInputBehaviorNow(Player player, InputBehavior inputBehavior)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D9BF7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player == null || inputBehavior == null)
+			{
+				return 0;
+			}
+			string inputBehaviorXml = GetInputBehaviorXml(player, inputBehavior.id);
+			if (inputBehaviorXml == null || inputBehaviorXml == string.Empty)
+			{
+				return 0;
+			}
+			if (!inputBehavior.ImportXmlString(inputBehaviorXml))
+			{
+				return 0;
+			}
+			return 1;
 		}
 
 		private bool LoadControllerAssignmentsNow()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D6B97) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			try
+			{
+				ControllerAssignmentSaveInfo controllerAssignmentSaveInfo = LoadControllerAssignmentData();
+				if (controllerAssignmentSaveInfo == null)
+				{
+					return false;
+				}
+				if (loadKeyboardAssignments || loadMouseAssignments)
+				{
+					LoadKeyboardAndMouseAssignmentsNow(controllerAssignmentSaveInfo);
+				}
+				if (loadJoystickAssignments)
+				{
+					LoadJoystickAssignmentsNow(controllerAssignmentSaveInfo);
+				}
+			}
+			catch
+			{
+			}
+			return true;
 		}
 
 		private bool LoadKeyboardAndMouseAssignmentsNow(ControllerAssignmentSaveInfo data)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D9F35) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			try
+			{
+				if (data == null && (data = LoadControllerAssignmentData()) == null)
+				{
+					return false;
+				}
+				foreach (Player allPlayer in ReInput.players.AllPlayers)
+				{
+					if (data.ContainsPlayer(allPlayer.id))
+					{
+						ControllerAssignmentSaveInfo.PlayerInfo playerInfo = data.players[data.IndexOfPlayer(allPlayer.id)];
+						if (loadKeyboardAssignments)
+						{
+							allPlayer.controllers.hasKeyboard = playerInfo.hasKeyboard;
+						}
+						if (loadMouseAssignments)
+						{
+							allPlayer.controllers.hasMouse = playerInfo.hasMouse;
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+			return true;
 		}
 
 		private bool LoadJoystickAssignmentsNow(ControllerAssignmentSaveInfo data)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DA740) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			try
+			{
+				if (ReInput.controllers.joystickCount == 0)
+				{
+					return false;
+				}
+				if (data == null && (data = LoadControllerAssignmentData()) == null)
+				{
+					return false;
+				}
+				foreach (Player allPlayer in ReInput.players.AllPlayers)
+				{
+					allPlayer.controllers.ClearControllersOfType(ControllerType.Joystick);
+				}
+				List<JoystickAssignmentHistoryInfo> list = (loadJoystickAssignments ? new List<JoystickAssignmentHistoryInfo>() : null);
+				foreach (Player allPlayer2 in ReInput.players.AllPlayers)
+				{
+					if (!data.ContainsPlayer(allPlayer2.id))
+					{
+						continue;
+					}
+					ControllerAssignmentSaveInfo.PlayerInfo playerInfo = data.players[data.IndexOfPlayer(allPlayer2.id)];
+					for (int i = 0; i < playerInfo.joystickCount; i++)
+					{
+						ControllerAssignmentSaveInfo.JoystickInfo joystickInfo = playerInfo.joysticks[i];
+						if (joystickInfo == null)
+						{
+							continue;
+						}
+						Joystick joystick = FindJoystickPrecise(joystickInfo);
+						if (joystick != null)
+						{
+							if (list.Find((JoystickAssignmentHistoryInfo x) => x.joystick == joystick) == null)
+							{
+								list.Add(new JoystickAssignmentHistoryInfo(joystick, joystickInfo.id));
+							}
+							allPlayer2.controllers.AddController(joystick, false);
+						}
+					}
+				}
+				if (allowImpreciseJoystickAssignmentMatching)
+				{
+					foreach (Player allPlayer3 in ReInput.players.AllPlayers)
+					{
+						if (!data.ContainsPlayer(allPlayer3.id))
+						{
+							continue;
+						}
+						ControllerAssignmentSaveInfo.PlayerInfo playerInfo2 = data.players[data.IndexOfPlayer(allPlayer3.id)];
+						for (int j = 0; j < playerInfo2.joystickCount; j++)
+						{
+							ControllerAssignmentSaveInfo.JoystickInfo joystickInfo = playerInfo2.joysticks[j];
+							if (joystickInfo == null)
+							{
+								continue;
+							}
+							Joystick joystick2 = null;
+							int num = list.FindIndex((JoystickAssignmentHistoryInfo x) => x.oldJoystickId == joystickInfo.id);
+							if (num >= 0)
+							{
+								joystick2 = list[num].joystick;
+							}
+							else
+							{
+								if (!TryFindJoysticksImprecise(joystickInfo, out var matches))
+								{
+									continue;
+								}
+								foreach (Joystick match in matches)
+								{
+									if (list.Find((JoystickAssignmentHistoryInfo x) => x.joystick == match) == null)
+									{
+										joystick2 = match;
+										break;
+									}
+								}
+								if (joystick2 == null)
+								{
+									continue;
+								}
+								list.Add(new JoystickAssignmentHistoryInfo(joystick2, joystickInfo.id));
+							}
+							allPlayer3.controllers.AddController(joystick2, false);
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+			if (ReInput.configuration.autoAssignJoysticks)
+			{
+				ReInput.controllers.AutoAssignJoysticks();
+			}
+			return true;
 		}
 
 		private ControllerAssignmentSaveInfo LoadControllerAssignmentData()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D9D52) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+			try
+			{
+				if (!PlayerPrefs.HasKey(playerPrefsKey_controllerAssignments))
+				{
+					return null;
+				}
+				string @string = PlayerPrefs.GetString(playerPrefsKey_controllerAssignments);
+				if (string.IsNullOrEmpty(@string))
+				{
+					return null;
+				}
+				ControllerAssignmentSaveInfo controllerAssignmentSaveInfo = JsonParser.FromJson<ControllerAssignmentSaveInfo>(@string);
+				if (controllerAssignmentSaveInfo == null || controllerAssignmentSaveInfo.playerCount == 0)
+				{
+					return null;
+				}
+				return controllerAssignmentSaveInfo;
+			}
+			catch
+			{
+				return null;
+			}
 		}
 
-		[IteratorStateMachine(typeof(_003CLoadJoystickAssignmentsDeferred_003Ed__88))]
 		private IEnumerator LoadJoystickAssignmentsDeferred()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21D655D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			deferredJoystickAssignmentLoadPending = true;
+			yield return new WaitForEndOfFrame();
+			if (ReInput.isReady)
+			{
+				LoadJoystickAssignmentsNow(null);
+				SaveControllerAssignments();
+				deferredJoystickAssignmentLoadPending = false;
+			}
 		}
 
 		private void SaveAll()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4996) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			IList<Player> allPlayers = ReInput.players.AllPlayers;
+			for (int i = 0; i < allPlayers.Count; i++)
+			{
+				SavePlayerDataNow(allPlayers[i]);
+			}
+			SaveAllJoystickCalibrationData();
+			if (loadControllerAssignments)
+			{
+				SaveControllerAssignments();
+			}
+			PlayerPrefs.Save();
+			for (int j = 0; j < allPlayers.Count; j++)
+			{
+				OnControllerMapsSaved(allPlayers[j]);
+			}
 		}
 
 		private void SavePlayerDataNow(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4EB2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			SavePlayerDataNow(player);
+			PlayerPrefs.Save();
+			OnControllerMapsSaved(player);
 		}
 
 		private void SavePlayerDataNow(Player player)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC591) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player != null)
+			{
+				PlayerSaveData saveData = player.GetSaveData(true);
+				SaveInputBehaviors(player, saveData);
+				SaveControllerMaps(player, saveData);
+			}
 		}
 
 		private void SaveAllJoystickCalibrationData()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC6D9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			IList<Joystick> joysticks = ReInput.controllers.Joysticks;
+			for (int i = 0; i < joysticks.Count; i++)
+			{
+				SaveJoystickCalibrationData(joysticks[i]);
+			}
 		}
 
 		private void SaveJoystickCalibrationData(int joystickId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DCCC3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			SaveJoystickCalibrationData(ReInput.controllers.GetJoystick(joystickId));
 		}
 
 		private void SaveJoystickCalibrationData(Joystick joystick)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DCC48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (joystick != null)
+			{
+				JoystickCalibrationMapSaveData calibrationMapSaveData = joystick.GetCalibrationMapSaveData();
+				string joystickCalibrationMapPlayerPrefsKey = GetJoystickCalibrationMapPlayerPrefsKey(joystick);
+				PlayerPrefs.SetString(joystickCalibrationMapPlayerPrefsKey, calibrationMapSaveData.map.ToXmlString());
+			}
 		}
 
 		private void SaveJoystickData(int joystickId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D65EC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			IList<Player> allPlayers = ReInput.players.AllPlayers;
+			for (int i = 0; i < allPlayers.Count; i++)
+			{
+				Player player = allPlayers[i];
+				if (player.controllers.ContainsController(ControllerType.Joystick, joystickId))
+				{
+					SaveControllerMaps(player.id, ControllerType.Joystick, joystickId);
+				}
+			}
+			SaveJoystickCalibrationData(joystickId);
 		}
 
-		private unsafe void SaveControllerDataNow(int playerId, ControllerType controllerType, int controllerId)
+		private void SaveControllerDataNow(int playerId, ControllerType controllerType, int controllerId)
 		{
-			int value = playerId;
 			SaveControllerMaps(playerId, controllerType, controllerId);
-			if (value == 2)
-			{
-				SaveJoystickCalibrationData(playerId);
-			}
-			PlayerPrefs.Save();
+			SaveControllerDataNow(controllerType, controllerId);
 			PlayerPrefs.Save();
 		}
 
 		private void SaveControllerDataNow(ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21D4DF4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (controllerType == ControllerType.Joystick)
+			{
+				SaveJoystickCalibrationData(controllerId);
+			}
+			PlayerPrefs.Save();
 		}
 
 		private void SaveControllerMaps(Player player, PlayerSaveData playerSaveData)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DCB4D) is corrupt (Mismatched instance parameter. Expecting an instance of Rewired.PlayerSaveData, actually {'this' (function parameter, type Rewired.Data.UserDataStore_PlayerPrefs)}) and cannot be created as IL.");
+			List<ControllerMapSaveData> list = new List<ControllerMapSaveData>(playerSaveData.AllControllerMapSaveData);
+			if (_actionMappingSaveMode == ActionMappingSaveMode.ByControllerElementRole)
+			{
+				list.Sort(SortOldestToNewest);
+			}
+			for (int i = 0; i < list.Count; i++)
+			{
+				SaveControllerMap(player, list[i].map);
+			}
 		}
 
 		private void SaveControllerMaps(int playerId, ControllerType controllerType, int controllerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DCE0F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null || !player.controllers.ContainsController(controllerType, controllerId))
+			{
+				return;
+			}
+			ControllerMapSaveData[] mapSaveData = player.controllers.maps.GetMapSaveData(controllerType, controllerId, true);
+			if (mapSaveData == null)
+			{
+				return;
+			}
+			if (_actionMappingSaveMode == ActionMappingSaveMode.ByControllerElementRole)
+			{
+				List<ControllerMapSaveData> list = new List<ControllerMapSaveData>(mapSaveData);
+				list.Sort(SortOldestToNewest);
+				list.CopyTo(mapSaveData);
+			}
+			for (int i = 0; i < mapSaveData.Length; i++)
+			{
+				SaveControllerMap(player, mapSaveData[i].map);
+			}
 		}
 
 		private void SaveControllerMap(Player player, ControllerMap controllerMap)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D6884) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (_actionMappingSaveMode)
+			{
+			case ActionMappingSaveMode.ByController:
+				SaveControllerMapByController(player, controllerMap);
+				break;
+			case ActionMappingSaveMode.ByControllerElementRole:
+				SaveControllerMapByControllerElementRole(player, controllerMap.controller, controllerMap);
+				break;
+			default:
+				throw new NotImplementedException();
+			}
 		}
 
 		private void SaveControllerMapByController(Player player, ControllerMap controllerMap)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DD024) is corrupt (Mismatched instance parameter. Expecting an instance of Rewired.ControllerMap, actually {'this' (function parameter, type Rewired.Data.UserDataStore_PlayerPrefs)}) and cannot be created as IL.");
+			string controllerMapPlayerPrefsKey = GetControllerMapPlayerPrefsKey(player, controllerMap.controller.identifier, controllerMap.categoryId, controllerMap.layoutId, 2);
+			PlayerPrefs.SetString(controllerMapPlayerPrefsKey, controllerMap.ToXmlString());
+			string controllerMapKnownActionIdsPlayerPrefsKey = GetControllerMapKnownActionIdsPlayerPrefsKey(player, controllerMap.controller.identifier, controllerMap.categoryId, controllerMap.layoutId, 2);
+			PlayerPrefs.SetString(controllerMapKnownActionIdsPlayerPrefsKey, allActionIdsString);
 		}
 
 		private void SaveControllerMapByControllerElementRole(Player player, Controller controller, ControllerMap controllerMap)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DD26E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (controller == null)
+			{
+				return;
+			}
+			SaveControllerMapByController(player, controllerMap);
+			Dictionary<string, ControllerElementByRoleMap> maps = null;
+			IList<ActionElementMap> elementMaps = controllerMap.ElementMaps;
+			for (int i = 0; i < controller.elementCount; i++)
+			{
+				string role = controller.Elements[i].elementIdentifier.role;
+				if (string.IsNullOrEmpty(role))
+				{
+					continue;
+				}
+				bool flag = false;
+				for (int j = 0; j < elementMaps.Count; j++)
+				{
+					Controller.Element elementById = controller.GetElementById(elementMaps[j].elementIdentifierId);
+					if (elementById != null && !(elementById.elementIdentifier.role != role))
+					{
+						flag |= AddControllerElementByRoleMapEntry(player, controllerMap.controller, elementMaps[j], ref maps);
+					}
+				}
+				if (!flag)
+				{
+					if (maps == null)
+					{
+						maps = new Dictionary<string, ControllerElementByRoleMap>();
+					}
+					maps.Add(role, new ControllerElementByRoleMap
+					{
+						role = role
+					});
+				}
+			}
+			if (maps == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<string, ControllerElementByRoleMap> item in maps)
+			{
+				ControllerElementByRoleMap value = item.Value;
+				string controllerElementByRoleMapPlayerPrefsKey = GetControllerElementByRoleMapPlayerPrefsKey(player, value.role, controllerMap.categoryId, controllerMap.layoutId, 0);
+				PlayerPrefs.SetString(controllerElementByRoleMapPlayerPrefsKey, value.ToJson());
+			}
 		}
 
 		private bool AddControllerElementByRoleMapEntry(Player player, Controller controller, ActionElementMap elementMap, ref Dictionary<string, ControllerElementByRoleMap> maps)
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21DDB6D) is corrupt (FieldRead is null) and cannot be created as IL.");
+			ControllerElementIdentifier elementIdentifierById = controller.GetElementIdentifierById(elementMap.elementIdentifierId);
+			if (elementIdentifierById == null)
+			{
+				return false;
+			}
+			if (string.IsNullOrEmpty(elementIdentifierById.role))
+			{
+				return false;
+			}
+			if (maps == null)
+			{
+				maps = new Dictionary<string, ControllerElementByRoleMap>();
+			}
+			if (!maps.TryGetValue(elementIdentifierById.role, out var value))
+			{
+				value = new ControllerElementByRoleMap
+				{
+					role = elementIdentifierById.role
+				};
+				maps.Add(elementIdentifierById.role, value);
+			}
+			value.Add(elementMap);
+			return true;
 		}
 
 		private void SaveInputBehaviors(Player player, PlayerSaveData playerSaveData)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DCA2E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player != null)
+			{
+				InputBehavior[] inputBehaviors = playerSaveData.inputBehaviors;
+				for (int i = 0; i < inputBehaviors.Length; i++)
+				{
+					SaveInputBehaviorNow(player, inputBehaviors[i]);
+				}
+			}
 		}
 
 		private void SaveInputBehaviorNow(int playerId, int behaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D4FDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player != null)
+			{
+				InputBehavior inputBehavior = ReInput.mapping.GetInputBehavior(playerId, behaviorId);
+				if (inputBehavior != null)
+				{
+					SaveInputBehaviorNow(player, inputBehavior);
+					PlayerPrefs.Save();
+				}
+			}
 		}
 
 		private void SaveInputBehaviorNow(Player player, InputBehavior inputBehavior)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DDE97) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (player != null && inputBehavior != null)
+			{
+				string inputBehaviorPlayerPrefsKey = GetInputBehaviorPlayerPrefsKey(player, inputBehavior.id);
+				PlayerPrefs.SetString(inputBehaviorPlayerPrefsKey, inputBehavior.ToXmlString());
+			}
 		}
 
 		private bool SaveControllerAssignments()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D58F0) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			try
+			{
+				ControllerAssignmentSaveInfo controllerAssignmentSaveInfo = new ControllerAssignmentSaveInfo(ReInput.players.allPlayerCount);
+				for (int i = 0; i < ReInput.players.allPlayerCount; i++)
+				{
+					Player player = ReInput.players.AllPlayers[i];
+					ControllerAssignmentSaveInfo.PlayerInfo playerInfo = new ControllerAssignmentSaveInfo.PlayerInfo();
+					controllerAssignmentSaveInfo.players[i] = playerInfo;
+					playerInfo.id = player.id;
+					playerInfo.hasKeyboard = player.controllers.hasKeyboard;
+					playerInfo.hasMouse = player.controllers.hasMouse;
+					ControllerAssignmentSaveInfo.JoystickInfo[] array = (playerInfo.joysticks = new ControllerAssignmentSaveInfo.JoystickInfo[player.controllers.joystickCount]);
+					for (int j = 0; j < player.controllers.joystickCount; j++)
+					{
+						Joystick joystick = player.controllers.Joysticks[j];
+						ControllerAssignmentSaveInfo.JoystickInfo joystickInfo = new ControllerAssignmentSaveInfo.JoystickInfo();
+						joystickInfo.instanceGuid = joystick.deviceInstanceGuid;
+						joystickInfo.id = joystick.id;
+						joystickInfo.hardwareIdentifier = joystick.hardwareIdentifier;
+						array[j] = joystickInfo;
+					}
+				}
+				PlayerPrefs.SetString(playerPrefsKey_controllerAssignments, JsonWriter.ToJson(controllerAssignmentSaveInfo));
+				PlayerPrefs.Save();
+			}
+			catch
+			{
+			}
+			return true;
 		}
 
 		private bool ControllerAssignmentSaveDataExists()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DE18A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+			if (!PlayerPrefs.HasKey(playerPrefsKey_controllerAssignments))
+			{
+				return false;
+			}
+			return !string.IsNullOrEmpty(PlayerPrefs.GetString(playerPrefsKey_controllerAssignments));
 		}
 
 		private string GetControllerMapPlayerPrefsKey(Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DD828) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_sb.Length = 0;
+			AppendBaseKey(_sb, playerPrefsKeyPrefix);
+			AppendPlayerKey(_sb, player);
+			AppendControllerMapKey(_sb, player, controllerIdentifier, categoryId, layoutId, ppKeyVersion);
+			return _sb.ToString();
 		}
 
 		private string GetControllerElementByRoleMapPlayerPrefsKey(Player player, string elementRole, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D9A85) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_sb.Length = 0;
+			AppendBaseKey(_sb, playerPrefsKeyPrefix);
+			AppendPlayerKey(_sb, player);
+			AppendControllerElementByRoleMapKey(_sb, elementRole, categoryId, layoutId, ppKeyVersion);
+			return _sb.ToString();
 		}
 
 		private string GetJoystickCalibrationMapPlayerPrefsKey(Joystick joystick)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DCD7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_sb.Length = 0;
+			AppendBaseKey(_sb, playerPrefsKeyPrefix);
+			AppendJoystickCalibrationMapKey(_sb, joystick);
+			return _sb.ToString();
 		}
 
 		private string GetControllerMapKnownActionIdsPlayerPrefsKey(Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DD998) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_sb.Length = 0;
+			AppendBaseKey(_sb, playerPrefsKeyPrefix);
+			AppendPlayerKey(_sb, player);
+			AppendControllerMapKnownActionIdsKey(_sb, player, controllerIdentifier, categoryId, layoutId, ppKeyVersion);
+			return _sb.ToString();
 		}
 
 		private string GetInputBehaviorPlayerPrefsKey(Player player, int inputBehaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DDEF1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_sb.Length = 0;
+			AppendBaseKey(_sb, playerPrefsKeyPrefix);
+			AppendPlayerKey(_sb, player);
+			AppendInputBehaviorKey(_sb, inputBehaviorId);
+			return _sb.ToString();
 		}
 
 		private static void AppendBaseKey(StringBuilder sb, string playerPrefsKeyPrefix)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE204) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append(playerPrefsKeyPrefix);
 		}
 
 		private static void AppendPlayerKey(StringBuilder sb, Player player)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE249) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|playerName=");
+			sb.Append(player.name);
 		}
 
 		private static void AppendControllerMapKey(StringBuilder sb, Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE2C6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|dataType=ControllerMap");
+			AppendControllerMapKeyCommonSuffix(sb, player, controllerIdentifier, categoryId, layoutId, ppKeyVersion);
 		}
 
 		private static void AppendControllerMapKnownActionIdsKey(StringBuilder sb, Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE596) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|dataType=ControllerMap_KnownActionIds");
+			AppendControllerMapKeyCommonSuffix(sb, player, controllerIdentifier, categoryId, layoutId, ppKeyVersion);
 		}
 
 		private static void AppendControllerMapKeyCommonSuffix(StringBuilder sb, Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE6EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ppKeyVersion >= 2)
+			{
+				sb.Append("|kv=");
+				sb.Append(ppKeyVersion);
+			}
+			sb.Append("|controllerMapType=");
+			sb.Append(GetControllerMapType(controllerIdentifier.controllerType).Name);
+			sb.Append("|categoryId=");
+			sb.Append(categoryId);
+			sb.Append("|layoutId=");
+			sb.Append(layoutId);
+			if (ppKeyVersion >= 2)
+			{
+				sb.Append("|hardwareGuid=");
+				sb.Append(controllerIdentifier.hardwareTypeGuid);
+				if (controllerIdentifier.hardwareTypeGuid == Guid.Empty)
+				{
+					sb.Append("|hardwareIdentifier=");
+					sb.Append(controllerIdentifier.hardwareIdentifier);
+				}
+				if (controllerIdentifier.controllerType == ControllerType.Joystick)
+				{
+					sb.Append("|duplicate=");
+					sb.Append(GetDuplicateIndex(player, controllerIdentifier));
+				}
+			}
+			else
+			{
+				sb.Append("|hardwareIdentifier=");
+				sb.Append(controllerIdentifier.hardwareIdentifier);
+				if (controllerIdentifier.controllerType == ControllerType.Joystick)
+				{
+					sb.Append("|hardwareGuid=");
+					sb.Append(controllerIdentifier.hardwareTypeGuid);
+					if (ppKeyVersion >= 1)
+					{
+						sb.Append("|duplicate=");
+						sb.Append(GetDuplicateIndex(player, controllerIdentifier));
+					}
+				}
+			}
 		}
 
 		private static void AppendControllerElementByRoleMapKey(StringBuilder sb, string elementRole, int categoryId, int layoutId, int ppKeyVersion)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE366) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|dataType=ElementRoleMap");
+			sb.Append("|kv=");
+			sb.Append(ppKeyVersion);
+			sb.Append("|categoryId=");
+			sb.Append(categoryId);
+			sb.Append("|layoutId=");
+			sb.Append(layoutId);
+			sb.Append("|role=");
+			sb.Append(elementRole);
 		}
 
 		private static void AppendJoystickCalibrationMapKey(StringBuilder sb, Joystick joystick)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE473) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|dataType=CalibrationMap");
+			sb.Append("|controllerType=");
+			sb.Append(joystick.type.ToString());
+			sb.Append("|hardwareIdentifier=");
+			sb.Append(joystick.hardwareIdentifier);
+			sb.Append("|hardwareGuid=");
+			sb.Append(joystick.hardwareTypeGuid.ToString());
 		}
 
 		private static void AppendInputBehaviorKey(StringBuilder sb, int inputBehaviorId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DE603) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("|dataType=InputBehavior");
+			sb.Append("|id=");
+			sb.Append(inputBehaviorId);
 		}
 
 		private string GetControllerMapXml(Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D8E03) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (5)) and cannot be created as IL.");
+			for (int num = 2; num >= 0; num--)
+			{
+				string controllerMapPlayerPrefsKey = GetControllerMapPlayerPrefsKey(player, controllerIdentifier, categoryId, layoutId, num);
+				if (PlayerPrefs.HasKey(controllerMapPlayerPrefsKey))
+				{
+					return PlayerPrefs.GetString(controllerMapPlayerPrefsKey);
+				}
+			}
+			return null;
 		}
 
 		private List<int> GetControllerMapKnownActionIds(Player player, ControllerIdentifier controllerIdentifier, int categoryId, int layoutId)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21D8F45) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			List<int> list = new List<int>();
+			string key = null;
+			bool flag = false;
+			for (int num = 2; num >= 0; num--)
+			{
+				key = GetControllerMapKnownActionIdsPlayerPrefsKey(player, controllerIdentifier, categoryId, layoutId, num);
+				if (PlayerPrefs.HasKey(key))
+				{
+					flag = true;
+					break;
+				}
+			}
+			if (!flag)
+			{
+				return list;
+			}
+			string @string = PlayerPrefs.GetString(key);
+			if (string.IsNullOrEmpty(@string))
+			{
+				return list;
+			}
+			string[] array = @string.Split(',');
+			for (int i = 0; i < array.Length; i++)
+			{
+				if (!string.IsNullOrEmpty(array[i]) && int.TryParse(array[i], out var result))
+				{
+					list.Add(result);
+				}
+			}
+			return list;
 		}
 
 		private string GetJoystickCalibrationMapXml(Joystick joystick)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D8941) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			string joystickCalibrationMapPlayerPrefsKey = GetJoystickCalibrationMapPlayerPrefsKey(joystick);
+			if (!PlayerPrefs.HasKey(joystickCalibrationMapPlayerPrefsKey))
+			{
+				return string.Empty;
+			}
+			return PlayerPrefs.GetString(joystickCalibrationMapPlayerPrefsKey);
 		}
 
 		private string GetInputBehaviorXml(Player player, int id)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21D9CA1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			string inputBehaviorPlayerPrefsKey = GetInputBehaviorPlayerPrefsKey(player, id);
+			if (!PlayerPrefs.HasKey(inputBehaviorPlayerPrefsKey))
+			{
+				return string.Empty;
+			}
+			return PlayerPrefs.GetString(inputBehaviorPlayerPrefsKey);
 		}
 
 		private void AddDefaultMappingsForNewActions(ControllerIdentifier controllerIdentifier, ControllerMap controllerMap, List<int> knownActionIds)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D92DA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (controllerMap == null || knownActionIds == null || knownActionIds.Count == 0)
+			{
+				return;
+			}
+			ControllerMap controllerMapInstance = ReInput.mapping.GetControllerMapInstance(controllerIdentifier, controllerMap.categoryId, controllerMap.layoutId);
+			if (controllerMapInstance == null)
+			{
+				return;
+			}
+			List<int> list = new List<int>();
+			foreach (int allActionId in allActionIds)
+			{
+				if (!knownActionIds.Contains(allActionId))
+				{
+					list.Add(allActionId);
+				}
+			}
+			if (list.Count == 0)
+			{
+				return;
+			}
+			bool flag = false;
+			foreach (ActionElementMap allMap in controllerMapInstance.AllMaps)
+			{
+				if (list.Contains(allMap.actionId) && !controllerMap.DoesElementAssignmentConflict(allMap))
+				{
+					ElementAssignment elementAssignment = new ElementAssignment(controllerMap.controllerType, allMap.elementType, allMap.elementIdentifierId, allMap.axisRange, allMap.keyCode, allMap.modifierKeyFlags, allMap.actionId, allMap.axisContribution, allMap.invert);
+					controllerMap.CreateElementMap(elementAssignment);
+					flag = true;
+				}
+			}
+			if (flag)
+			{
+				controllerMap.isModified = false;
+			}
 		}
 
 		private Joystick FindJoystickPrecise(ControllerAssignmentSaveInfo.JoystickInfo joystickInfo)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DBF21) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (joystickInfo == null)
+			{
+				return null;
+			}
+			if (joystickInfo.instanceGuid == Guid.Empty)
+			{
+				return null;
+			}
+			IList<Joystick> joysticks = ReInput.controllers.Joysticks;
+			for (int i = 0; i < joysticks.Count; i++)
+			{
+				if (joysticks[i].deviceInstanceGuid == joystickInfo.instanceGuid)
+				{
+					return joysticks[i];
+				}
+			}
+			return null;
 		}
 
 		private bool TryFindJoysticksImprecise(ControllerAssignmentSaveInfo.JoystickInfo joystickInfo, out List<Joystick> matches)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DC27F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			matches = null;
+			if (joystickInfo == null)
+			{
+				return false;
+			}
+			if (string.IsNullOrEmpty(joystickInfo.hardwareIdentifier))
+			{
+				return false;
+			}
+			IList<Joystick> joysticks = ReInput.controllers.Joysticks;
+			for (int i = 0; i < joysticks.Count; i++)
+			{
+				if (string.Equals(joysticks[i].hardwareIdentifier, joystickInfo.hardwareIdentifier, StringComparison.OrdinalIgnoreCase))
+				{
+					if (matches == null)
+					{
+						matches = new List<Joystick>();
+					}
+					matches.Add(joysticks[i]);
+				}
+			}
+			return matches != null;
 		}
 
 		private static int GetDuplicateIndex(Player player, ControllerIdentifier controllerIdentifier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DEB49) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Controller controller = ReInput.controllers.GetController(controllerIdentifier);
+			if (controller == null)
+			{
+				return 0;
+			}
+			int num = 0;
+			foreach (Controller controller2 in player.controllers.Controllers)
+			{
+				if (controller2.type != controller.type)
+				{
+					continue;
+				}
+				bool flag = false;
+				if (controller.type == ControllerType.Joystick)
+				{
+					if ((controller2 as Joystick).hardwareTypeGuid != controller.hardwareTypeGuid)
+					{
+						continue;
+					}
+					if (controller.hardwareTypeGuid != Guid.Empty)
+					{
+						flag = true;
+					}
+				}
+				if (flag || !(controller2.hardwareIdentifier != controller.hardwareIdentifier))
+				{
+					if (controller2 == controller)
+					{
+						return num;
+					}
+					num++;
+				}
+			}
+			return num;
 		}
 
 		private void RefreshLayoutManager(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21D884D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			ReInput.players.GetPlayer(playerId)?.controllers.maps.layoutManager.Apply();
 		}
 
 		private void OnControllerMapsSaved(Player player)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21DC8F2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (_actionMappingSaveMode != ActionMappingSaveMode.ByControllerElementRole)
+			{
+				return;
+			}
+			int joystickCount = player.controllers.joystickCount;
+			if (joystickCount >= 2)
+			{
+				for (int i = 0; i < joystickCount; i++)
+				{
+					LoadControllerMaps(player.id, ControllerType.Joystick, player.controllers.Joysticks[i].id);
+				}
+				RefreshLayoutManager(player.id);
+			}
 		}
 
 		private static Type GetControllerMapType(ControllerType controllerType)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x21DE9DE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (controllerType)
+			{
+			case ControllerType.Custom:
+				return typeof(CustomControllerMap);
+			case ControllerType.Joystick:
+				return typeof(JoystickMap);
+			case ControllerType.Keyboard:
+				return typeof(KeyboardMap);
+			case ControllerType.Mouse:
+				return typeof(MouseMap);
+			default:
+				Debug.LogWarning("Rewired: Unknown ControllerType " + controllerType.ToString());
+				return null;
+			}
 		}
 
 		private static int SortOldestToNewest(ControllerMapSaveData a, ControllerMapSaveData b)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DF0E5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (a.map == null && b.map == null)
+			{
+				return 0;
+			}
+			if (a.map == null)
+			{
+				return -1;
+			}
+			if (b.map == null)
+			{
+				return 1;
+			}
+			return a.map.modifiedTime.CompareTo(b.map.modifiedTime);
 		}
 
 		public UserDataStore_PlayerPrefs()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21DF1AF) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

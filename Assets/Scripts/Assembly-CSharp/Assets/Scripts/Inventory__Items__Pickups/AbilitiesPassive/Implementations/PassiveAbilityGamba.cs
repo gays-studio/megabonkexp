@@ -1,4 +1,8 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -15,7 +19,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AD7A3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		public override void Tick()
@@ -24,12 +28,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x22AD8CA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			while (currentLevel < level)
+			{
+				float num = 1f / (1f + Mathf.Pow((float)currentLevel / 50f, 1.5f)) * upgradeMultiplier;
+				num = Mathf.Clamp(num, minMultiplier, maxMultiplier);
+				StatModifier statModifier = EncounterUtility.GetRandomStatOffers(1, false, false)[0].effects[0].statModifier;
+				statModifier.modification = StatUtility.GetRarityValue(statModifier.modification, ERarity.Common, 3) * num;
+				MyPlayer.Instance.inventory.statInventory.ChangeStat(statModifier, true, 0f, false);
+				if (UiManager.Instance.scoreUi.GetQueueCount() < 10)
+				{
+					UiManager.Instance.scoreUi.AddScore(statModifier, true, true, 1f);
+				}
+				currentLevel++;
+			}
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22ADB63) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		public override EPassive GetPassiveType()
@@ -39,12 +55,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22ADC34) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return localizedString.GetLocalizedString();
 		}
 
 		public PassiveAbilityGamba()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8A15) is corrupt (Instance or field is null) and cannot be created as IL.");
+			upgradeMultiplier = 0.75f;
+			minMultiplier = 0.06f;
+			maxMultiplier = 1f;
 		}
 	}
 }

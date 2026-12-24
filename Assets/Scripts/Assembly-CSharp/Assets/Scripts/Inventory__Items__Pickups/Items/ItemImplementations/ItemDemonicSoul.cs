@@ -2,15 +2,17 @@ using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemDemonicSoul : ItemBase
 	{
-		private static readonly float attackDamagePerStack;
+		private static readonly float attackDamagePerStack = 0.001f;
 
-		private int maxStacksPerAmount;
+		private int maxStacksPerAmount = Mathf.RoundToInt(1f / attackDamagePerStack);
 
 		private int stacks;
 
@@ -22,32 +24,52 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x228B7CF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			maxStacks = maxStacksPerAmount * amount;
+			if (stacks > maxStacks)
+			{
+				stacks = maxStacks;
+			}
 		}
 
 		private void OnEnemyDied(Enemy enemy, DamageContainer deathSource)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x228B7E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (stacks < maxStacks)
+			{
+				stacks = Mathf.Min(stacks + amount, maxStacks);
+			}
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x228B8A3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time >= nextUpdateTime)
+			{
+				nextUpdateTime = MyTime.time + 1f;
+				if (stacks > lastUsedStacks)
+				{
+					SetStat(new StatModifier
+					{
+						stat = EStat.DamageMultiplier,
+						modification = (float)stacks * attackDamagePerStack,
+						modifyType = EStatModifyType.Addition
+					});
+					lastUsedStacks = stacks;
+				}
+			}
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228B9A3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied += OnEnemyDied;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228BAD3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied += OnEnemyDied;
 		}
 
-		public ItemDemonicSoul(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemDemonicSoul(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -56,7 +78,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -65,12 +87,26 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228BDCE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+				},
+				{
+					"value1",
+					$"{attackDamagePerStack * 100f}%"
+				},
+				{
+					"value2",
+					$"{100}%"
+				}
+			};
 		}
 	}
 }

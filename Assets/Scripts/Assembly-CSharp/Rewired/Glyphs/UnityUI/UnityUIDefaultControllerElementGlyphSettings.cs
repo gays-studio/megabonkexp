@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs.UnityUI
@@ -8,7 +7,7 @@ namespace Rewired.Glyphs.UnityUI
 	{
 		protected override void SetDefaultGlyphOrTextPrefab()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21F08EB) is corrupt (FieldRead is null) and cannot be created as IL.");
+			UnityUIControllerElementGlyphBase.defaultGlyphOrTextPrefab = base.glyphOrTextPrefab;
 		}
 	}
 }

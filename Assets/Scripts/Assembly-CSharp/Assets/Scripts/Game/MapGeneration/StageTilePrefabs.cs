@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Game.MapGeneration
@@ -17,7 +16,7 @@ namespace Assets.Scripts.Game.MapGeneration
 
 		public StageTilePrefabs()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C16A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			populateTilesRatio = 0.25f;
 		}
 	}
 }

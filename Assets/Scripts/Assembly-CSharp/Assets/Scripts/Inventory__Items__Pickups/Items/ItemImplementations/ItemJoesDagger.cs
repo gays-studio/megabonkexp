@@ -1,34 +1,38 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemJoesDagger : ItemBase
 	{
-		private float attackDamagePerProcPerAmount;
+		private float attackDamagePerProcPerAmount = 0.01f;
 
-		private float attackDamagePerProc;
+		private float attackDamagePerProc = 0.01f;
 
-		private float executionChance;
+		private float executionChance = 0.01f;
 
 		private float accumulatedDamaged;
 
 		private int stacks;
 
-		private int maxStacks;
+		private int maxStacks = 999999;
 
 		private int lastUsedStacks;
 
 		private float nextUpdateTime;
 
-		private string damageSource;
+		private string damageSource = EItem.JoesDagger.ToString();
 
 		private const float maxRollsPerMinute = 200f;
 
-		private float rollCooldown;
+		private float rollCooldown = 0.3f;
 
 		private float nextRollTime;
 
@@ -38,37 +42,61 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2296985) is corrupt (FieldRead was null) and cannot be created as IL.");
+			attackDamagePerProc = (float)amount * attackDamagePerProcPerAmount;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x2296A28) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + 1f;
+				if (stacks > lastUsedStacks)
+				{
+					SetStat(new StatModifier
+					{
+						stat = EStat.DamageMultiplier,
+						modification = accumulatedDamaged,
+						modifyType = EStatModifyType.Addition
+					});
+					lastUsedStacks = stacks;
+				}
+			}
 		}
 
 		private void OnEnemyDamage(Enemy e, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2296AC0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextRollTime) && !e.IsBoss() && dc.isExecute)
+			{
+				nextRollTime = MyTime.time + rollCooldown;
+				stacks++;
+				accumulatedDamaged += attackDamagePerProc;
+			}
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2296C23) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage += OnEnemyDamage;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2296D53) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage += OnEnemyDamage;
 		}
 
-		public ItemJoesDagger(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemJoesDagger(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2296E47) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2296EE9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.canProcJoe && !(MyTime.time < nextProcTime) && MyRandom.random.NextDouble() < (double)executionChance)
+			{
+				dc.damageSource = damageSource;
+				dc.isExecute = true;
+				joesProcs++;
+				nextProcTime = MyTime.time + rollCooldown;
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -82,12 +110,30 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22970D3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+				},
+				{
+					"value1",
+					$"{executionChance * 100f}%"
+				},
+				{
+					"value2",
+					$"{attackDamagePerProc * 100f}%"
+				},
+				{
+					"execute",
+					LocalizationUtility.GetLocalizedString("DamageSources", EDamageEffect.Execute.ToString()) ?? ""
+				}
+			};
 		}
 	}
 }

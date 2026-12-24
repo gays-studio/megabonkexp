@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore;
@@ -36,17 +35,41 @@ namespace Rewired.Glyphs.UnityUI
 
 				public Pool()
 				{
-					throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x39BDED6) is corrupt (FieldRead is null) and cannot be created as IL.");
+					_list = new List<T>();
 				}
 
 				public T Get()
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x39BDF41) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					T val;
+					if (_list.Count == 0)
+					{
+						val = new T();
+						if (val != null)
+						{
+							val.pool = this;
+						}
+						return val;
+					}
+					int index = _list.Count - 1;
+					val = _list[index];
+					_list.RemoveAt(index);
+					return val;
 				}
 
 				public override bool Return(Tag obj)
 				{
-					throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x39BDFDE) is corrupt (FieldRead is null) and cannot be created as IL.");
+					T val = obj as T;
+					if (val == null || val.pool != this)
+					{
+						return false;
+					}
+					val.Clear();
+					if (_list.Contains(val))
+					{
+						return false;
+					}
+					_list.Add(val);
+					return true;
 				}
 			}
 
@@ -58,28 +81,40 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FA894) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _pool;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FA8A4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_pool = value;
 				}
 			}
 
 			protected Tag(TagType tagType)
 			{
+				this.tagType = tagType;
 			}
 
 			public void ReturnToPool()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F404A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (_pool != null)
+				{
+					_pool.Return(this);
+				}
 			}
 
 			protected abstract void Clear();
 
 			public static void Clear(List<Tag> list)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F4DA1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				int count = list.Count;
+				for (int i = 0; i < count; i++)
+				{
+					if (list[i] != null)
+					{
+						list[i].ReturnToPool();
+					}
+				}
+				list.Clear();
 			}
 		}
 
@@ -99,28 +134,149 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FA8C4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _glyphsOrText;
 				}
 			}
 
 			public override string ToString()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FA962) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				StringBuilder stringBuilder = new StringBuilder();
+				stringBuilder.Append(typeof(ControllerElementTag).Name);
+				stringBuilder.Append(": ");
+				stringBuilder.Append("type = ");
+				stringBuilder.Append(type);
+				stringBuilder.Append(", playerId = ");
+				stringBuilder.Append(playerId);
+				stringBuilder.Append(", actionId = ");
+				stringBuilder.Append(actionId);
+				stringBuilder.Append(", actionRange = ");
+				stringBuilder.Append(actionRange);
+				return stringBuilder.ToString();
 			}
 
 			public ControllerElementTag() : base(TagType.ControllerElement)
 			{
-				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAB09) is corrupt (Instance or field is null) and cannot be created as IL.");
+				_glyphsOrText = new List<GlyphOrText>();
+				Clear();
 			}
 
 			protected override void Clear()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FABA2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				type = DisplayType.GlyphOrText;
+				playerId = -1;
+				actionId = -1;
+				actionRange = AxisRange.Full;
+				_glyphsOrText.Clear();
 			}
 
 			public static bool TryParseString(string text, int startIndex, int count, StringBuilder sb1, StringBuilder sb2, Dictionary<string, string> workDictionary, Pool<ControllerElementTag> pool, out ControllerElementTag result)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F5C22) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				result = null;
+				if (string.IsNullOrEmpty(text) || startIndex < 0 || startIndex + count >= text.Length)
+				{
+					return false;
+				}
+				ParseAttributes(text, startIndex, count, sb1, sb2, workDictionary);
+				if (workDictionary.Count == 0)
+				{
+					return false;
+				}
+				result = pool.Get();
+				try
+				{
+					string value;
+					if (workDictionary.TryGetValue("type", out value))
+					{
+						bool flag = false;
+						for (int i = 0; i < s_displayTypeNames.Length; i++)
+						{
+							if (string.Equals(value, s_displayTypeNames[i], StringComparison.OrdinalIgnoreCase))
+							{
+								result.type = s_displayTypeValues[i];
+								flag = true;
+								break;
+							}
+						}
+						if (!flag)
+						{
+							throw new Exception("Invalid type: " + value);
+						}
+					}
+					else
+					{
+						result.type = DisplayType.GlyphOrText;
+					}
+					if (workDictionary.TryGetValue("playerid", out value))
+					{
+						result.playerId = int.Parse(value);
+						if (ReInput.players.GetPlayer(result.playerId) == null)
+						{
+							throw new Exception("Invalid Player Id: " + result.playerId);
+						}
+					}
+					else
+					{
+						if (!workDictionary.TryGetValue("playername", out value))
+						{
+							throw new Exception("Player name/id missing.");
+						}
+						Player player = ReInput.players.GetPlayer(value);
+						if (player == null)
+						{
+							throw new Exception("Invalid Player name: " + value);
+						}
+						result.playerId = player.id;
+					}
+					if (workDictionary.TryGetValue("actionid", out value))
+					{
+						result.actionId = int.Parse(value);
+						if (ReInput.mapping.GetAction(result.actionId) == null)
+						{
+							throw new Exception("Invalid Action Id: " + result.actionId);
+						}
+					}
+					else
+					{
+						if (!workDictionary.TryGetValue("actionname", out value))
+						{
+							throw new Exception("Action name/id missing.");
+						}
+						InputAction action = ReInput.mapping.GetAction(value);
+						if (action == null)
+						{
+							throw new Exception("Invalid Action name: " + value);
+						}
+						result.actionId = action.id;
+					}
+					if (workDictionary.TryGetValue("actionrange", out value))
+					{
+						bool flag2 = false;
+						for (int j = 0; j < s_axisRangeNames.Length; j++)
+						{
+							if (string.Equals(value, s_axisRangeNames[j], StringComparison.OrdinalIgnoreCase))
+							{
+								result.actionRange = s_axisRangeValues[j];
+								flag2 = true;
+								break;
+							}
+						}
+						if (!flag2)
+						{
+							throw new Exception("Invalid Action Range: " + value);
+						}
+					}
+					else
+					{
+						result.actionRange = AxisRange.Full;
+					}
+					return true;
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					result.ReturnToPool();
+					return false;
+				}
 			}
 		}
 
@@ -136,32 +292,104 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FABD4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _displayName;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FABE4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_displayName = value;
 				}
 			}
 
 			public override string ToString()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FAC5E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				StringBuilder stringBuilder = new StringBuilder();
+				stringBuilder.Append(typeof(ControllerElementTag).Name);
+				stringBuilder.Append(": ");
+				stringBuilder.Append("actionId = ");
+				stringBuilder.Append(actionId);
+				stringBuilder.Append(", actionRange = ");
+				stringBuilder.Append(actionRange);
+				return stringBuilder.ToString();
 			}
 
 			public ActionTag() : base(TagType.Action)
 			{
-				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAD7B) is corrupt (Instance or field is null) and cannot be created as IL.");
+				Clear();
 			}
 
 			protected override void Clear()
 			{
-				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FADA9) is corrupt (Instance or field is null) and cannot be created as IL.");
+				actionId = -1;
+				actionRange = AxisRange.Full;
+				_displayName = null;
 			}
 
 			public static bool TryParseString(string text, int startIndex, int count, StringBuilder sb1, StringBuilder sb2, Dictionary<string, string> workDictionary, Pool<ActionTag> pool, out ActionTag result)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F6D32) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				result = null;
+				if (string.IsNullOrEmpty(text) || startIndex < 0 || startIndex + count >= text.Length)
+				{
+					return false;
+				}
+				ParseAttributes(text, startIndex, count, sb1, sb2, workDictionary);
+				if (workDictionary.Count == 0)
+				{
+					return false;
+				}
+				result = pool.Get();
+				try
+				{
+					string value;
+					if (workDictionary.TryGetValue("id", out value) || workDictionary.TryGetValue("actionid", out value))
+					{
+						result.actionId = int.Parse(value);
+						if (ReInput.mapping.GetAction(result.actionId) == null)
+						{
+							throw new Exception("Invalid Action Id: " + result.actionId);
+						}
+					}
+					else
+					{
+						if (!workDictionary.TryGetValue("name", out value) && !workDictionary.TryGetValue("actionname", out value))
+						{
+							throw new Exception("Action name/id missing.");
+						}
+						InputAction action = ReInput.mapping.GetAction(value);
+						if (action == null)
+						{
+							throw new Exception("Invalid Action name: " + value);
+						}
+						result.actionId = action.id;
+					}
+					if (workDictionary.TryGetValue("range", out value) || workDictionary.TryGetValue("actionrange", out value))
+					{
+						bool flag = false;
+						for (int i = 0; i < s_axisRangeNames.Length; i++)
+						{
+							if (string.Equals(value, s_axisRangeNames[i], StringComparison.OrdinalIgnoreCase))
+							{
+								result.actionRange = s_axisRangeValues[i];
+								flag = true;
+								break;
+							}
+						}
+						if (!flag)
+						{
+							throw new Exception("Invalid Action Range: " + value);
+						}
+					}
+					else
+					{
+						result.actionRange = AxisRange.Full;
+					}
+					return true;
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					result.ReturnToPool();
+					return false;
+				}
 			}
 		}
 
@@ -175,32 +403,80 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FADC4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _displayName;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FADD4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_displayName = value;
 				}
 			}
 
 			public override string ToString()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FAE32) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				StringBuilder stringBuilder = new StringBuilder();
+				stringBuilder.Append(typeof(ControllerElementTag).Name);
+				stringBuilder.Append(": ");
+				stringBuilder.Append("playerId = ");
+				stringBuilder.Append(playerId);
+				return stringBuilder.ToString();
 			}
 
 			public PlayerTag() : base(TagType.Player)
 			{
-				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAF0B) is corrupt (Instance or field is null) and cannot be created as IL.");
+				Clear();
 			}
 
 			protected override void Clear()
 			{
-				throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FAF30) is corrupt (Instance or field is null) and cannot be created as IL.");
+				playerId = -1;
+				_displayName = null;
 			}
 
 			public static bool TryParseString(string text, int startIndex, int count, StringBuilder sb1, StringBuilder sb2, Dictionary<string, string> workDictionary, Pool<PlayerTag> pool, out PlayerTag result)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F76F4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				result = null;
+				if (string.IsNullOrEmpty(text) || startIndex < 0 || startIndex + count >= text.Length)
+				{
+					return false;
+				}
+				ParseAttributes(text, startIndex, count, sb1, sb2, workDictionary);
+				if (workDictionary.Count == 0)
+				{
+					return false;
+				}
+				result = pool.Get();
+				try
+				{
+					string value;
+					if (workDictionary.TryGetValue("id", out value) || workDictionary.TryGetValue("playerid", out value))
+					{
+						result.playerId = int.Parse(value);
+						if (ReInput.players.GetPlayer(result.playerId) == null)
+						{
+							throw new Exception("Invalid Player Id: " + result.playerId);
+						}
+					}
+					else
+					{
+						if (!workDictionary.TryGetValue("name", out value) && !workDictionary.TryGetValue("playername", out value))
+						{
+							throw new Exception("Player name/id missing.");
+						}
+						Player player = ReInput.players.GetPlayer(value);
+						if (player == null)
+						{
+							throw new Exception("Invalid Player name: " + value);
+						}
+						result.playerId = player.id;
+					}
+					return true;
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					result.ReturnToPool();
+					return false;
+				}
 			}
 		}
 
@@ -214,27 +490,47 @@ namespace Rewired.Glyphs.UnityUI
 
 			public override bool Equals(object obj)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FAF89) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (!(obj is GlyphOrText))
+				{
+					return false;
+				}
+				GlyphOrText glyphOrText = (GlyphOrText)obj;
+				if (string.Equals(glyphOrText.glyphKey, glyphKey, StringComparison.Ordinal) && glyphOrText.sprite == sprite)
+				{
+					return string.Equals(glyphOrText.name, name, StringComparison.Ordinal);
+				}
+				return false;
 			}
 
 			public override int GetHashCode()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FB02D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				int num = 17;
+				num = num * 29 + glyphKey.GetHashCode();
+				num = num * 29 + sprite.GetHashCode();
+				return num * 29 + name.GetHashCode();
 			}
 
 			public bool Equals(GlyphOrText other)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB0EA) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+				if (string.Equals(other.glyphKey, glyphKey, StringComparison.Ordinal) && other.sprite == sprite)
+				{
+					return string.Equals(other.name, name, StringComparison.Ordinal);
+				}
+				return false;
 			}
 
 			public static bool operator ==(GlyphOrText a, GlyphOrText b)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB19C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+				if (string.Equals(a.glyphKey, b.glyphKey, StringComparison.Ordinal) && a.sprite == b.sprite)
+				{
+					return string.Equals(a.name, b.name, StringComparison.Ordinal);
+				}
+				return false;
 			}
 
 			public static bool operator !=(GlyphOrText a, GlyphOrText b)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FA052) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+				return !(a == b);
 			}
 		}
 
@@ -254,7 +550,7 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB214) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _spriteAsset;
 				}
 			}
 
@@ -262,7 +558,7 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB224) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _material;
 				}
 			}
 
@@ -270,23 +566,50 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB4C8) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+					if (__tmProShader == null)
+					{
+						ShaderUtilities.GetShaderPropertyIDs();
+						__tmProShader = Shader.Find("TextMeshPro/Sprite");
+					}
+					return __tmProShader;
 				}
 			}
 
 			public Asset(Material baseMaterial)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F9192) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				id = s_idCounter++;
+				_spriteAsset = TMProAssetVersionHelper.CreateSpriteAsset();
+				TMP_SpriteAsset spriteAsset = _spriteAsset.GetSpriteAsset();
+				spriteAsset.name = typeof(UnityUITextMeshProGlyphHelper).Name + " SpriteAsset " + id;
+				spriteAsset.hashCode = TMP_TextUtilities.GetSimpleHashCode(spriteAsset.name);
+				_material = CreateMaterial(baseMaterial, id);
+				if (_spriteAsset != null)
+				{
+					spriteAsset.material = _material;
+					spriteAsset.materialHashCode = TMP_TextUtilities.GetSimpleHashCode(_material.name);
+				}
 			}
 
 			public static Material CreateMaterial(Material baseMaterial, uint id)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB34F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				Material material = ((baseMaterial != null) ? new Material(baseMaterial) : new Material(tmProShader));
+				material.name = typeof(UnityUITextMeshProGlyphHelper).Name + " Material " + id;
+				material.hideFlags = HideFlags.HideInHierarchy;
+				return material;
 			}
 
 			public void Destroy()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F3F47) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (_spriteAsset != null)
+				{
+					_spriteAsset.Destroy();
+					_spriteAsset = null;
+				}
+				if (_material != null)
+				{
+					UnityEngine.Object.Destroy(_material);
+					_material = null;
+				}
 			}
 		}
 
@@ -317,10 +640,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB544) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _scale;
 				}
 				set
 				{
+					_scale = value;
 				}
 			}
 
@@ -328,10 +652,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB565) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _offsetSizeMultiplier;
 				}
 				set
 				{
+					_offsetSizeMultiplier = value;
 				}
 			}
 
@@ -339,10 +664,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB585) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _extraOffset;
 				}
 				set
 				{
+					_extraOffset = value;
 				}
 			}
 
@@ -350,10 +676,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB5A5) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _xAdvanceWidthMultiplier;
 				}
 				set
 				{
+					_xAdvanceWidthMultiplier = value;
 				}
 			}
 
@@ -361,10 +688,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB5C5) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _extraXAdvance;
 				}
 				set
 				{
+					_extraXAdvance = value;
 				}
 			}
 
@@ -372,33 +700,61 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FA675) is corrupt (Instance or field is null) and cannot be created as IL.");
+					TMProSpriteOptions result = default(TMProSpriteOptions);
+					result._scale = 1.5f;
+					result._offsetSizeMultiplier = new Vector2(0f, 0.75f);
+					result._extraOffset = default(Vector2);
+					result._xAdvanceWidthMultiplier = 1f;
+					result._extraXAdvance = 0f;
+					return result;
 				}
 			}
 
 			public override bool Equals(object obj)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FB609) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (!(obj is TMProSpriteOptions))
+				{
+					return false;
+				}
+				TMProSpriteOptions tMProSpriteOptions = (TMProSpriteOptions)obj;
+				if (tMProSpriteOptions._scale == _scale && tMProSpriteOptions._offsetSizeMultiplier == _offsetSizeMultiplier && tMProSpriteOptions._extraOffset == _extraOffset && tMProSpriteOptions._xAdvanceWidthMultiplier == _xAdvanceWidthMultiplier)
+				{
+					return tMProSpriteOptions._extraXAdvance == _extraXAdvance;
+				}
+				return false;
 			}
 
 			public override int GetHashCode()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB6BD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Single, actually {'this' (function parameter, type Rewired.Glyphs.UnityUI.UnityUITextMeshProGlyphHelper+TMProSpriteOptions)}) and cannot be created as IL.");
+				int num = 17;
+				num = num * 29 + _scale.GetHashCode();
+				num = num * 29 + _offsetSizeMultiplier.GetHashCode();
+				num = num * 29 + _extraOffset.GetHashCode();
+				num = num * 29 + _xAdvanceWidthMultiplier.GetHashCode();
+				return num * 29 + _extraXAdvance.GetHashCode();
 			}
 
 			public bool Equals(TMProSpriteOptions other)
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB7E9) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.StackPointer) and cannot be created as IL.");
+				if (other._scale == _scale && other._offsetSizeMultiplier == _offsetSizeMultiplier && other._extraOffset == _extraOffset && other._xAdvanceWidthMultiplier == _xAdvanceWidthMultiplier)
+				{
+					return other._extraXAdvance == _extraXAdvance;
+				}
+				return false;
 			}
 
 			public static bool operator ==(TMProSpriteOptions a, TMProSpriteOptions b)
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB870) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.StackPointer) and cannot be created as IL.");
+				if (a._scale == b._scale && a._offsetSizeMultiplier == b._offsetSizeMultiplier && a._extraOffset == b._extraOffset && a._xAdvanceWidthMultiplier == b._xAdvanceWidthMultiplier)
+				{
+					return a._extraXAdvance == b._extraXAdvance;
+				}
+				return false;
 			}
 
 			public static bool operator !=(TMProSpriteOptions a, TMProSpriteOptions b)
 			{
-				throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x21FB8FE) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+				return !(a == b);
 			}
 		}
 
@@ -413,10 +769,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FB929) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _color;
 				}
 				set
 				{
+					_color = value;
 				}
 			}
 
@@ -424,7 +781,9 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FA68A) is corrupt (Return value is missing) and cannot be created as IL.");
+					SpriteMaterialProperties result = default(SpriteMaterialProperties);
+					result._color = Color.white;
+					return result;
 				}
 			}
 		}
@@ -485,17 +844,30 @@ namespace Rewired.Glyphs.UnityUI
 
 			private static bool CheckVersionSupported()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB95D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				bool result = TMProSprite_AssetV1_1_0.CheckVersionSupported();
+				if (!_isVersionSupportedChecked)
+				{
+					_isVersionSupportedChecked = true;
+				}
+				return result;
 			}
 
 			public static ITMProSprite CreateSprite()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F8F78) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (CheckVersionSupported())
+				{
+					return new TMProSprite_AssetV1_1_0();
+				}
+				return new TMProSprite_AssetV1_0_0();
 			}
 
 			public static ITMProSpriteAsset CreateSpriteAsset()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FB275) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (CheckVersionSupported())
+				{
+					return new TMProSprite_AssetV1_1_0.TMPro_SpriteAsset();
+				}
+				return new TMProSprite_AssetV1_0_0.TMPro_SpriteAsset();
 			}
 		}
 
@@ -511,7 +883,7 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC5E7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return _sprites.Count;
 					}
 				}
 
@@ -519,52 +891,82 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC608) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return _spriteAsset.spriteSheet;
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC628) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_spriteAsset.spriteSheet = value;
 					}
 				}
 
 				public TMPro_SpriteAsset()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FBD38) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+					_spriteAsset = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
+					_spriteAsset.hideFlags = HideFlags.DontSave;
+					if (_spriteAsset.spriteInfoList == null)
+					{
+						_spriteAsset.spriteInfoList = new List<TMP_Sprite>();
+					}
+					_sprites = new List<TMProSprite_AssetV1_0_0>();
 				}
 
 				public TMP_SpriteAsset GetSpriteAsset()
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FC654) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _spriteAsset;
 				}
 
 				public ITMProSprite GetSprite(int index)
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FC6B0) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+					if (index < 0 || index >= _sprites.Count)
+					{
+						return null;
+					}
+					return _sprites[index];
 				}
 
 				public void AddSprite(ITMProSprite sprite)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC71D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					if (sprite == null)
+					{
+						throw new ArgumentException();
+					}
+					TMProSprite_AssetV1_0_0 tMProSprite_AssetV1_0_ = sprite as TMProSprite_AssetV1_0_0;
+					tMProSprite_AssetV1_0_.spriteInfo.id = _spriteAsset.spriteInfoList.Count;
+					_spriteAsset.spriteInfoList.Add(tMProSprite_AssetV1_0_.spriteInfo);
+					_sprites.Add(tMProSprite_AssetV1_0_);
 				}
 
 				public void Clear()
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC8C3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteAsset.spriteInfoList.Clear();
+					_sprites.Clear();
 				}
 
 				public bool Contains(string spriteName)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x21FC966) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					int count = _sprites.Count;
+					for (int i = 0; i < count; i++)
+					{
+						if (string.Equals(_sprites[i].name, spriteName, StringComparison.Ordinal))
+						{
+							return true;
+						}
+					}
+					return false;
 				}
 
 				public void UpdateLookupTables()
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC9D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteAsset.UpdateLookupTables();
 				}
 
 				public void Destroy()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FCA37) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+					if (!(_spriteAsset == null))
+					{
+						UnityEngine.Object.Destroy(_spriteAsset);
+						_spriteAsset = null;
+					}
 				}
 			}
 
@@ -574,11 +976,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC288) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return (uint)spriteInfo.id;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC2A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.id = (int)value;
 				}
 			}
 
@@ -586,11 +988,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC2C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.width;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC2E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.width = value;
 				}
 			}
 
@@ -598,11 +1000,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC308) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.height;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC328) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.height = value;
 				}
 			}
 
@@ -610,11 +1012,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC348) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.xOffset;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC368) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.xOffset = value;
 				}
 			}
 
@@ -622,11 +1024,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC388) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.yOffset;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC3A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.yOffset = value;
 				}
 			}
 
@@ -634,11 +1036,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC3C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.xAdvance;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC3E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.xAdvance = value;
 				}
 			}
 
@@ -646,11 +1048,12 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC408) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return new Vector2(spriteInfo.x, spriteInfo.y);
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC428) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.x = value.x;
+					spriteInfo.y = value.y;
 				}
 			}
 
@@ -658,11 +1061,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC448) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.pivot;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC468) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.pivot = value;
 				}
 			}
 
@@ -670,11 +1073,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC488) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.scale;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC4A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.scale = value;
 				}
 			}
 
@@ -682,11 +1085,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC4C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.name;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC4E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.name = value;
 				}
 			}
 
@@ -694,11 +1097,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC508) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return (uint)spriteInfo.unicode;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC528) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.unicode = (int)value;
 				}
 			}
 
@@ -706,11 +1109,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC548) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.hashCode;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC568) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.hashCode = value;
 				}
 			}
 
@@ -718,17 +1121,17 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC588) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return spriteInfo.sprite;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FC5A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					spriteInfo.sprite = value;
 				}
 			}
 
 			public TMProSprite_AssetV1_0_0()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FBBC7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				spriteInfo = new TMP_Sprite();
 			}
 		}
 
@@ -756,7 +1159,7 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FDE24) is corrupt (Return value is missing) and cannot be created as IL.");
+						return _source;
 					}
 				}
 
@@ -764,11 +1167,11 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FDE5F) is corrupt (Mismatched instance parameter. Expecting an instance of System.Reflection.PropertyInfo, actually {'this' (function parameter, type Rewired.Glyphs.UnityUI.UnityUITextMeshProGlyphHelper+TMProSprite_AssetV1_1_0+TMPro_SpriteCharacter)}) and cannot be created as IL.");
+						return (Glyph)_glyph.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FCFBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_glyph.SetValue(_source, value);
 					}
 				}
 
@@ -776,11 +1179,15 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDBCB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return (uint)_unicode.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDCA2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						if (value == 0)
+						{
+							value = 65534u;
+						}
+						_unicode.SetValue(_source, value);
 					}
 				}
 
@@ -788,11 +1195,11 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDACB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return (string)_name.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDB3B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_name.SetValue(_source, value);
 					}
 				}
 
@@ -800,11 +1207,11 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD97B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return (float)_scale.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDA4A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_scale.SetValue(_source, value);
 					}
 				}
 
@@ -812,22 +1219,73 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDEBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return (uint)_glyphIndex.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD0C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_glyphIndex.SetValue(_source, value);
 					}
 				}
 
 				public TMPro_SpriteCharacter()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FCCED) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+					Type reflectedType = GetReflectedType();
+					if (reflectedType == null)
+					{
+						throw new ArgumentNullException("type");
+					}
+					_source = Activator.CreateInstance(reflectedType);
+					if (_source == null)
+					{
+						throw new ArgumentNullException("source");
+					}
+					_glyph = reflectedType.GetProperty("glyph", BindingFlags.Instance | BindingFlags.Public);
+					if (_glyph == null)
+					{
+						throw new ArgumentNullException("glyph");
+					}
+					_unicode = reflectedType.GetProperty("unicode", BindingFlags.Instance | BindingFlags.Public);
+					if (_unicode == null)
+					{
+						throw new ArgumentNullException("unicode");
+					}
+					_name = reflectedType.GetProperty("name", BindingFlags.Instance | BindingFlags.Public);
+					if (_name == null)
+					{
+						throw new ArgumentNullException("name");
+					}
+					_scale = reflectedType.GetProperty("scale", BindingFlags.Instance | BindingFlags.Public);
+					if (_scale == null)
+					{
+						throw new ArgumentNullException("scale");
+					}
+					_glyphIndex = reflectedType.GetProperty("glyphIndex", BindingFlags.Instance | BindingFlags.Public);
+					if (_glyphIndex == null)
+					{
+						throw new ArgumentNullException("glyphIndex");
+					}
 				}
 
 				private static Type GetReflectedType()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FDF73) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+					if (s_type != null)
+					{
+						return s_type;
+					}
+					Type[] types = typeof(TMP_SpriteAsset).Assembly.GetTypes();
+					if (types == null)
+					{
+						return null;
+					}
+					for (int i = 0; i < types.Length; i++)
+					{
+						if (string.Equals(types[i].FullName, "TMPro.TMP_SpriteCharacter"))
+						{
+							s_type = types[i];
+							break;
+						}
+					}
+					return s_type;
 				}
 			}
 
@@ -845,7 +1303,7 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FE0A4) is corrupt (Return value is missing) and cannot be created as IL.");
+						return _source;
 					}
 				}
 
@@ -853,27 +1311,60 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDDA0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return (Sprite)_sprite.GetValue(_source);
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDDFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_sprite.SetValue(_source, value);
 					}
 				}
 
 				public TMPro_SpriteGlyph()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FCABA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+					Type reflectedType = GetReflectedType();
+					if (reflectedType == null)
+					{
+						throw new ArgumentNullException("type");
+					}
+					_source = (Glyph)Activator.CreateInstance(reflectedType);
+					if (_source == null)
+					{
+						throw new ArgumentNullException("glyph");
+					}
+					_sprite = reflectedType.GetField("sprite", BindingFlags.Instance | BindingFlags.Public);
+					if (_sprite == null)
+					{
+						throw new ArgumentNullException("sprite");
+					}
+					Initialize(_source);
 				}
 
 				private static Type GetReflectedType()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FE123) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+					if (s_type != null)
+					{
+						return s_type;
+					}
+					Type[] types = typeof(TMP_SpriteAsset).Assembly.GetTypes();
+					if (types == null)
+					{
+						return null;
+					}
+					for (int i = 0; i < types.Length; i++)
+					{
+						if (string.Equals(types[i].FullName, "TMPro.TMP_SpriteGlyph"))
+						{
+							s_type = types[i];
+							break;
+						}
+					}
+					return s_type;
 				}
 
 				private static void Initialize(Glyph glyph)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE254) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					glyph.scale = 1f;
+					glyph.atlasIndex = 0;
 				}
 			}
 
@@ -895,7 +1386,7 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE2A7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return _sprites.Count;
 					}
 				}
 
@@ -903,52 +1394,111 @@ namespace Rewired.Glyphs.UnityUI
 				{
 					get
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE2C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						return _spriteAsset.spriteSheet;
 					}
 					set
 					{
-						throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE2E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+						_spriteAsset.spriteSheet = value;
 					}
 				}
 
 				public TMPro_SpriteAsset()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FBE9E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+					_spriteAsset = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
+					_spriteAsset.hideFlags = HideFlags.DontSave;
+					Type typeFromHandle = typeof(TMP_SpriteAsset);
+					if (typeFromHandle == null)
+					{
+						throw new ArgumentNullException("type");
+					}
+					PropertyInfo property = typeFromHandle.GetProperty("version", BindingFlags.Instance | BindingFlags.Public);
+					if (property == null)
+					{
+						throw new ArgumentNullException("version");
+					}
+					property.SetValue(_spriteAsset, "1.1.0");
+					_spriteCharacterTable = typeFromHandle.GetProperty("spriteCharacterTable", BindingFlags.Instance | BindingFlags.Public);
+					if (_spriteCharacterTable == null)
+					{
+						throw new ArgumentNullException("spriteCharacterTable");
+					}
+					_spriteCharacterTableList = (IList)_spriteCharacterTable.GetValue(_spriteAsset);
+					if (_spriteCharacterTableList == null)
+					{
+						throw new ArgumentNullException("spriteCharacterTableList");
+					}
+					_spriteGlyphTable = typeFromHandle.GetProperty("spriteGlyphTable", BindingFlags.Instance | BindingFlags.Public);
+					if (_spriteGlyphTable == null)
+					{
+						throw new ArgumentNullException("spriteGlyphTable");
+					}
+					_spriteGlyphTableList = (IList)_spriteGlyphTable.GetValue(_spriteAsset);
+					if (_spriteGlyphTableList == null)
+					{
+						throw new ArgumentNullException("spriteGlyphTableList");
+					}
+					_sprites = new List<TMProSprite_AssetV1_1_0>();
 				}
 
 				public TMP_SpriteAsset GetSpriteAsset()
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FE314) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _spriteAsset;
 				}
 
 				public ITMProSprite GetSprite(int index)
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FE370) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+					if (index < 0 || index >= _sprites.Count)
+					{
+						return null;
+					}
+					return _sprites[index];
 				}
 
 				public void AddSprite(ITMProSprite sprite)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE3E2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					TMProSprite_AssetV1_1_0 tMProSprite_AssetV1_1_ = sprite as TMProSprite_AssetV1_1_0;
+					if (tMProSprite_AssetV1_1_ == null)
+					{
+						throw new ArgumentException();
+					}
+					tMProSprite_AssetV1_1_.id = (uint)_spriteCharacterTableList.Count;
+					_spriteCharacterTableList.Add(tMProSprite_AssetV1_1_.spriteCharacter.source);
+					_spriteGlyphTableList.Add(tMProSprite_AssetV1_1_.spriteGlyph.source);
+					_sprites.Add(tMProSprite_AssetV1_1_);
 				}
 
 				public void Clear()
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE6A7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteCharacterTableList.Clear();
+					_spriteGlyphTableList.Clear();
+					_sprites.Clear();
 				}
 
 				public bool Contains(string spriteName)
 				{
-					throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x21FE81D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					int count = _sprites.Count;
+					for (int i = 0; i < count; i++)
+					{
+						if (string.Equals(_sprites[i].name, spriteName, StringComparison.Ordinal))
+						{
+							return true;
+						}
+					}
+					return false;
 				}
 
 				public void UpdateLookupTables()
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FE8D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteAsset.UpdateLookupTables();
 				}
 
 				public void Destroy()
 				{
-					throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FE937) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+					if (!(_spriteAsset == null))
+					{
+						UnityEngine.Object.Destroy(_spriteAsset);
+						_spriteAsset = null;
+					}
 				}
 			}
 
@@ -962,7 +1512,7 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FCFE4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _spriteGlyph;
 				}
 			}
 
@@ -970,7 +1520,7 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FCFF4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _spriteCharacter;
 				}
 			}
 
@@ -978,11 +1528,12 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD008) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.index;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD02F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteGlyph.source.index = value;
+					_spriteCharacter.glyphIndex = value;
 				}
 			}
 
@@ -990,11 +1541,16 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD10A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.metrics.width;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD196) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphMetrics metrics = _spriteGlyph.source.metrics;
+					metrics.width = value;
+					_spriteGlyph.source.metrics = metrics;
+					GlyphRect glyphRect = _spriteGlyph.source.glyphRect;
+					glyphRect.width = (int)value;
+					_spriteGlyph.source.glyphRect = glyphRect;
 				}
 			}
 
@@ -1002,11 +1558,16 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD2BA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.metrics.height;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD346) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphMetrics metrics = _spriteGlyph.source.metrics;
+					metrics.height = value;
+					_spriteGlyph.source.metrics = metrics;
+					GlyphRect glyphRect = _spriteGlyph.source.glyphRect;
+					glyphRect.height = (int)value;
+					_spriteGlyph.source.glyphRect = glyphRect;
 				}
 			}
 
@@ -1014,11 +1575,13 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD46A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.metrics.horizontalBearingX;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD4CC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphMetrics metrics = _spriteGlyph.source.metrics;
+					metrics.horizontalBearingX = value;
+					_spriteGlyph.source.metrics = metrics;
 				}
 			}
 
@@ -1026,11 +1589,13 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD57A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.metrics.horizontalBearingY;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD5DC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphMetrics metrics = _spriteGlyph.source.metrics;
+					metrics.horizontalBearingY = value;
+					_spriteGlyph.source.metrics = metrics;
 				}
 			}
 
@@ -1038,11 +1603,13 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD68A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.source.metrics.horizontalAdvance;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD6EC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphMetrics metrics = _spriteGlyph.source.metrics;
+					metrics.horizontalAdvance = value;
+					_spriteGlyph.source.metrics = metrics;
 				}
 			}
 
@@ -1050,11 +1617,15 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD7B3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphRect glyphRect = _spriteGlyph.source.glyphRect;
+					return new Vector2(glyphRect.x, glyphRect.y);
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD859) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					GlyphRect glyphRect = _spriteGlyph.source.glyphRect;
+					glyphRect.x = (int)value.x;
+					glyphRect.y = (int)value.y;
+					_spriteGlyph.source.glyphRect = glyphRect;
 				}
 			}
 
@@ -1062,7 +1633,7 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FD8F3) is corrupt (Return value is missing) and cannot be created as IL.");
+					return default(Vector2);
 				}
 				set
 				{
@@ -1073,11 +1644,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD918) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteCharacter.scale;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FD9CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteCharacter.scale = value;
 				}
 			}
 
@@ -1085,11 +1656,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDA78) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteCharacter.name;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDB08) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteCharacter.name = value;
 				}
 			}
 
@@ -1097,11 +1668,11 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDB68) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteCharacter.unicode;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDC1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteCharacter.unicode = value;
 				}
 			}
 
@@ -1120,22 +1691,39 @@ namespace Rewired.Glyphs.UnityUI
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDCF8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					return _spriteGlyph.sprite;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FDDC8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+					_spriteGlyph.sprite = value;
 				}
 			}
 
 			public TMProSprite_AssetV1_1_0()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FBC43) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				_spriteGlyph = new TMPro_SpriteGlyph();
+				_spriteCharacter = new TMPro_SpriteCharacter();
+				_spriteCharacter.glyph = _spriteGlyph.source;
 			}
 
 			public static bool CheckVersionSupported()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FBA0F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+				if (s_isVersionSupported.HasValue)
+				{
+					return s_isVersionSupported.Value;
+				}
+				try
+				{
+					new TMPro_SpriteCharacter();
+					new TMPro_SpriteGlyph();
+					new TMPro_SpriteAsset();
+					s_isVersionSupported = true;
+				}
+				catch
+				{
+					s_isVersionSupported = false;
+				}
+				return s_isVersionSupported.Value;
 			}
 		}
 
@@ -1249,7 +1837,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F2489) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__controllerElementTagPool == null)
+				{
+					__controllerElementTagPool = new Tag.Pool<ControllerElementTag>();
+				}
+				return __controllerElementTagPool;
 			}
 		}
 
@@ -1257,7 +1849,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F2509) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__actionTagPool == null)
+				{
+					__actionTagPool = new Tag.Pool<ActionTag>();
+				}
+				return __actionTagPool;
 			}
 		}
 
@@ -1265,7 +1861,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F2589) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__playerTagPool == null)
+				{
+					__playerTagPool = new Tag.Pool<PlayerTag>();
+				}
+				return __playerTagPool;
 			}
 		}
 
@@ -1273,7 +1873,16 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F2670) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__tagHandlers == null)
+				{
+					__tagHandlers = new Dictionary<string, ParseTagAttributesHandler>
+					{
+						{ "rewiredelement", ProcessTag_ControllerElement },
+						{ "rewiredaction", ProcessTag_Action },
+						{ "rewiredplayer", ProcessTag_Player }
+					};
+				}
+				return __tagHandlers;
 			}
 		}
 
@@ -1281,11 +1890,12 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F29A4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _text;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F29B4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_text = value;
+				RequireRebuild();
 			}
 		}
 
@@ -1293,11 +1903,12 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F29E4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _options;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F29F4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_options = value;
+				RequireRebuild();
 			}
 		}
 
@@ -1305,11 +1916,29 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F2A22) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _spriteOptions;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x21F2ACB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				_spriteOptions = value;
+				int count = _assignedAssets.Count;
+				for (int i = 0; i < count; i++)
+				{
+					int spriteCount = _assignedAssets[i].spriteAsset.spriteCount;
+					for (int j = 0; j < spriteCount; j++)
+					{
+						ITMProSprite sprite = _assignedAssets[i].spriteAsset.GetSprite(j);
+						if (sprite != null && !(sprite.sprite == null))
+						{
+							Rect rect = sprite.sprite.rect;
+							sprite.xOffset = _spriteOptions.offsetSizeMultiplier.x * rect.width + _spriteOptions.extraOffset.x;
+							sprite.yOffset = _spriteOptions.offsetSizeMultiplier.y * rect.height + _spriteOptions.extraOffset.y;
+							sprite.xAdvance = _spriteOptions.xAdvanceWidthMultiplier * rect.width + _spriteOptions.extraXAdvance;
+							sprite.scale = _spriteOptions.scale;
+						}
+					}
+					TMPro_EventManager.ON_SPRITE_ASSET_PROPERTY_CHANGED(true, _assignedAssets[i].spriteAsset.GetSpriteAsset());
+				}
 			}
 		}
 
@@ -1317,11 +1946,21 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F30B4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _baseSpriteMaterial;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21F3118) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				_baseSpriteMaterial = value;
+				Material sourceMaterial = ((_baseSpriteMaterial != null) ? _baseSpriteMaterial : _primaryAsset.material);
+				ForEachAsset(delegate(Asset asset)
+				{
+					CopyMaterialProperties(sourceMaterial, asset.material);
+					if (_overrideSpriteMaterialProperties)
+					{
+						CopySpriteMaterialPropertiesToMaterial(_spriteMaterialProperties, asset.material);
+					}
+					TMPro_EventManager.ON_MATERIAL_PROPERTY_CHANGED(true, asset.material);
+				});
 			}
 		}
 
@@ -1329,11 +1968,26 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F3353) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _overrideSpriteMaterialProperties;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F33BC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				_overrideSpriteMaterialProperties = value;
+				if (value)
+				{
+					ForEachAsset(delegate(Asset asset)
+					{
+						CopySpriteMaterialPropertiesToMaterial(_spriteMaterialProperties, asset.material);
+						TMPro_EventManager.ON_MATERIAL_PROPERTY_CHANGED(true, asset.material);
+					});
+					return;
+				}
+				Material sourceMaterial = ((_baseSpriteMaterial != null) ? _baseSpriteMaterial : _primaryAsset.material);
+				ForEachAsset(delegate(Asset asset)
+				{
+					CopyMaterialProperties(sourceMaterial, asset.material);
+					TMPro_EventManager.ON_MATERIAL_PROPERTY_CHANGED(true, asset.material);
+				});
 			}
 		}
 
@@ -1341,11 +1995,19 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F34BA) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _spriteMaterialProperties;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F350F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				_spriteMaterialProperties = value;
+				if (_overrideSpriteMaterialProperties)
+				{
+					ForEachAsset(delegate(Asset asset)
+					{
+						CopySpriteMaterialPropertiesToMaterial(_spriteMaterialProperties, asset.material);
+						TMPro_EventManager.ON_MATERIAL_PROPERTY_CHANGED(true, asset.material);
+					});
+				}
 			}
 		}
 
@@ -1353,7 +2015,7 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F94DA) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				return Shader.PropertyToID("_Color");
 			}
 		}
 
@@ -1361,7 +2023,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F9524) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__s_displayTypeNames == null)
+				{
+					__s_displayTypeNames = Enum.GetNames(typeof(DisplayType));
+				}
+				return __s_displayTypeNames;
 			}
 		}
 
@@ -1369,7 +2035,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F9605) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__s_displayTypeValues == null)
+				{
+					__s_displayTypeValues = (DisplayType[])Enum.GetValues(typeof(DisplayType));
+				}
+				return __s_displayTypeValues;
 			}
 		}
 
@@ -1377,7 +2047,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F9705) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__s_axisRangeNames == null)
+				{
+					__s_axisRangeNames = Enum.GetNames(typeof(AxisRange));
+				}
+				return __s_axisRangeNames;
 			}
 		}
 
@@ -1385,13 +2059,17 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F97D5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__s_axisRangeValues == null)
+				{
+					__s_axisRangeValues = (AxisRange[])Enum.GetValues(typeof(AxisRange));
+				}
+				return __s_axisRangeValues;
 			}
 		}
 
 		protected virtual void OnEnable()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F3560) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Initialize();
 		}
 
 		protected virtual void Start()
@@ -1401,177 +2079,822 @@ namespace Rewired.Glyphs.UnityUI
 
 		protected virtual void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F3A81) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady)
+			{
+				MainUpdate();
+			}
 		}
 
 		protected virtual void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F3BAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (_primaryAsset != null)
+			{
+				if (_tmProText != null && _tmProText.spriteAsset == _primaryAsset.spriteAsset.GetSpriteAsset())
+				{
+					_tmProText.spriteAsset = null;
+				}
+				_primaryAsset.Destroy();
+				_primaryAsset = null;
+			}
+			for (int i = 0; i < _assignedAssets.Count; i++)
+			{
+				if (_assignedAssets[i] != null)
+				{
+					_assignedAssets[i].Destroy();
+				}
+			}
+			_assignedAssets.Clear();
+			for (int j = 0; j < _assetsPool.Count; j++)
+			{
+				if (_assetsPool[j] != null)
+				{
+					_assetsPool[j].Destroy();
+				}
+			}
+			_assetsPool.Clear();
+			if (_stubTexture != null)
+			{
+				UnityEngine.Object.Destroy(_stubTexture);
+				_stubTexture = null;
+			}
+			for (int k = 0; k < _currentTags.Count; k++)
+			{
+				_currentTags[k].ReturnToPool();
+			}
 		}
 
 		public virtual void ForceUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F4081) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady)
+			{
+				_rebuildRequired = true;
+				Update();
+			}
 		}
 
 		protected virtual ControllerElementGlyphSelectorOptions GetOptionsOrDefault()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F41C7) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (_options != null && _options.options == null)
+			{
+				Debug.LogError("Rewired: Options missing on " + typeof(ControllerElementGlyphSelectorOptions).Name + ". Global default options will be used instead.");
+				return ControllerElementGlyphSelectorOptions.defaultOptions;
+			}
+			if (!(_options != null))
+			{
+				return ControllerElementGlyphSelectorOptions.defaultOptions;
+			}
+			return _options.options;
 		}
 
 		private bool Initialize()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F35A6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (_initialized)
+			{
+				return true;
+			}
+			_tmProText = GetComponent<TextMeshProUGUI>();
+			_stubTexture = new Texture2D(1, 1);
+			CreatePrimaryAsset();
+			_initialized = true;
+			return true;
 		}
 
 		private void MainUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x21F36FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			bool flag = false;
+			int count = _currentTags.Count;
+			for (int i = 0; i < count; i++)
+			{
+				Tag tag = _currentTags[i];
+				switch (tag.tagType)
+				{
+				case Tag.TagType.ControllerElement:
+				{
+					ControllerElementTag controllerElementTag = (ControllerElementTag)tag;
+					_glyphsOrTextTemp.Clear();
+					TryGetControllerElementGlyphsOrText(controllerElementTag, _glyphsOrTextTemp);
+					if (!IsEqual(_glyphsOrTextTemp, controllerElementTag.glyphsOrText))
+					{
+						flag = true;
+					}
+					break;
+				}
+				case Tag.TagType.Action:
+				{
+					ActionTag actionTag = (ActionTag)tag;
+					string result2;
+					TryGetActionDisplayName(actionTag, out result2);
+					if (!string.Equals(actionTag.displayName, result2, StringComparison.Ordinal))
+					{
+						flag = true;
+					}
+					break;
+				}
+				case Tag.TagType.Player:
+				{
+					PlayerTag playerTag = (PlayerTag)tag;
+					string result;
+					TryGetPlayerDisplayName(playerTag, out result);
+					if (!string.Equals(playerTag.displayName, result, StringComparison.Ordinal))
+					{
+						flag = true;
+					}
+					break;
+				}
+				default:
+					throw new NotImplementedException();
+				}
+			}
+			if (!string.Equals(_text, _textPrev, StringComparison.Ordinal))
+			{
+				_textPrev = _text;
+				flag = true;
+			}
+			if (flag || _rebuildRequired)
+			{
+				string newText;
+				if (ParseText(_textPrev, out newText))
+				{
+					_tmProText.text = newText;
+				}
+				else
+				{
+					_tmProText.text = _text;
+				}
+			}
+			int count2 = _dirtyAssets.Count;
+			if (count2 > 0)
+			{
+				for (int j = 0; j < count2; j++)
+				{
+					_dirtyAssets[j].spriteAsset.UpdateLookupTables();
+				}
+				_dirtyAssets.Clear();
+			}
 		}
 
 		private bool ParseText(string text, out string newText)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F4C98) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			newText = null;
+			bool result = false;
+			Tag.Clear(_currentTags);
+			_currentlyUsedAssets.Clear();
+			while (ProcessNextTag(ref text, _processTagSb))
+			{
+				result = true;
+				newText = text;
+			}
+			RemoveUnusedAssets();
+			if (_rebuildRequired)
+			{
+				_rebuildRequired = false;
+			}
+			return result;
 		}
 
 		private bool ProcessNextTag(ref string text, StringBuilder sb)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21F4EF1) is corrupt (Local local8 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			int num = 0;
+			ParseTagAttributesHandler value = null;
+			int num2 = -1;
+			try
+			{
+				for (int i = 0; i < text.Length; i++)
+				{
+					char c = text[i];
+					switch (num)
+					{
+					case 0:
+						if (c == '<')
+						{
+							num2 = i;
+							sb.Length = 0;
+							num = 1;
+						}
+						break;
+					case 1:
+						if (IsValidTagNameChar(c))
+						{
+							sb.Append(char.ToLowerInvariant(c));
+						}
+						else if (char.IsWhiteSpace(c))
+						{
+							if (sb.Length > 0)
+							{
+								if (tagHandlers.TryGetValue(sb.ToString(), out value))
+								{
+									sb.Length = 0;
+									num = 2;
+								}
+								else
+								{
+									num = 0;
+									i--;
+								}
+							}
+						}
+						else
+						{
+							num = 0;
+							i--;
+						}
+						break;
+					case 2:
+					{
+						int num3 = text.IndexOf('>', i);
+						if (num3 < 0)
+						{
+							throw new Exception("Malformed tag.");
+						}
+						string replacement;
+						if (!value(text, i, num3 - i, out replacement))
+						{
+							throw new Exception("Error parsing attributes.");
+						}
+						sb.Length = 0;
+						if (num2 > 0)
+						{
+							sb.Append(text, 0, num2);
+						}
+						sb.Append(replacement);
+						int num4 = num3 + 1;
+						int num5 = text.Length - num4;
+						if (num5 > 0)
+						{
+							sb.Append(text, num4, num5);
+						}
+						text = sb.ToString();
+						return true;
+					}
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.LogError(ex);
+			}
+			return false;
 		}
 
 		private bool ProcessTag_ControllerElement(string text, int startIndex, int count, out string replacement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F59B9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			ControllerElementTag result;
+			if (!ControllerElementTag.TryParseString(text, startIndex, count, _tempSb, _tempSb2, _tempStringDictionary, controllerElementTagPool, out result))
+			{
+				replacement = null;
+				return false;
+			}
+			_currentTags.Add(result);
+			result.glyphsOrText.Clear();
+			if (!TryGetControllerElementGlyphsOrText(result, result.glyphsOrText))
+			{
+				replacement = null;
+				return true;
+			}
+			TryCreateTMProString(result.glyphsOrText, out replacement);
+			return true;
 		}
 
 		private bool ProcessTag_Action(string text, int startIndex, int count, out string replacement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F6B4D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			ActionTag result;
+			if (!ActionTag.TryParseString(text, startIndex, count, _tempSb, _tempSb2, _tempStringDictionary, actionTagPool, out result))
+			{
+				replacement = null;
+				return false;
+			}
+			_currentTags.Add(result);
+			TryGetActionDisplayName(result, out replacement);
+			return true;
 		}
 
 		private bool ProcessTag_Player(string text, int startIndex, int count, out string replacement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F752D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			PlayerTag result;
+			if (!PlayerTag.TryParseString(text, startIndex, count, _tempSb, _tempSb2, _tempStringDictionary, playerTagPool, out result))
+			{
+				replacement = null;
+				return false;
+			}
+			_currentTags.Add(result);
+			TryGetPlayerDisplayName(result, out replacement);
+			return true;
 		}
 
 		private bool TryCreateTMProString(List<GlyphOrText> glyphs, out string result)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F68D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			StringBuilder tempSb = _tempSb;
+			tempSb.Length = 0;
+			int count = glyphs.Count;
+			for (int i = 0; i < count; i++)
+			{
+				string glyphKey = glyphs[i].glyphKey;
+				if (glyphs[i].sprite != null && !string.IsNullOrEmpty(glyphKey) && TryAssignSprite(glyphs[i].sprite, glyphKey))
+				{
+					WriteSpriteKey(tempSb, glyphKey);
+				}
+				else
+				{
+					tempSb.Append(glyphs[i].name);
+				}
+				if (i < count - 1)
+				{
+					tempSb.Append(" ");
+				}
+			}
+			result = tempSb.ToString();
+			return !string.IsNullOrEmpty(result);
 		}
 
 		private bool TryGetControllerElementGlyphsOrText(ControllerElementTag tag, List<GlyphOrText> results)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F44B3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (tag == null)
+			{
+				return false;
+			}
+			_tempAems.Clear();
+			ActionElementMap aemResult;
+			ActionElementMap aemResult2;
+			if (!GlyphTools.TryGetActionElementMaps(tag.playerId, tag.actionId, tag.actionRange, GetOptionsOrDefault(), _tempAems, out aemResult, out aemResult2))
+			{
+				return false;
+			}
+			if (aemResult != null && aemResult2 != null)
+			{
+				GlyphOrText item = default(GlyphOrText);
+				_tempAems.Clear();
+				_tempAems.Add(aemResult);
+				_tempAems.Add(aemResult2);
+				object result;
+				string result2;
+				if (IsGlyphAllowed(tag.type) && ActionElementMap.TryGetCombinedElementIdentifierGlyph(_tempAems, out result) && ActionElementMap.TryGetCombinedElementIdentifierFinalGlyphKey(_tempAems, out result2))
+				{
+					item.glyphKey = result2;
+					item.sprite = result as Sprite;
+					results.Add(item);
+					return true;
+				}
+				string result3;
+				if (IsTextAllowed(tag.type) && ActionElementMap.TryGetCombinedElementIdentifierName(_tempAems, out result3))
+				{
+					item.name = result3;
+					results.Add(item);
+					return true;
+				}
+			}
+			bool flag = false;
+			_tempGlyphs.Clear();
+			_tempKeys.Clear();
+			flag |= TryGetGlyphsOrText(aemResult, tag.type, _tempGlyphs, _tempKeys, results);
+			_tempGlyphs.Clear();
+			_tempKeys.Clear();
+			return flag | TryGetGlyphsOrText(aemResult2, tag.type, _tempGlyphs, _tempKeys, results);
 		}
 
 		private bool TryGetActionDisplayName(ActionTag tag, out string result)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F4AF9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (tag == null)
+			{
+				result = null;
+				return false;
+			}
+			InputAction action = ReInput.mapping.GetAction(tag.actionId);
+			if (action == null)
+			{
+				result = null;
+				return false;
+			}
+			result = action.GetDisplayName(tag.actionRange);
+			tag.displayName = result;
+			return true;
 		}
 
 		private bool TryGetPlayerDisplayName(PlayerTag tag, out string result)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F4BB9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (tag == null)
+			{
+				result = null;
+				return false;
+			}
+			Player player = ReInput.players.GetPlayer(tag.playerId);
+			if (player == null)
+			{
+				result = null;
+				return false;
+			}
+			result = player.descriptiveName;
+			tag.displayName = result;
+			return true;
 		}
 
 		private bool TryAssignSprite(Sprite sprite, string key)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F7C99) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Asset orCreateAsset = GetOrCreateAsset(sprite);
+			if (orCreateAsset == null)
+			{
+				return false;
+			}
+			ITMProSpriteAsset spriteAsset = orCreateAsset.spriteAsset;
+			if (!spriteAsset.Contains(key))
+			{
+				Rect rect = sprite.rect;
+				ITMProSprite tMProSprite = TMProAssetVersionHelper.CreateSprite();
+				tMProSprite.width = rect.width;
+				tMProSprite.height = rect.height;
+				tMProSprite.position = new Vector2(rect.x, rect.y);
+				tMProSprite.xOffset = _spriteOptions.offsetSizeMultiplier.x * rect.width + _spriteOptions.extraOffset.x;
+				tMProSprite.yOffset = _spriteOptions.offsetSizeMultiplier.y * rect.height + _spriteOptions.extraOffset.y;
+				tMProSprite.xAdvance = _spriteOptions.xAdvanceWidthMultiplier * rect.width + _spriteOptions.extraXAdvance;
+				tMProSprite.scale = _spriteOptions.scale;
+				tMProSprite.pivot = new Vector2(rect.width * -0.5f, rect.height * 0.5f);
+				tMProSprite.name = key;
+				tMProSprite.hashCode = TMP_TextUtilities.GetSimpleHashCode(key);
+				tMProSprite.sprite = sprite;
+				spriteAsset.AddSprite(tMProSprite);
+				SetDirty(orCreateAsset);
+			}
+			if (!_currentlyUsedAssets.Contains(orCreateAsset))
+			{
+				_currentlyUsedAssets.Add(orCreateAsset);
+			}
+			return true;
 		}
 
 		private void RequireRebuild()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21F29D0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			_rebuildRequired = true;
 		}
 
 		private void CreatePrimaryAsset()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F4318) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (_primaryAsset == null)
+			{
+				_primaryAsset = new Asset(null);
+				_tmProText.spriteAsset = _primaryAsset.spriteAsset.GetSpriteAsset();
+			}
 		}
 
 		private Asset GetOrCreateAsset(Sprite sprite)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F88BB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (sprite == null || sprite.texture == null)
+			{
+				return null;
+			}
+			int count = _assignedAssets.Count;
+			for (int i = 0; i < count; i++)
+			{
+				if (_assignedAssets[i] != null && _assignedAssets[i].spriteAsset.spriteSheet == sprite.texture)
+				{
+					return _assignedAssets[i];
+				}
+			}
+			Asset asset = null;
+			int count2 = _assetsPool.Count;
+			for (int j = 0; j < count2; j++)
+			{
+				if (_assetsPool[j] != null)
+				{
+					asset = _assetsPool[j];
+					_assetsPool.RemoveAt(j);
+					break;
+				}
+			}
+			if (asset == null)
+			{
+				asset = CreateAsset();
+			}
+			asset.spriteAsset.spriteSheet = sprite.texture;
+			asset.material.SetTexture(ShaderUtilities.ID_MainTex, sprite.texture);
+			List<TMP_SpriteAsset> list = _primaryAsset.spriteAsset.GetSpriteAsset().fallbackSpriteAssets;
+			if (list == null)
+			{
+				list = new List<TMP_SpriteAsset>();
+				_primaryAsset.spriteAsset.GetSpriteAsset().fallbackSpriteAssets = list;
+			}
+			list.Add(asset.spriteAsset.GetSpriteAsset());
+			_assignedAssets.Add(asset);
+			return asset;
 		}
 
 		private Asset CreateAsset()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21F93A2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Asset asset = new Asset(_baseSpriteMaterial);
+			if (_overrideSpriteMaterialProperties)
+			{
+				CopySpriteMaterialPropertiesToMaterial(_spriteMaterialProperties, asset.material);
+			}
+			return asset;
 		}
 
 		private void RemoveUnusedAssets()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F5521) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			int num = 0;
+			for (int num2 = _assignedAssets.Count - 1; num2 >= 0; num2--)
+			{
+				Asset asset = _assignedAssets[num2];
+				if (asset != null && !_currentlyUsedAssets.Contains(asset))
+				{
+					if (num < 2)
+					{
+						num++;
+					}
+					else
+					{
+						_primaryAsset.spriteAsset.GetSpriteAsset().fallbackSpriteAssets.Remove(asset.spriteAsset.GetSpriteAsset());
+						asset.spriteAsset.spriteSheet = null;
+						asset.spriteAsset.Clear();
+						asset.material.SetTexture(ShaderUtilities.ID_MainTex, _stubTexture);
+						_assetsPool.Add(asset);
+						_assignedAssets.RemoveAt(num2);
+					}
+				}
+			}
 		}
 
 		private void SetDirty(Asset asset)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F907F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!_dirtyAssets.Contains(asset))
+			{
+				_dirtyAssets.Add(asset);
+			}
 		}
 
 		private void ForEachAsset(Action<Asset> callback)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F3239) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (callback == null)
+			{
+				return;
+			}
+			int count = _assignedAssets.Count;
+			for (int i = 0; i < count; i++)
+			{
+				if (_assignedAssets[i] != null)
+				{
+					callback(_assignedAssets[i]);
+				}
+			}
+			count = _assetsPool.Count;
+			for (int j = 0; j < count; j++)
+			{
+				if (_assetsPool[j] != null)
+				{
+					callback(_assetsPool[j]);
+				}
+			}
 		}
 
 		private static void ParseAttributes(string text, int startIndex, int count, StringBuilder sbKey, StringBuilder sbValue, Dictionary<string, string> results)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21F98AD) is corrupt (Local local6 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			if (string.IsNullOrEmpty(text) || startIndex < 0 || startIndex >= text.Length)
+			{
+				return;
+			}
+			results.Clear();
+			sbKey.Length = 0;
+			sbValue.Length = 0;
+			bool flag = true;
+			int num = 0;
+			int num2 = startIndex + count;
+			try
+			{
+				for (int i = startIndex; i < num2; i++)
+				{
+					char c = text[i];
+					switch (num)
+					{
+					case 0:
+						if (IsValidKeyChar(c))
+						{
+							num = 1;
+							sbKey.Length = 0;
+							i--;
+						}
+						break;
+					case 1:
+						if (c == '=')
+						{
+							if (sbKey.Length == 0)
+							{
+								throw new Exception("Key was blank.");
+							}
+							num = 2;
+						}
+						else if (IsValidKeyChar(c))
+						{
+							sbKey.Append(char.ToLowerInvariant(c));
+						}
+						else if (!char.IsWhiteSpace(c))
+						{
+							throw new Exception("Error parsing key.");
+						}
+						break;
+					case 2:
+						if (c == '"')
+						{
+							flag = true;
+							num = 3;
+							sbValue.Length = 0;
+						}
+						else if (IsValidNonQuotedValueChar(c))
+						{
+							flag = false;
+							num = 3;
+							sbValue.Length = 0;
+							i--;
+						}
+						else
+						{
+							flag = false;
+						}
+						break;
+					case 3:
+						if ((flag && c == '"') || (!flag && (i == num2 - 1 || char.IsWhiteSpace(c))))
+						{
+							if (!flag && i == num2 - 1)
+							{
+								sbValue.Append(c);
+							}
+							if (sbValue.Length == 0)
+							{
+								throw new Exception("Value was blank.");
+							}
+							if (results == null)
+							{
+								results = new Dictionary<string, string>();
+							}
+							results.Add(sbKey.ToString(), sbValue.ToString());
+							num = 0;
+						}
+						else
+						{
+							sbValue.Append(c);
+						}
+						break;
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.LogError(ex);
+			}
 		}
 
 		private static bool IsValidKeyChar(char c)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F9F98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!char.IsLetterOrDigit(c))
+			{
+				return c == '_';
+			}
+			return true;
 		}
 
 		private static bool IsValidTagNameChar(char c)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F58F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!char.IsLetterOrDigit(c))
+			{
+				return c == '_';
+			}
+			return true;
 		}
 
 		private static bool IsValidNonQuotedValueChar(char c)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F9FD8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return char.IsDigit(c);
 		}
 
 		private static bool IsEqual(List<GlyphOrText> a, List<GlyphOrText> b)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F498F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (a.Count != b.Count)
+			{
+				return false;
+			}
+			for (int i = 0; i < a.Count; i++)
+			{
+				if (a[i] != b[i])
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		private static void WriteSpriteKey(StringBuilder sb, string key)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F8425) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sb.Append("<sprite name=\"");
+			sb.Append(key);
+			sb.Append("\">");
 		}
 
 		private static bool TryGetGlyphsOrText(ActionElementMap aem, DisplayType displayType, List<Sprite> glyphs, List<string> keys, List<GlyphOrText> results)
 		{
-			throw new AnalysisFailedException("A problem was encountered.");
+			if (aem == null || glyphs == null || results == null)
+			{
+				return false;
+			}
+			if (IsGlyphAllowed(displayType) && aem.GetElementIdentifierGlyphs(glyphs) > 0)
+			{
+				aem.GetElementIdentifierFinalGlyphKeys(keys);
+				if (keys.Count != glyphs.Count)
+				{
+					Debug.LogError("Rewired: Glyph key count does not match glyph count.");
+				}
+				else
+				{
+					int count = keys.Count;
+					if (count > 0)
+					{
+						for (int i = 0; i < count; i++)
+						{
+							results.Add(new GlyphOrText
+							{
+								glyphKey = keys[i],
+								sprite = glyphs[i]
+							});
+						}
+						return true;
+					}
+				}
+			}
+			if (IsTextAllowed(displayType))
+			{
+				results.Add(new GlyphOrText
+				{
+					name = aem.elementIdentifierName
+				});
+				return true;
+			}
+			return false;
 		}
 
 		private static bool IsGlyphAllowed(DisplayType displayType)
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x21F8476) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			if (displayType != DisplayType.Glyph)
+			{
+				return displayType == DisplayType.GlyphOrText;
+			}
+			return true;
 		}
 
 		private static bool IsTextAllowed(DisplayType displayType)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F8480) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			if (displayType != DisplayType.Text)
+			{
+				return displayType == DisplayType.GlyphOrText;
+			}
+			return true;
 		}
 
 		private static void CopyMaterialProperties(Material source, Material destination)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FA106) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (source == null || destination == null)
+			{
+				return;
+			}
+			destination.shader = source.shader;
+			if (source.shaderKeywords != null)
+			{
+				string[] array = new string[source.shaderKeywords.Length];
+				Array.Copy(source.shaderKeywords, array, source.shaderKeywords.Length);
+				destination.shaderKeywords = array;
+			}
+			else
+			{
+				destination.shaderKeywords = null;
+			}
+			if (source.HasProperty(shaderPropertyId_color) && destination.HasProperty(shaderPropertyId_color))
+			{
+				destination.color = source.color;
+			}
+			destination.renderQueue = source.renderQueue;
+			destination.globalIlluminationFlags = source.globalIlluminationFlags;
 		}
 
 		private static void CopySpriteMaterialPropertiesToMaterial(SpriteMaterialProperties properties, Material material)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F943C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(material == null) && material.HasProperty(shaderPropertyId_color))
+			{
+				material.color = properties.color;
+			}
 		}
 
 		public UnityUITextMeshProGlyphHelper()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21FA373) is corrupt (Instance or field is null) and cannot be created as IL.");
+			_spriteOptions = TMProSpriteOptions.Default;
+			_overrideSpriteMaterialProperties = true;
+			_spriteMaterialProperties = SpriteMaterialProperties.Default;
+			_processTagSb = new StringBuilder();
+			_tempSb = new StringBuilder();
+			_tempSb2 = new StringBuilder();
+			_assignedAssets = new List<Asset>();
+			_assetsPool = new List<Asset>();
+			_tempAems = new List<ActionElementMap>();
+			_tempGlyphs = new List<Sprite>();
+			_dirtyAssets = new List<Asset>();
+			_tempKeys = new List<string>();
+			_glyphsOrTextTemp = new List<GlyphOrText>();
+			_currentlyUsedAssets = new List<Asset>();
+			_currentTags = new List<Tag>();
+			_tempStringDictionary = new Dictionary<string, string>();
 		}
 	}
 }

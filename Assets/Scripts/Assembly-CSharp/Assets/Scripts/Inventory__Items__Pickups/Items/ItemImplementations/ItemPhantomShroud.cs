@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -36,22 +39,86 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x229A7BE) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			maxStacks = 4 * amount;
+			timeout = Mathf.Min(6f, (float)(amount - 1) * 0.5f + 3f);
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.Evasion,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * evasionPerAmount
+			};
+			SetStat(statModifier);
 		}
 
 		private void OnEvade(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229A880) is corrupt (Instance or field is null) and cannot be created as IL.");
+			hasEvaded = true;
+			speedResetAtTime = MyTime.time + timeout;
+			if (stacks < maxStacks)
+			{
+				stacks++;
+			}
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.MoveSpeedMultiplier,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)(amount - 1) * speedAdditionPerAmount + speedAdditionBase
+			};
+			SetStat(statModifier);
+			StatModifier statModifier2 = new StatModifier
+			{
+				stat = EStat.DamageMultiplier,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)stacks * damagePerStack
+			};
+			SetStat(statModifier2);
+			StatModifier statModifier3 = new StatModifier
+			{
+				stat = EStat.AttackSpeed,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)stacks * attackSpeedPerStack
+			};
+			SetStat(statModifier3);
+			hasSpeed = true;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229A9F5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hasSpeed && MyTime.time > speedResetAtTime)
+			{
+				StatModifier statModifier = new StatModifier
+				{
+					stat = EStat.MoveSpeedMultiplier,
+					modifyType = EStatModifyType.Addition,
+					modification = 0f
+				};
+				SetStat(statModifier);
+				StatModifier statModifier2 = new StatModifier
+				{
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Addition,
+					modification = 0f
+				};
+				SetStat(statModifier2);
+				StatModifier statModifier3 = new StatModifier
+				{
+					stat = EStat.AttackSpeed,
+					modifyType = EStatModifyType.Addition,
+					modification = 0f
+				};
+				SetStat(statModifier3);
+				hasSpeed = false;
+				stacks = 0;
+			}
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229AB15) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hasEvaded)
+			{
+				hasEvaded = false;
+				itemAttackModifier.AddMultiplier((float)(amount - 1) * damageMultiplierPerAmount + damageMultiplierBase);
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -61,17 +128,25 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229ABD3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_Evaded += OnEvade;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229AD03) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_Evaded -= OnEvade;
 		}
 
-		public ItemPhantomShroud(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemPhantomShroud(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
+			evasionPerAmount = 0.05f;
+			damageMultiplierBase = 2f;
+			damageMultiplierPerAmount = 0.5f;
+			speedAdditionBase = 0.5f;
+			speedAdditionPerAmount = 0.15f;
+			timeout = 2f;
+			attackSpeedPerStack = 0.25f;
+			damagePerStack = 0.5f;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -80,12 +155,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229AE94) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{damageMultiplierBase}x");
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.AttackSpeed) ?? "");
+			dictionary.Add("stat2", EnumUtility.EnumToReadable(EStat.MoveSpeedMultiplier) ?? "");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

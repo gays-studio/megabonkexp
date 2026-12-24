@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks.Implementations;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -236,117 +238,320 @@ namespace Assets.Scripts.Objects.Pooling
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2249699) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Instance != null)
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+			}
+			else
+			{
+				Instance = this;
+			}
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22499AC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			xpPool = new ObjectPool<GameObject>(() => CreatePooledItem(xpPrefab, xpPool, PickupManager.maxXpObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 20, PickupManager.maxXpObjects);
+			goldPool = new ObjectPool<GameObject>(() => CreatePooledItem(goldPrefab, goldPool, MoneyFlying.maxMoneyObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 20, MoneyFlying.maxMoneyObjects);
+			silverPool = new ObjectPool<GameObject>(() => CreatePooledItem(silverPrefab, silverPool, MoneyFlying.maxMoneyObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 20, maxSilver);
+			enemyPool = new ObjectPool<GameObject>(() => CreatePooledItem(enemyPrefab, enemyPool, EnemyManager.maxNumEnemiesPooled), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, EnemyManager.maxNumEnemiesPooled);
+			enemySpawnFxPool = new ObjectPool<GameObject>(() => CreatePooledItem(enemySpawnFxPrefab, enemySpawnFxPool, 20), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 20);
+			damageNumbersPool = new ObjectPool<GameObject>(() => CreatePooledItem(damageNumbersPrefab, damageNumbersPool, maxHitNumbers), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 50, maxHitNumbers);
+			pickupeffectPool = new ObjectPool<GameObject>(() => CreatePooledItem(pickupEffectPrefab, pickupeffectPool, 5), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 5, 5);
+			goldBurstPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(goldBurstPrefab, goldBurstPool, 10, 1f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 10);
+			critEffectPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(critEffectPrefab, critEffectPool, maxCritPrefabs, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxCritPrefabs, maxCritPrefabs);
+			enemyStatusSymbolsPool = new ObjectPool<GameObject>(() => CreatePooledItem(enemyStatusSymbolsPrefab, enemyStatusSymbolsPool, 100), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 100);
+			powerupPool = new ObjectPool<GameObject>(() => CreatePooledItem(powerupPrefab, powerupPool, PickupManager.maxPowerupsOnMap * 2), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, PickupManager.maxPowerupsOnMap * 2);
+			warningTubePool = new ObjectPool<GameObject>(() => CreatePooledItem(warningTube, warningTubePool, maxWarningSpheres), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxWarningSpheres);
+			warningSpherePool = new ObjectPool<GameObject>(() => CreatePooledItem(warningSphere, warningSpherePool, maxWarningSpheres), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxWarningSpheres);
+			lightningStrikePool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(lightningStrikePrefab, lightningStrikePool, maxLightningStrikes, 0.4f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxLightningStrikes, maxLightningStrikes);
+			chainLightningPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(chainLightningFx, chainLightningPool, maxLightningStrikes, 0.18f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxLightningStrikes);
+			firefieldPool = new ObjectPool<GameObject>(() => CreatePooledItem(firefield, firefieldPool, maxFirefields), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxFirefields);
+			footstepPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(footstepPrefab, footstepPool, 10, 0.6f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 5, 10);
+			bullseyePool = new ObjectPool<GameObject>(() => CreatePooledItem(bullseye, bullseyePool, 20), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 5, 20);
+			poisonPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(poisonCloud, poisonPool, 20, 1f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 5, 20);
+			grandmaTonicPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(grandmaTonicFx, grandmaTonicPool, itemFxPoolSizes, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			megaCritPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(megaCritFx, megaCritPool, itemFxPoolSizes, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			executePool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(executeFx, executePool, itemFxPoolSizes, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			spicyMeatballPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(spicyMeatballFx, spicyMeatballPool, itemFxPoolSizes, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			freezeFxPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(freezeFx, freezeFxPool, itemFxPoolSizes, 1f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			rocketPool = new ObjectPool<GameObject>(() => CreatePooledItem(rocket, rocketPool, 200), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 200);
+			orbPool = new ObjectPool<GameObject>(() => CreatePooledItem(orb, orbPool, orbPoolSize), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, orbPoolSize);
+			explosionPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(explosionFx, explosionPool, explosionPoolSize, 1f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, explosionPoolSize);
+			bonkPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(bonkFx, bonkPool, maxBonkPrefabs, 1f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxBonkPrefabs);
+			bulletHitPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(bulletHit, bulletHitPool, maxBulletHitPrefabs, 1.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, maxBulletHitPrefabs);
+			cursedHitPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(cursedHit, cursedHitPool, cursedHitsPoolSize, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, cursedHitsPoolSize);
+			ghostPool = new ObjectPool<GameObject>(() => CreatePooledItem(ghost, ghostPool, 180), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 180);
+			angrySoulPool = new ObjectPool<GameObject>(() => CreatePooledItem(angrySoul, angrySoulPool, 100), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 100);
+			charmPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(charmFx, charmPool, charmPoolSize, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, charmPoolSize);
+			borgorPool = new ObjectPool<GameObject>(() => CreatePooledItem(borgor, borgorPool, ItemBorgor.GetMaxAmount()), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, ItemBorgor.GetMaxAmount());
+			eatPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(eat, eatPool, eatPoolSize, 0.7f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, eatPoolSize, eatPoolSize);
+			bloodmarkPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(bloodmark, bloodmarkPool, maxBonkPrefabs, 0.7f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxBonkPrefabs, maxBonkPrefabs);
+			cactusPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(cactusFx, cactusPool, maxBonkPrefabs, 0.35f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxBonkPrefabs, maxBonkPrefabs);
+			tumbleweedBreakPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(tumbleweedBreak, tumbleweedBreakPool, maxBonkPrefabs, 0.6f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxBonkPrefabs, maxBonkPrefabs);
+			tumbleweedPool = new ObjectPool<GameObject>(() => CreatePooledItem(tumbleweed, tumbleweedPool, 25), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, 10, 25);
+			quinMaskPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(quinMaskFx, quinMaskPool, itemFxPoolSizes, 0.5f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
+			snekPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(snekFx, snekPool, itemFxPoolSizes, 0.8f), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, itemFxPoolSizes, itemFxPoolSizes);
 		}
 
 		public DamageNumbers GetDamageNumber()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224C2B5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			GameObject gameObject = damageNumbersPool.Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			if (gameObject.transform.parent == null)
+			{
+				gameObject.transform.SetParent(damageNumbersParent);
+			}
+			if (!damageNumbersDict.ContainsKey(gameObject))
+			{
+				damageNumbersDict[gameObject] = gameObject.GetComponent<DamageNumbers>();
+			}
+			return damageNumbersDict[gameObject];
 		}
 
 		public WeaponAttack GetAttack(WeaponBase weaponBase)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224C455) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			EWeapon eWeapon = weaponBase.weaponData.eWeapon;
+			if (!weaponAttackPools.ContainsKey(eWeapon))
+			{
+				int maxAttacksPoolSize = WeaponUtility.GetMaxAttacksPoolSize(eWeapon);
+				ObjectPool<GameObject> value = CreateObjectPool(weaponBase.weaponData.attack, maxAttacksPoolSize);
+				weaponAttackPools.Add(weaponBase.weaponData.eWeapon, value);
+			}
+			GameObject gameObject = weaponAttackPools[eWeapon].Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			if (!weaponAttacksDict.ContainsKey(gameObject))
+			{
+				weaponAttacksDict[gameObject] = gameObject.GetComponent<WeaponAttack>();
+			}
+			return weaponAttacksDict[gameObject];
 		}
 
 		public void ReturnAttack(WeaponAttack weaponAttack)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224C846) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			weaponAttack.gameObject.SetActive(false);
+			weaponAttackPools[weaponAttack.weaponBase.weaponData.eWeapon].Release(weaponAttack.gameObject);
 		}
 
 		public ProjectileBase GetProjectile(WeaponAttack weaponAttack)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224C965) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			EWeapon eWeapon = weaponAttack.weaponBase.weaponData.eWeapon;
+			if (!projectilePools.ContainsKey(eWeapon))
+			{
+				int maxProjectilesPoolSize = WeaponUtility.GetMaxProjectilesPoolSize(eWeapon);
+				ObjectPool<GameObject> value = CreateObjectPool(weaponAttack.prefabProjectile, maxProjectilesPoolSize);
+				projectilePools.Add(weaponAttack.weaponBase.weaponData.eWeapon, value);
+			}
+			GameObject gameObject = projectilePools[eWeapon].Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			if (!projectileDict.ContainsKey(gameObject))
+			{
+				projectileDict[gameObject] = gameObject.GetComponent<ProjectileBase>();
+			}
+			return projectileDict[gameObject];
 		}
 
 		public void ReturnProjectile(WeaponAttack weaponAttack, GameObject projectile)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224CB52) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type Assets.Scripts.Objects.Pooling.PoolManager)}) and cannot be created as IL.");
+			projectile.SetActive(false);
+			projectilePools[weaponAttack.weaponBase.weaponData.eWeapon].Release(projectile);
 		}
 
 		public AttackHit GetProjectileHit(string source, GameObject hitPrefab)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224CC5E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (hitPrefab == null)
+			{
+				hitPrefab = defaultHitPrefab;
+			}
+			if (!projectileHitPools.ContainsKey(source))
+			{
+				ObjectPool<GameObject> value = CreateObjectPool(hitPrefab, 20);
+				projectileHitPools.Add(source, value);
+			}
+			GameObject gameObject = projectileHitPools[source].Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			if (!attackHitsDict.ContainsKey(gameObject))
+			{
+				attackHitsDict[gameObject] = gameObject.GetComponent<AttackHit>();
+			}
+			return attackHitsDict[gameObject];
 		}
 
 		public GameObject GetProjectileDoneFx(EWeapon eWeapon, GameObject hitPrefab)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224CE3E) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!weaponStrings.ContainsKey(eWeapon))
+			{
+				weaponStrings.Add(eWeapon, eWeapon.ToString());
+			}
+			return GetProjectileDoneFx(weaponStrings[eWeapon], hitPrefab);
 		}
 
 		public GameObject GetProjectileDoneFx(string source, GameObject hitPrefab)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224CF49) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (hitPrefab == null)
+			{
+				return null;
+			}
+			if (!projectileDonePools.ContainsKey(source))
+			{
+				ObjectPool<GameObject> value = CreateObjectPoolTimeout(hitPrefab, 10, 0.5f);
+				projectileDonePools.Add(source, value);
+			}
+			return projectileDonePools[source].Get();
 		}
 
 		private ObjectPool<GameObject> CreateObjectPool(GameObject hitPrefabToUse, int maxObjects)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224C69D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ObjectPool<GameObject> newPool = null;
+			newPool = new ObjectPool<GameObject>(() => CreatePooledItem(hitPrefabToUse, newPool, maxObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxObjects, maxObjects);
+			return newPool;
 		}
 
 		private ObjectPool<GameObject> CreateObjectPoolTimeout(GameObject hitPrefabToUse, int maxObjects, float timeoutTime)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224D0A3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ObjectPool<GameObject> newPool = null;
+			newPool = new ObjectPool<GameObject>(() => CreatePooledItemTimeout(hitPrefabToUse, newPool, maxObjects, timeoutTime), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxObjects, maxObjects);
+			return newPool;
 		}
 
 		public GameObject GetEnemyAttack(EnemySpecialAttack specialAttack)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224D306) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (string.IsNullOrEmpty(specialAttack.attackName))
+			{
+				MyLogger.LogError("Enemy special attack name cant be empty...");
+			}
+			if (!enemyAttacksPools.ContainsKey(specialAttack.attackName))
+			{
+				int maxObjects = 1024;
+				ObjectPool<GameObject> newPool = null;
+				newPool = new ObjectPool<GameObject>(() => CreatePooledItem(specialAttack.attackPrefab, newPool, maxObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxObjects, maxObjects);
+				enemyAttacksPools.Add(specialAttack.attackName, newPool);
+			}
+			GameObject gameObject = enemyAttacksPools[specialAttack.attackName].Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			gameObject.SetActive(true);
+			return gameObject;
 		}
 
 		public GameObject GetEnemyAttackFx(EnemySpecialAttackPrefab enemyAttackPrefab)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224D68A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			EEnemyAttack eAttack = enemyAttackPrefab.eAttack;
+			if (!enemyAttacksFxPools.ContainsKey(eAttack))
+			{
+				int maxObjects = 256;
+				ObjectPool<GameObject> newPool = null;
+				newPool = new ObjectPool<GameObject>(() => CreatePooledItem(enemyAttackPrefab.attackEffectPrefab, newPool, maxObjects), OnTakeFromPool, OnReturnedToPool, OnDestroyPoolObject, collectionCheck: true, maxObjects, maxObjects);
+				enemyAttacksFxPools.Add(eAttack, newPool);
+			}
+			GameObject gameObject = enemyAttacksFxPools[eAttack].Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			gameObject.SetActive(true);
+			return gameObject;
 		}
 
 		public void ReturnEnemyAttackFx(EnemyAttackEffectPrefab attackPrefab)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224D906) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			attackPrefab.gameObject.SetActive(false);
+			enemyAttacksFxPools[attackPrefab.eAttack].Release(attackPrefab.gameObject);
 		}
 
 		public void ReturnEnemyAttack(EnemySpecialAttackPrefab specialAttackPrefab)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224D9B6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			specialAttackPrefab.gameObject.SetActive(false);
+			enemyAttacksPools[specialAttackPrefab.specialAttack.attackName].Release(specialAttackPrefab.gameObject);
 		}
 
 		private GameObject CreatePooledItem(GameObject prefab, ObjectPool<GameObject> pool, int maxSize)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x224DA78) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (pool.CountAll >= maxSize)
+			{
+				return null;
+			}
+			return UnityEngine.Object.Instantiate(prefab);
 		}
 
 		private GameObject CreatePooledItemTimeout(GameObject prefab, ObjectPool<GameObject> pool, int maxSize, float time)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x224DB2F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (pool.CountAll >= maxSize)
+			{
+				return null;
+			}
+			GameObject gameObject = UnityEngine.Object.Instantiate(prefab);
+			ReturnToPool returnToPool = gameObject.GetComponent<ReturnToPool>();
+			if (returnToPool == null)
+			{
+				returnToPool = gameObject.AddComponent<ReturnToPool>();
+			}
+			returnToPool.SetTime(time, pool);
+			return gameObject;
 		}
 
 		private void OnReturnedToPool(GameObject obj)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224DBD4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			obj.SetActive(false);
 		}
 
 		private void OnTakeFromPool(GameObject obj)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224DC2F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(obj == null))
+			{
+				obj.SetActive(true);
+			}
 		}
 
 		private void OnDestroyPoolObject(GameObject obj)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x224DC7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			UnityEngine.Object.Destroy(obj);
 		}
 
 		public PoolManager()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224DDD1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			maxBonkPrefabs = 10;
+			maxBulletHitPrefabs = 20;
+			maxHitNumbers = 100;
+			maxLightningStrikes = 70;
+			maxFirefields = 50;
+			orbPoolSize = 200;
+			explosionPoolSize = 100;
+			maxWarningSpheres = 5000;
+			weaponAttackPools = new Dictionary<EWeapon, ObjectPool<GameObject>>();
+			projectilePools = new Dictionary<EWeapon, ObjectPool<GameObject>>();
+			projectileDonePools = new Dictionary<string, ObjectPool<GameObject>>();
+			projectileHitPools = new Dictionary<string, ObjectPool<GameObject>>();
+			enemyAttacksPools = new Dictionary<string, ObjectPool<GameObject>>();
+			enemyAttacksFxPools = new Dictionary<EEnemyAttack, ObjectPool<GameObject>>();
+			itemFxPoolSizes = 20;
+			weaponAttacksDict = new Dictionary<GameObject, WeaponAttack>();
+			projectileDict = new Dictionary<GameObject, ProjectileBase>();
+			damageNumbersDict = new Dictionary<GameObject, DamageNumbers>();
+			attackHitsDict = new Dictionary<GameObject, AttackHit>();
+			weaponStrings = new Dictionary<EWeapon, string>();
 		}
 
 		static PoolManager()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x224E078) is corrupt (Instance or field is null) and cannot be created as IL.");
+			maxCritPrefabs = 20;
+			maxSilver = 30;
+			cursedHitsPoolSize = 20;
+			charmPoolSize = 20;
+			eatPoolSize = 10;
 		}
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -17,11 +16,12 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ED154) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _options;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ED164) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_options = value;
+				SetDefaults();
 			}
 		}
 
@@ -29,17 +29,18 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ED194) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphOrTextPrefab;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ED1A4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphOrTextPrefab = value;
+				SetDefaults();
 			}
 		}
 
 		protected virtual void OnEnable()
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			SetDefaults();
 		}
 
 		protected virtual void OnDisable()
@@ -48,12 +49,13 @@ namespace Rewired.Glyphs
 
 		protected virtual void SetDefaults()
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			SetDefaultOptions();
+			SetDefaultGlyphOrTextPrefab();
 		}
 
 		protected virtual void SetDefaultOptions()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21ED25B) is corrupt (FieldRead is null) and cannot be created as IL.");
+			ControllerElementGlyphSelectorOptions.defaultOptions = _options;
 		}
 
 		protected abstract void SetDefaultGlyphOrTextPrefab();

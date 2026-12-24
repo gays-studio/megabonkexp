@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Rewired.Glyphs
 {
@@ -7,52 +6,283 @@ namespace Rewired.Glyphs
 	{
 		public static bool TryGetActionElementMaps(int playerId, int actionId, AxisRange actionRange, ControllerElementGlyphSelectorOptions options, List<ActionElementMap> workingActionElementMaps, out ActionElementMap aemResult1, out ActionElementMap aemResult2)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EF427) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			aemResult1 = null;
+			aemResult2 = null;
+			if (!ReInput.isReady)
+			{
+				return false;
+			}
+			if (options == null)
+			{
+				return false;
+			}
+			if (workingActionElementMaps == null)
+			{
+				return false;
+			}
+			InputAction action = ReInput.mapping.GetAction(actionId);
+			if (action == null)
+			{
+				return false;
+			}
+			Player player = ReInput.players.GetPlayer(playerId);
+			if (player == null)
+			{
+				return false;
+			}
+			Controller controller = player.controllers.GetLastActiveController();
+			workingActionElementMaps.Clear();
+			if (options.useLastActiveController && controller != null)
+			{
+				Controller controller2 = null;
+				if (controller.type == ControllerType.Keyboard || controller.type == ControllerType.Mouse)
+				{
+					if (IsMousePrioritizedOverKeyboard(options))
+					{
+						if (ReInput.controllers.Mouse.enabled && player.controllers.hasMouse)
+						{
+							controller = ReInput.controllers.Mouse;
+							controller2 = ReInput.controllers.Keyboard;
+						}
+					}
+					else if (ReInput.controllers.Keyboard.enabled && player.controllers.hasKeyboard)
+					{
+						controller = ReInput.controllers.Keyboard;
+						controller2 = ReInput.controllers.Mouse;
+					}
+				}
+				if (GetElementMapsWithAction(player, controller.type, controller.id, actionId, true, workingActionElementMaps) > 0 && TryGetActionElementMaps(action, actionRange, workingActionElementMaps, out aemResult1, out aemResult2))
+				{
+					return true;
+				}
+				if (controller2 != null && GetElementMapsWithAction(player, controller2.type, controller2.id, actionId, true, workingActionElementMaps) > 0 && TryGetActionElementMaps(action, actionRange, workingActionElementMaps, out aemResult1, out aemResult2))
+				{
+					return true;
+				}
+				if (GetElementMapsWithAction(player, controller.type, actionId, true, workingActionElementMaps) > 0 && TryGetActionElementMaps(action, actionRange, workingActionElementMaps, out aemResult1, out aemResult2))
+				{
+					return true;
+				}
+			}
+			ControllerType controllerType;
+			int num = 0;
+			while (options.TryGetControllerTypeOrder(num++, out controllerType))
+			{
+				if (GetElementMapsWithAction(player, controllerType, actionId, true, workingActionElementMaps) > 0 && TryGetActionElementMaps(action, actionRange, workingActionElementMaps, out aemResult1, out aemResult2))
+				{
+					return true;
+				}
+			}
+			if (GetElementMapsWithAction(player, actionId, true, workingActionElementMaps) > 0 && TryGetActionElementMaps(action, actionRange, workingActionElementMaps, out aemResult1, out aemResult2))
+			{
+				return true;
+			}
+			return false;
 		}
 
 		public static bool TryGetActionElementMaps(InputAction action, AxisRange actionRange, List<ActionElementMap> tempAems, out ActionElementMap aemResult1, out ActionElementMap aemResult2)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EFAC0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			aemResult1 = null;
+			aemResult2 = null;
+			bool flag = action.type == InputActionType.Axis;
+			int count = tempAems.Count;
+			for (int i = 0; i < count; i++)
+			{
+				if (flag)
+				{
+					if (actionRange == AxisRange.Full)
+					{
+						ActionElementMap actionElementMap = FindFirstFullAxisBinding(tempAems);
+						if (actionElementMap != null)
+						{
+							aemResult1 = actionElementMap;
+							return true;
+						}
+						if (FindFirstSplitAxisBindingPair(tempAems, out var negativeAem, out var positiveAem))
+						{
+							aemResult1 = negativeAem;
+							aemResult2 = positiveAem;
+							return true;
+						}
+					}
+					else
+					{
+						ActionElementMap actionElementMap = FindFirstBinding(tempAems, actionRange);
+						if (actionElementMap != null)
+						{
+							aemResult1 = actionElementMap;
+							return true;
+						}
+					}
+				}
+				else
+				{
+					ActionElementMap actionElementMap = FindFirstBinding(tempAems, actionRange);
+					if (actionElementMap != null)
+					{
+						aemResult1 = actionElementMap;
+						return true;
+					}
+				}
+			}
+			return false;
 		}
 
 		public static ActionElementMap FindFirstFullAxisBinding(List<ActionElementMap> actionElementMaps)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EFD09) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int count = actionElementMaps.Count;
+			for (int i = 0; i < count; i++)
+			{
+				ActionElementMap actionElementMap = actionElementMaps[i];
+				if (actionElementMap.elementType == ControllerElementType.Axis && actionElementMap.axisType == AxisType.Normal)
+				{
+					return actionElementMap;
+				}
+			}
+			return null;
 		}
 
 		public static ActionElementMap FindFirstBinding(List<ActionElementMap> actionElementMaps, AxisRange actionRange)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EFEEC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionElementMaps.Count == 0)
+			{
+				return null;
+			}
+			int count = actionElementMaps.Count;
+			for (int i = 0; i < count; i++)
+			{
+				ActionElementMap actionElementMap = actionElementMaps[i];
+				switch (actionRange)
+				{
+				case AxisRange.Full:
+					if (actionElementMap.axisRange == AxisRange.Full)
+					{
+						return actionElementMap;
+					}
+					break;
+				case AxisRange.Positive:
+					if ((actionElementMap.axisType == AxisType.Split || actionElementMap.axisType == AxisType.None) && actionElementMap.axisContribution == Pole.Positive)
+					{
+						return actionElementMap;
+					}
+					break;
+				case AxisRange.Negative:
+					if ((actionElementMap.axisType == AxisType.Split || actionElementMap.axisType == AxisType.None) && actionElementMap.axisContribution == Pole.Negative)
+					{
+						return actionElementMap;
+					}
+					break;
+				}
+			}
+			if (actionRange == AxisRange.Full)
+			{
+				for (int j = 0; j < count; j++)
+				{
+					ActionElementMap actionElementMap = actionElementMaps[j];
+					if ((actionElementMap.axisType == AxisType.Split || actionElementMap.axisType == AxisType.None) && actionElementMap.axisContribution == Pole.Positive)
+					{
+						return actionElementMap;
+					}
+				}
+			}
+			return null;
 		}
 
 		public static bool FindFirstSplitAxisBindingPair(List<ActionElementMap> actionElementMaps, out ActionElementMap negativeAem, out ActionElementMap positiveAem)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EFDE3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			negativeAem = null;
+			positiveAem = null;
+			int count = actionElementMaps.Count;
+			for (int i = 0; i < count; i++)
+			{
+				ActionElementMap actionElementMap = actionElementMaps[i];
+				if (actionElementMap.elementType == ControllerElementType.Axis)
+				{
+					if (actionElementMap.axisType == AxisType.Normal || actionElementMap.axisType == AxisType.None)
+					{
+						continue;
+					}
+				}
+				else if (actionElementMap.elementType != ControllerElementType.Button)
+				{
+					continue;
+				}
+				if (actionElementMap.axisContribution == Pole.Positive)
+				{
+					if (positiveAem == null)
+					{
+						positiveAem = actionElementMap;
+					}
+				}
+				else if (negativeAem == null)
+				{
+					negativeAem = actionElementMap;
+				}
+			}
+			if (negativeAem == null)
+			{
+				return positiveAem != null;
+			}
+			return true;
 		}
 
 		public static bool IsMousePrioritizedOverKeyboard(ControllerElementGlyphSelectorOptions options)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EF943) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (options == null)
+			{
+				return false;
+			}
+			ControllerType controllerType;
+			int num = 0;
+			while (options.TryGetControllerTypeOrder(num++, out controllerType))
+			{
+				if (controllerType == ControllerType.Mouse)
+				{
+					return true;
+				}
+				if (controllerType == ControllerType.Keyboard)
+				{
+					return false;
+				}
+			}
+			return false;
 		}
 
 		private static int GetElementMapsWithAction(Player player, ControllerType controllerType, int controllerId, int actionId, bool skipDisabledMaps, List<ActionElementMap> results)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21EF9BE) is corrupt (Local local6 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			int count = results.Count;
+			player.controllers.maps.GetElementMapsWithAction(controllerType, controllerId, actionId, skipDisabledMaps, results);
+			RemoveInvalidElementMaps(player, results, count);
+			return results.Count - count;
 		}
 
 		private static int GetElementMapsWithAction(Player player, ControllerType controllerType, int actionId, bool skipDisabledMaps, List<ActionElementMap> results)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EFBEE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int count = results.Count;
+			player.controllers.maps.GetElementMapsWithAction(controllerType, actionId, skipDisabledMaps, results);
+			RemoveInvalidElementMaps(player, results, count);
+			return results.Count - count;
 		}
 
 		private static int GetElementMapsWithAction(Player player, int actionId, bool skipDisabledMaps, List<ActionElementMap> results)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21EFC4B) is corrupt (Local local4 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			int count = results.Count;
+			player.controllers.maps.GetElementMapsWithAction(actionId, skipDisabledMaps, results);
+			RemoveInvalidElementMaps(player, results, count);
+			return results.Count - count;
 		}
 
 		private static int RemoveInvalidElementMaps(Player player, List<ActionElementMap> results, int startIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F00EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int count = results.Count;
+			for (int num = count - 1; num >= startIndex; num--)
+			{
+				if (!player.controllers.ContainsController(results[num].controllerMap.controller) || !results[num].controllerMap.controller.enabled)
+				{
+					results.RemoveAt(num);
+				}
+			}
+			return count - results.Count;
 		}
 	}
 }

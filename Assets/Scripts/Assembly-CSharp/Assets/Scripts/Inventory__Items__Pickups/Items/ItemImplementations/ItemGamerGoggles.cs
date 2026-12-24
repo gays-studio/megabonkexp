@@ -1,35 +1,58 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGamerGoggles : ItemBase
 	{
-		private float maxDamagePerAmount;
+		private float maxDamagePerAmount = 1f;
 
 		private float maxDamage;
 
-		private float updateCooldown;
+		private float updateCooldown = 1f;
 
 		private float nextUpdateTime;
 
-		private float lastValue;
+		private float lastValue = -1f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228E575) is corrupt (FieldRead was null) and cannot be created as IL.");
+			maxDamage = (float)amount * maxDamagePerAmount;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228E653) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time < nextUpdateTime)
+			{
+				return;
+			}
+			nextUpdateTime = MyTime.time + updateCooldown;
+			float num = (float)MyPlayer.Instance.inventory.playerHealth.GetCombinedHp() / (float)MyPlayer.Instance.inventory.playerHealth.GetCombinedMaxHp();
+			float num2 = 0f;
+			if (num < 0.5f)
+			{
+				num2 = (0.5f - num) * 2f * maxDamage;
+			}
+			if (!(Mathf.Abs(lastValue - num2) < 0.02f))
+			{
+				SetStat(new StatModifier
+				{
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Addition,
+					modification = num2
+				});
+				lastValue = num2;
+			}
 		}
 
-		public ItemGamerGoggles(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGamerGoggles(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228E7A0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -46,7 +69,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -55,12 +78,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228E877) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object> { 
+			{
+				"stat1",
+				EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+			} };
 		}
 	}
 }

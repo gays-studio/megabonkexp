@@ -1,26 +1,37 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemLeechingCrystal : ItemBase
 	{
-		private float regenAdditivePerAmount;
+		private float regenAdditivePerAmount = -0.5f;
 
-		private float maxHpPerAmount;
+		private float maxHpPerAmount = 50f;
 
 		public static string damageSource;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2297E4E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.MaxHealth,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * maxHpPerAmount
+			});
+			SetStat(new StatModifier
+			{
+				stat = EStat.HealthRegen,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)amount * regenAdditivePerAmount
+			});
 		}
 
-		public ItemLeechingCrystal(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemLeechingCrystal(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		public override void Init()
@@ -41,7 +52,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -50,17 +61,35 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2298012) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.MaxHealth) ?? ""
+				},
+				{
+					"value1",
+					$"+{maxHpPerAmount}"
+				},
+				{
+					"stat2",
+					EnumUtility.EnumToReadable(EStat.HealthRegen) ?? ""
+				},
+				{
+					"value2",
+					$"{regenAdditivePerAmount * 100f}%"
+				}
+			};
 		}
 
 		static ItemLeechingCrystal()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22981A0) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.Kevin.ToString();
 		}
 	}
 }

@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -35,17 +40,43 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229B6B9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float num = (float)amount * radiusPerAmount + baseRadius;
+			radius = Mathf.Clamp(num * PlayerStats.GetStat(EStat.SizeMultiplier), 1f, maxRadius);
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.Thorns,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * thornsPerAmount
+			};
+			SetStat(statModifier);
 		}
 
-		public ItemQuinsMask(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemQuinsMask(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229B7B6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			thornsPerAmount = 20f;
+			baseRadius = 5f;
+			radiusPerAmount = 1f;
+			maxRadius = 10f;
+			damageSpreadMultiplier = 0.5f;
+			procChance = 0.5f;
+			procDc = new DamageContainer(0f, "");
+			maxProcsPerTick = 100;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x229B8AF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if ((UnityEngine.Object)DataManager.Instance != (UnityEngine.Object)null)
+			{
+				aegisDamageSource = DataManager.Instance.GetWeapon(EWeapon.Aegis).damageSourceName;
+			}
+			damageSources = new HashSet<string>
+			{
+				PlayerHealth.thornsDamageSource,
+				ItemCactus.damageSource,
+				aegisDamageSource,
+				ItemElectricPlug.damageSource
+			};
 		}
 
 		public override void Cleanup()
@@ -58,12 +89,34 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x229BAC4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (numProcsThisTick >= maxProcsPerTick || !damageSources.Contains(dc.damageSource) || !ItemUtility.TryProc(procChance, dc.procCoefficient))
+			{
+				return;
+			}
+			numProcsThisTick++;
+			Collider[] buffer;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, dc.enemy.GetCenterPosition(), radius, out buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy) && !((UnityEngine.Object)enemy == (UnityEngine.Object)null) && !enemy.IsDead())
+				{
+					procDc.Reuse(0f, damageSource);
+					procDc.damage = dc.damage * damageSpreadMultiplier;
+					procDc.enemy = enemy;
+					enemy.DamageFromPlayerOther(procDc);
+				}
+			}
+			GameObject gameObject = PoolManager.Instance.quinMaskPool.Get();
+			if ((UnityEngine.Object)gameObject != (UnityEngine.Object)null)
+			{
+				gameObject.transform.position = dc.enemy.GetCenterPosition() + VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere) * 0.5f;
+				gameObject.SetActive(true);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -73,17 +126,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229BE30) is corrupt (Instance or field is null) and cannot be created as IL.");
+			numProcsThisTick = 0;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229BE9D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{procChance * 100f}%");
+			return dictionary;
 		}
 
 		static ItemQuinsMask()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x229BF80) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.QuinsMask.ToString();
 		}
 	}
 }

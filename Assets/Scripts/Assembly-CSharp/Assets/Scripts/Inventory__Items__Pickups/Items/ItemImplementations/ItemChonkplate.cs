@@ -1,19 +1,30 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemChonkplate : ItemBase
 	{
-		private float overhealPerAmount;
+		private float overhealPerAmount = 0.75f;
 
-		private float lifestealPerAmount;
+		private float lifestealPerAmount = 0.2f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2287D8E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.Overheal,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * overhealPerAmount
+			});
+			SetStat(new StatModifier
+			{
+				stat = EStat.Lifesteal,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * lifestealPerAmount
+			});
 		}
 
 		public ItemChonkplate(ItemInventory itemInventoryRef)
@@ -39,7 +50,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -48,12 +59,34 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2287F32) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.MaxHealth) ?? ""
+				},
+				{
+					"stat2",
+					EnumUtility.EnumToReadable(EStat.Overheal) ?? ""
+				},
+				{
+					"stat3",
+					EnumUtility.EnumToReadable(EStat.Lifesteal) ?? ""
+				},
+				{
+					"value1",
+					$"{overhealPerAmount * 100f}%"
+				},
+				{
+					"value2",
+					$"{100f * lifestealPerAmount}%"
+				}
+			};
 		}
 	}
 }

@@ -1,6 +1,14 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -26,37 +34,67 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B35E7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage += OnEnemyDamage;
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B3827) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage -= OnEnemyDamage;
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B3A00) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * attractionAddPerLevel,
+				stat = EStat.PickupRange,
+				modifyType = EStatModifyType.Addition
+			};
+			SetStat(statModifier);
 		}
 
 		private void OnEnemyDamage(Enemy enemy, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B3AD8) is corrupt (Instance or field is null) and cannot be created as IL.");
+			if (accumulatedCharge < 1f)
+			{
+				return;
+			}
+			accumulatedCharge = 0f;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, enemy.transform.position, 6f, out var buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy2))
+				{
+					Vector3 normalized = (enemy.transform.position - MyPlayer.Instance.transform.position).normalized;
+					reuseDc = WeaponUtility.GetDamageContainer(reuseDc, GetDamage(), 0.5f, damageSource, normalized, enemy);
+					reuseDc.element = EElement.Lightning;
+					enemy2.DamageFromPlayerOther(reuseDc);
+				}
+			}
+			EffectManager.Instance.ZapEffect(enemy.GetCenterPosition());
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B3F2B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 3f;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B4077) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations.PassiveAbilityZooma)}) and cannot be created as IL.");
+			if (!(MyTime.time < nextCheckTime) && !(accumulatedCharge >= 1f))
+			{
+				nextCheckTime = MyTime.time + checkInterval;
+				float num = Vector3.Distance(MyPlayer.Instance.transform.position, lastPos);
+				accumulatedCharge = Mathf.Min(1f, accumulatedCharge + num * chargePerMeter);
+				lastPos = MyPlayer.Instance.transform.position;
+			}
 		}
 
 		public float GetProgress()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22B41C5) is corrupt (Return value is missing) and cannot be created as IL.");
+			return accumulatedCharge;
 		}
 
 		public override EPassive GetPassiveType()
@@ -66,12 +104,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B4268) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.PickupRange) ?? "");
+			dictionary.Add("value1", $"{attractionAddPerLevel * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityZooma()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8D0E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			chargePerMeter = 0.006f;
+			checkInterval = 0.5f;
+			attractionAddPerLevel = 0.02f;
+			reuseDc = new DamageContainer(1f, "Zap");
+			damageSource = "Zap";
 		}
 	}
 }

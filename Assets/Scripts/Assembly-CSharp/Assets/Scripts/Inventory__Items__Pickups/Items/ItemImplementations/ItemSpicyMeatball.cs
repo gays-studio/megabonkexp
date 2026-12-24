@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -29,12 +34,35 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229F93D) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float num = (float)amount * radiusPerAmount + baseRadius;
+			radius = Mathf.Clamp(num * PlayerStats.GetStat(EStat.SizeMultiplier), 1f, maxRadius);
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x229FA0A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (numProcsThisTick >= maxProcsPerTick || !ItemUtility.TryProc(procChance, dc.procCoefficient))
+			{
+				return;
+			}
+			numProcsThisTick++;
+			Collider[] buffer;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, dc.enemy.GetCenterPosition(), radius, out buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					reuseDc.Reuse(0f, damageSource);
+					reuseDc.damage = dc.damage * damageSpreadMultiplier;
+					reuseDc.enemy = enemy;
+					enemy.DamageFromPlayerOther(reuseDc);
+				}
+			}
+			GameObject gameObject = PoolManager.Instance.spicyMeatballPool.Get();
+			if ((UnityEngine.Object)gameObject != (UnityEngine.Object)null)
+			{
+				gameObject.transform.position = dc.enemy.GetCenterPosition() + VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere) * 0.4f;
+				gameObject.SetActive(true);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -44,12 +72,20 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229FCD0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			numProcsThisTick = 0;
 		}
 
-		public ItemSpicyMeatball(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemSpicyMeatball(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229FD28) is corrupt (Instance or field is null) and cannot be created as IL.");
+			baseRadius = 3f;
+			radiusPerAmount = 1f;
+			maxRadius = 8f;
+			damageSpreadMultiplier = 0.65f;
+			procChance = 0.25f;
+			damageSource = EItem.SpicyMeatball.ToString();
+			reuseDc = new DamageContainer(0f, EItem.SpicyMeatball.ToString());
+			maxProcsPerTick = 50;
 		}
 
 		public override void Init()
@@ -66,12 +102,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229FECA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? "");
+			dictionary.Add("value1", $"{procChance * 100f}%");
+			dictionary.Add("value2", $"{damageSpreadMultiplier * 100f}%");
+			return dictionary;
 		}
 	}
 }

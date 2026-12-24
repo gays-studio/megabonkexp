@@ -2,8 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
 using Unity.AI.Navigation;
 using UnityEngine;
 
@@ -13,85 +13,6 @@ public class RsgController : MonoBehaviour
 	{
 		Normal = 0,
 		BossDungeon = 1
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CGenerateMap_003Ed__41 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public RsgController _003C_003E4__this;
-
-		private Stopwatch _003Ctimer_003E5__2;
-
-		private float _003ClowestCordsHeight_003E5__3;
-
-		private int _003CmaxPieces_003E5__4;
-
-		private int _003CnumPieces_003E5__5;
-
-		private int _003Ccollisions_003E5__6;
-
-		private int _003CmaxCollisions_003E5__7;
-
-		private int _003ClookAhead_003E5__8;
-
-		private RsgPiece _003Cprevious_003E5__9;
-
-		private RsgPiece _003CpieceBeforeLookahead_003E5__10;
-
-		private List<RsgPiece> _003ClookaheadPieces_003E5__11;
-
-		private int _003Cj_003E5__12;
-
-		private int _003Ck_003E5__13;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x234A894) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x234A8E4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CGenerateMap_003Ed__41(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23494E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x234A8B0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
 	}
 
 	public bool combineColliderMesh;
@@ -110,15 +31,15 @@ public class RsgController : MonoBehaviour
 
 	private static ConsistentRandom random;
 
-	public static int seed;
+	public static int seed = 69420;
 
 	public static Action<float> A_GenerationFinished;
 
-	private static int customSeed;
+	private static int customSeed = 0;
 
-	private float extraTime;
+	private float extraTime = 1.2f;
 
-	private float extraTimeBoss;
+	private float extraTimeBoss = 1f;
 
 	public static RsgController Instance;
 
@@ -128,7 +49,7 @@ public class RsgController : MonoBehaviour
 
 	public static bool isCurrentMapRandomSeed;
 
-	private float totalTraversalTime;
+	private float totalTraversalTime = 60f;
 
 	private RsgPiece previousPiece;
 
@@ -138,132 +59,362 @@ public class RsgController : MonoBehaviour
 
 	private int mapLength;
 
-	public int minPieces;
+	public int minPieces = 3;
 
-	public int maxPieces;
+	public int maxPieces = 5;
 
-	private Vector3 startPosition;
+	private Vector3 startPosition = Vector3.one * 2000f;
 
 	public GameObject combinedColliderMesh;
 
-	private bool HasCustomSeed
-	{
-		get
-		{
-			throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x2346FA3) is corrupt (Missing a comparison argument) and cannot be created as IL.");
-		}
-	}
+	private bool HasCustomSeed => customSeed != 0;
 
-	public RsgStart rsgStart
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2347644) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2347654) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public RsgStart rsgStart { get; private set; }
 
-	public InteractableCryptLeave rsgEnd
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2347667) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("No IL was generated.");
-		}
-	}
+	public InteractableCryptLeave rsgEnd { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2346E99) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+		}
+		else
+		{
+			Instance = this;
+		}
 	}
 
 	public static void SetCustomSeed(int seed)
 	{
+		customSeed = seed;
 	}
 
 	private bool CanUseCustomSeed()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2346FFD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return !ChallengesTracker.HasChallengeModifier("crypt");
 	}
 
 	public void Generate(int newSeed, EDungeonType dungeonType, out float traversalTime)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x234701E) is corrupt (Local local4 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		if (HasCustomSeed && CanUseCustomSeed())
+		{
+			newSeed = customSeed;
+			isCurrentMapRandomSeed = false;
+		}
+		else
+		{
+			isCurrentMapRandomSeed = true;
+		}
+		this.dungeonType = dungeonType;
+		seed = newSeed;
+		random = new ConsistentRandom(newSeed);
+		StartCoroutine(GenerateMap());
+		traversalTime = totalTraversalTime;
 	}
 
 	private int FindMapLength()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23476A1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return random.Next(minPieces, maxPieces);
 	}
 
 	public void ClearMap()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23477AB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (allPieces != null)
+		{
+			foreach (RsgPiece allPiece in allPieces)
+			{
+				UnityEngine.Object.Destroy(allPiece.gameObject);
+			}
+		}
+		allPieces = new List<RsgPiece>();
+		if (combinedColliderMesh != null)
+		{
+			UnityEngine.Object.Destroy(combinedColliderMesh);
+		}
 	}
 
-	[IteratorStateMachine(typeof(_003CGenerateMap_003Ed__41))]
 	private IEnumerator GenerateMap()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x23475FD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		GameObject[] array = prefabs;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].SetActive(value: true);
+		}
+		roomStart.SetActive(value: true);
+		roomEnd.SetActive(value: true);
+		MyLogger.Log("crypt seed: " + seed);
+		Stopwatch timer = Stopwatch.StartNew();
+		mapLength = FindMapLength();
+		bounds = new List<Bounds>();
+		allPieces = new List<RsgPiece>();
+		float lowestCordsHeight = float.MaxValue;
+		int maxPieces = mapLength + 2;
+		totalTraversalTime = 0f;
+		int numPieces = 0;
+		int collisions = 0;
+		int maxCollisions = 5;
+		int lookAhead = 2;
+		RsgPiece previous = null;
+		RsgPiece pieceBeforeLookahead = null;
+		while (numPieces < maxPieces)
+		{
+			List<RsgPiece> lookaheadPieces = new List<RsgPiece>();
+			pieceBeforeLookahead = previous;
+			for (int j = 0; j < lookAhead; j++)
+			{
+				if (generationDelay > 0f)
+				{
+					yield return new WaitForSeconds(generationDelay);
+				}
+				RsgPiece rsgPiece;
+				if (numPieces == 0)
+				{
+					rsgPiece = UnityEngine.Object.Instantiate(roomStart).GetComponent<RsgPiece>();
+					rsgStart = rsgPiece.GetComponent<RsgStart>();
+					j = lookAhead;
+				}
+				else if (numPieces >= maxPieces - 1)
+				{
+					rsgPiece = UnityEngine.Object.Instantiate(roomEnd).GetComponent<RsgPiece>();
+					rsgEnd = rsgPiece.GetComponentInChildren<InteractableCryptLeave>();
+					rsgEnd.SetType(dungeonType);
+					rsgEnd.gameObject.SetActive(value: true);
+					j = lookAhead;
+				}
+				else
+				{
+					rsgPiece = UnityEngine.Object.Instantiate(prefabs[random.Next(0, prefabs.Length)]).GetComponent<RsgPiece>();
+				}
+				if (rsgPiece.mirror && random.NextDouble() >= 0.5)
+				{
+					MirrorPiece(rsgPiece);
+				}
+				if (rsgPiece.reverse && random.NextDouble() >= 0.5)
+				{
+					ReversePiece(rsgPiece);
+				}
+				rsgPiece.SetCollider();
+				lookaheadPieces.Add(rsgPiece);
+				rsgPiece.name = numPieces.ToString();
+				GetNextTransform(previous, out var pos, out var rotation);
+				rsgPiece.transform.rotation = rotation;
+				rsgPiece.transform.position = pos;
+				if (previous != null)
+				{
+					int num = Mathf.RoundToInt(Vector3.SignedAngle(previous.end.forward, rsgPiece.start.forward, Vector3.up));
+					rsgPiece.transform.Rotate(Vector3.up, -num);
+				}
+				Vector3 vector = rsgPiece.transform.position - rsgPiece.start.position;
+				rsgPiece.transform.position = pos + vector;
+				if (BoundsOverlap(rsgPiece))
+				{
+					for (int k = lookaheadPieces.Count - 1; k >= 0; k--)
+					{
+						if (generationDelay > 0f)
+						{
+							yield return new WaitForSeconds(generationDelay);
+						}
+						UnityEngine.Object.Destroy(lookaheadPieces[k].gameObject);
+					}
+					lookaheadPieces = new List<RsgPiece>();
+					collisions++;
+					if (collisions >= maxCollisions)
+					{
+						foreach (RsgPiece allPiece in allPieces)
+						{
+							UnityEngine.Object.Destroy(allPiece.gameObject);
+						}
+						StartCoroutine(GenerateMap());
+						yield break;
+					}
+					previous = pieceBeforeLookahead;
+					break;
+				}
+				previous = rsgPiece;
+			}
+			if (lookaheadPieces.Count > 0)
+			{
+				if (lookaheadPieces[0].GetLowestCordY() < lowestCordsHeight)
+				{
+					lowestCordsHeight = lookaheadPieces[0].GetLowestCordY();
+				}
+				allPieces.Add(lookaheadPieces[0]);
+				BoundsAdd(lookaheadPieces[0]);
+				for (int l = 1; l < lookaheadPieces.Count; l++)
+				{
+					UnityEngine.Object.Destroy(lookaheadPieces[l].gameObject);
+				}
+				previous = lookaheadPieces[0];
+				numPieces++;
+			}
+		}
+		GameObject[] array2 = prefabs;
+		for (int m = 0; m < array2.Length; m++)
+		{
+			array2[m].gameObject.SetActive(value: false);
+		}
+		roomStart.SetActive(value: false);
+		roomEnd.SetActive(value: false);
+		totalTraversalTime = 0f;
+		foreach (RsgPiece allPiece2 in allPieces)
+		{
+			totalTraversalTime += allPiece2.traverseTime;
+		}
+		totalTraversalTime *= ((dungeonType == EDungeonType.Normal) ? extraTime : extraTimeBoss);
+		if (combineColliderMesh)
+		{
+			CombineMeshes(allPieces);
+		}
+		timer.Stop();
+		MyLogger.Log($"Generated map in {timer.ElapsedMilliseconds}ms");
+		if (navmeshSurface != null)
+		{
+			navmeshSurface.BuildNavMesh();
+		}
+		A_GenerationFinished?.Invoke(lowestCordsHeight);
 	}
 
 	private void MirrorPiece(RsgPiece piece)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2347984) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		piece.Mirror();
 	}
 
 	private void ReversePiece(RsgPiece piece)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2347A46) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Transform end = piece.end;
+		piece.end = piece.start;
+		piece.start = end;
+		piece.end.Rotate(Vector3.up, 180f);
+		piece.start.Rotate(Vector3.up, 180f);
+		piece.start.name = "start";
+		piece.end.name = "end";
 	}
 
 	private bool BoundsOverlap(RsgPiece piece)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2347BCA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Bounds bounds = piece.GetBounds();
+		foreach (Bounds bound in this.bounds)
+		{
+			if (bounds.Intersects(bound))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void BoundsAdd(RsgPiece piece)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2347FCC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bounds.Add(piece.GetBounds());
 	}
 
 	private void GetNextTransform(RsgPiece piece, out Vector3 pos, out Quaternion rotation)
 	{
-		throw new AnalysisFailedException("An action of type RegToFieldAction at (0x23480BD) is corrupt (Instance or field is null) and cannot be created as IL.");
+		pos = startPosition;
+		rotation = Quaternion.identity;
+		if (piece != null)
+		{
+			pos = piece.end.position;
+			rotation = piece.end.rotation;
+		}
 	}
 
 	public void CombineMeshes(List<RsgPiece> allPieces)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2348329) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<MeshCollider> list = new List<MeshCollider>();
+		foreach (RsgPiece allPiece in allPieces)
+		{
+			list.Add(allPiece.newCollider);
+		}
+		List<CombineInstance> list2 = new List<CombineInstance>();
+		for (int i = 0; i < list.Count; i++)
+		{
+			MeshCollider meshCollider = list[i];
+			for (int j = 0; j < meshCollider.sharedMesh.subMeshCount; j++)
+			{
+				CombineInstance item = new CombineInstance
+				{
+					mesh = meshCollider.sharedMesh,
+					subMeshIndex = j,
+					transform = meshCollider.transform.localToWorldMatrix
+				};
+				list2.Add(item);
+			}
+		}
+		combinedColliderMesh = new GameObject();
+		combinedColliderMesh.name = "MapMesh";
+		MeshFilter meshFilter = combinedColliderMesh.AddComponent<MeshFilter>();
+		Mesh mesh = new Mesh();
+		mesh.CombineMeshes(list2.ToArray(), mergeSubMeshes: true);
+		AutoWeld(mesh, 0.25f);
+		meshFilter.mesh = mesh;
+		combinedColliderMesh.AddComponent<MeshCollider>().sharedMesh = mesh;
+		combinedColliderMesh.SetActive(value: true);
+		combinedColliderMesh.layer = LayerMask.NameToLayer("Ground");
+		foreach (MeshCollider item2 in list)
+		{
+			item2.enabled = false;
+		}
 	}
 
 	public static void AutoWeld(Mesh mesh, float threshold)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2348CE2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Stopwatch stopwatch = Stopwatch.StartNew();
+		Vector3[] vertices = mesh.vertices;
+		Vector3[] array = new Vector3[vertices.Length];
+		int[] array2 = new int[vertices.Length];
+		int num = 0;
+		int num2 = vertices.Length;
+		for (int i = 0; i < vertices.Length; i++)
+		{
+			bool flag = false;
+			for (int j = 0; j < num; j++)
+			{
+				if ((array[j] - vertices[i]).sqrMagnitude < threshold)
+				{
+					array2[i] = j;
+					flag = true;
+					break;
+				}
+			}
+			if (!flag)
+			{
+				array[num] = vertices[i];
+				array2[i] = num;
+				num++;
+			}
+		}
+		int[] triangles = mesh.triangles;
+		int[] array3 = new int[triangles.Length];
+		for (int k = 0; k < triangles.Length; k++)
+		{
+			array3[k] = array2[triangles[k]];
+		}
+		Vector3[] array4 = new Vector3[num];
+		for (int l = 0; l < num; l++)
+		{
+			array4[l] = array[l];
+		}
+		mesh.Clear();
+		mesh.vertices = array4;
+		mesh.triangles = array3;
+		mesh.RecalculateNormals();
+		mesh.Optimize();
+		stopwatch.Stop();
+		MyLogger.Log("oldverts: " + num2 + ", new size: " + num);
+		MyLogger.Log("Optimizing mesh time: " + stopwatch.ElapsedMilliseconds);
 	}
 
 	private void OnDrawGizmos()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2349150) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public RsgController()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23492B2) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static RsgController()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234935E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!Application.isPlaying || bounds == null || bounds.Count <= 0)
+		{
+			return;
+		}
+		foreach (Bounds bound in bounds)
+		{
+			Gizmos.DrawWireCube(bound.center, bound.size);
+		}
 	}
 }

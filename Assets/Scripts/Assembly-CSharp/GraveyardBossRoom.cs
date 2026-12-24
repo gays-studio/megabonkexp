@@ -1,11 +1,14 @@
 using System;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
+using Actors.Enemies;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Audio.Music;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using MilkShake;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class GraveyardBossRoom : MonoBehaviour
 {
@@ -35,7 +38,7 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private float timer;
 
-	private static float darknessLightIntensityMultiplier;
+	private static float darknessLightIntensityMultiplier = 1f;
 
 	public static bool isPlayerInsideLight;
 
@@ -45,7 +48,7 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private int lampCount;
 
-	private float lightDropFromLamps;
+	private float lightDropFromLamps = 0.4f;
 
 	private float currentLightIntensity;
 
@@ -53,21 +56,21 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private Color defaultAmbientLight;
 
-	private float bossDeadGracePeriod;
+	private float bossDeadGracePeriod = 10f;
 
 	private float bossDeadAtTime;
 
 	public bool isBossDefeated;
 
-	private float bdLightFadeDuration;
+	private float bdLightFadeDuration = 4f;
 
-	private float bdLightStartFadeDelay;
+	private float bdLightStartFadeDelay = 0.25f;
 
 	private float bdLightStartIntensity;
 
 	private float bdLightIntensity;
 
-	private float openGateDelay;
+	private float openGateDelay = 3f;
 
 	private bool hasOpenedGate;
 
@@ -85,11 +88,11 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	public ShakePreset rumbleShake;
 
-	private float lavaInterval;
+	private float lavaInterval = 30f;
 
-	private float lavaDuration;
+	private float lavaDuration = 25f;
 
-	private float lavaRiseTime;
+	private float lavaRiseTime = 4f;
 
 	private float lavaStartTime;
 
@@ -111,40 +114,32 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private ELavaState lavaState;
 
-	public bool isFightingBoss
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2343DC3) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isFightingBoss { get; private set; }
 
-	public bool hasSpawnedBoss
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2343DE3) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool hasSpawnedBoss { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2343EF7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		BossLamp.A_Activate = (Action)Delegate.Combine(BossLamp.A_Activate, new Action(LampActivate));
+		BossLamp.A_Deactivate = (Action)Delegate.Combine(BossLamp.A_Deactivate, new Action(LampDeactivate));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleased));
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
+		GhostKingAttackDarkness.A_LightIntensity = (Action<float>)Delegate.Combine(GhostKingAttackDarkness.A_LightIntensity, new Action<float>(OnLightIntensityChangeFromDarknessAttack));
+		GhostKingAttackDarkness.A_DarknessAttackSetEnemyTarget = (Action)Delegate.Combine(GhostKingAttackDarkness.A_DarknessAttackSetEnemyTarget, new Action(DarknessAttackStarted));
+		GhostKingAttackDarkness.A_Explode = (Action)Delegate.Combine(GhostKingAttackDarkness.A_Explode, new Action(DarknessExplosion));
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamage));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2344537) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		BossLamp.A_Activate = (Action)Delegate.Remove(BossLamp.A_Activate, new Action(LampActivate));
+		BossLamp.A_Deactivate = (Action)Delegate.Remove(BossLamp.A_Deactivate, new Action(LampDeactivate));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleased));
+		Enemy.A_EnemyDied = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_EnemyDied, new Action<Enemy, DamageContainer>(OnEnemyDied));
+		GhostKingAttackDarkness.A_LightIntensity = (Action<float>)Delegate.Remove(GhostKingAttackDarkness.A_LightIntensity, new Action<float>(OnLightIntensityChangeFromDarknessAttack));
+		GhostKingAttackDarkness.A_DarknessAttackSetEnemyTarget = (Action)Delegate.Remove(GhostKingAttackDarkness.A_DarknessAttackSetEnemyTarget, new Action(DarknessAttackStarted));
+		GhostKingAttackDarkness.A_Explode = (Action)Delegate.Remove(GhostKingAttackDarkness.A_Explode, new Action(DarknessExplosion));
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamage));
 	}
 
 	private void Start()
@@ -153,43 +148,113 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private void LampActivate()
 	{
+		lampCount++;
 		RefreshLighting();
 		RefreshBossArmor();
 	}
 
 	private void LampDeactivate()
 	{
+		lampCount--;
 		RefreshLighting();
 		RefreshBossArmor();
 	}
 
 	private void RefreshBossArmor()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2344D85) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(bossEnemy == null))
+		{
+			float newArmor = lampCount switch
+			{
+				0 => 0.99f,
+				1 => 0.95f,
+				2 => 0.8f,
+				3 => 0.6f,
+				4 => 0f,
+				_ => 0.98f,
+			};
+			int num = lamps.Length;
+			bossEnemy.SetArmor(newArmor, num - lampCount, num);
+			bossShields.SetAmount(num - lampCount);
+		}
 	}
 
 	private void RefreshLighting()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2344AE6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		currentLightIntensity = (float)lampCount / (float)lamps.Length;
+		currentLightIntensity = (1f - lightDropFromLamps + currentLightIntensity * lightDropFromLamps) * darknessLightIntensityMultiplier;
+		if (isBossDefeated)
+		{
+			currentLightIntensity = bdLightIntensity * darknessLightIntensityMultiplier;
+		}
+		directionalLight.intensity = currentLightIntensity * defaultLightIntensity;
+		RenderSettings.ambientLight = Color.Lerp(Color.black, defaultAmbientLight, currentLightIntensity);
+		RenderSettings.fogColor = Color.Lerp(Color.black, MapController.currentStage.fogColor, currentLightIntensity);
 	}
 
 	public void Activate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2344E60) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		isFightingBoss = true;
+		isPlayerInsideLight = false;
+		darknessLightIntensityMultiplier = 1f;
+		defaultLightIntensity = MapController.currentStage.lightIntensity;
+		defaultAmbientLight = MapController.currentStage.ambienceColor;
+		MyTime.StartCryptBoss();
+		FindNextLavaRise();
+		RefreshLighting();
+		risingObjectsPositionDefault = risingObjects.position;
+		risingObjectsPositionUp = risingObjectsPositionDefault + new Vector3(0f, 13f, 0f);
+		lavaPosDefault = lava.position;
+		lavaPosUp = lavaPosDefault + new Vector3(0f, 13f, 0f);
+		pillarsPosDefault = pillars.position;
+		pillarsPosUp = pillarsPosDefault + new Vector3(0f, 13f, 0f);
+		spawnBossAtTime = MyTime.time + 3f;
 	}
 
 	private void BossFightOver()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2345296) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isBossDefeated)
+		{
+			return;
+		}
+		isFightingBoss = false;
+		bossEnemy = null;
+		isBossDefeated = true;
+		bossDeadAtTime = MyTime.time;
+		foreach (KeyValuePair<uint, Enemy> enemy in EnemyManager.Instance.enemies)
+		{
+			enemy.Value.Kill();
+		}
+		bdLightStartIntensity = currentLightIntensity;
+		darknessLightIntensityMultiplier = 1f;
+		interactableGhostBossLeave.OpenDoor();
+		InteractableBossSpawner.A_BossDefeated?.Invoke(obj: false);
 	}
 
 	private void PostBossDeadUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234550A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isBossDefeated)
+		{
+			return;
+		}
+		float num = MyTime.time - bossDeadAtTime;
+		if (num >= bdLightStartFadeDelay && bdLightIntensity < 1f)
+		{
+			float t = Easing.InOutQuad(Mathf.Clamp01((num - bdLightStartFadeDelay) / bdLightFadeDuration));
+			bdLightIntensity = Mathf.Lerp(bdLightStartIntensity, 1f, t);
+			RefreshLighting();
+		}
+		if (num >= openGateDelay && !hasOpenedGate)
+		{
+			hasOpenedGate = true;
+			metalGate.Open();
+		}
 	}
 
 	private void Update()
 	{
+		timer += MyTime.deltaTime;
 		CheckSpawnBoss();
 		UpdateLava();
 		UpdateShields();
@@ -198,80 +263,195 @@ public class GraveyardBossRoom : MonoBehaviour
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x234654E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		CheckIfBossDead();
+		isPlayerInsideLight = false;
+		BossLamp[] array = lamps;
+		for (int i = 0; i < array.Length; i++)
+		{
+			if (array[i].HasPlayer())
+			{
+				isPlayerInsideLight = true;
+				break;
+			}
+		}
 	}
 
 	private void CheckIfBossDead()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23465EA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isBossDefeated && hasSpawnedBoss && bossEnemy != null && bossEnemy.IsDead())
+		{
+			BossFightOver();
+		}
 	}
 
 	private void UpdateShields()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2346316) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (bossEnemy != null)
+		{
+			if (!bossShields.transform.parent.gameObject.activeSelf)
+			{
+				bossShields.transform.parent.gameObject.SetActive(value: true);
+			}
+			bossShields.transform.parent.position = bossEnemy.GetFeetPosition();
+			bossShields.transform.parent.Rotate(Vector3.up, 2f);
+		}
+		else if (bossShields.transform.parent.gameObject.activeSelf)
+		{
+			bossShields.transform.parent.gameObject.SetActive(value: false);
+		}
 	}
 
 	private void CheckSpawnBoss()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23458EA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!hasSpawnedBoss && isFightingBoss && MyTime.time >= spawnBossAtTime)
+		{
+			hasSpawnedBoss = true;
+			bossEnemy = EnemyManager.Instance.SpawnBoss(EEnemy.GhostKing, 0, EEnemyFlag.StageBoss, bossSpawnTransform.position);
+			RefreshBossArmor();
+			BossLamp[] array = lamps;
+			foreach (BossLamp bossLamp in array)
+			{
+				Physics.IgnoreCollision(bossEnemy.collider, bossLamp.GetComponent<Collider>(), ignore: true);
+			}
+			MusicController.Instance.PlayMusicTrack(musicTrackBoss);
+			UiManager.Instance.objective.OnBossSpawned();
+		}
 	}
 
 	private void OnEnemyReleased(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x234683B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(enemy != bossEnemy))
+		{
+			BossFightOver();
+		}
 	}
 
 	private void OnEnemyDied(Enemy enemy, DamageContainer dc)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23468B6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(enemy != bossEnemy) && enemy.enemyData.enemyName == EEnemy.GhostKing)
+		{
+			A_BossDied?.Invoke();
+		}
 	}
 
 	private void OnLightIntensityChangeFromDarknessAttack(float i)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2346966) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isBossDefeated)
+		{
+			darknessLightIntensityMultiplier = i;
+			RefreshLighting();
+		}
 	}
 
 	private void DarknessAttackStarted()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23469CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bossEnemy.FollowTarget(bossSpawnTransform);
 	}
 
 	private void DarknessExplosion()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23469EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		BossLamp[] array = lamps;
+		foreach (BossLamp bossLamp in array)
+		{
+			if (!bossLamp.HasPlayer())
+			{
+				bossLamp.Deactivate();
+			}
+		}
 	}
 
 	public static bool IsDarknessAttack()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2346B7E) is corrupt (Return value is missing) and cannot be created as IL.");
+		return darknessLightIntensityMultiplier < 1f;
 	}
 
 	public static float GetDarknessIntensityMultiplier()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2346B9B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return darknessLightIntensityMultiplier;
 	}
 
 	private void OnEnemyDamage(Enemy enemy, DamageContainer dc)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2346C2B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (dc.damageSource != "Unkown")
+		{
+			hasUsedDamageOtherThanLamps = true;
+		}
 	}
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2346C86) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isBossDefeated && !(directionalLight == null))
+		{
+			directionalLight.intensity = defaultLightIntensity;
+			RenderSettings.ambientLight = defaultAmbientLight;
+			RenderSettings.fogColor = MapController.currentStage.fogColor;
+		}
 	}
 
 	private void FindNextLavaRise()
 	{
+		lavaStartTime = MyTime.time + lavaInterval;
+		lavaEndTime = lavaStartTime + lavaDuration;
 	}
 
 	private void UpdateLava()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2345AF9) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public GraveyardBossRoom()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2346D90) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (isBossDefeated)
+		{
+			if (lavaState == ELavaState.Idle)
+			{
+				return;
+			}
+			if (lavaState == ELavaState.UpIdle)
+			{
+				lavaState = ELavaState.Lowering;
+				lavaRiseTimer = 0f;
+				PlayerCamera.Instance.shaker.Shake(rumbleShake);
+				sfxRumble.Play();
+			}
+		}
+		if (lavaState == ELavaState.Idle && MyTime.time >= lavaStartTime)
+		{
+			lavaState = ELavaState.Rising;
+			lavaRiseTimer = 0f;
+			PlayerCamera.Instance.shaker.Shake(rumbleShake);
+			sfxRumble.Play();
+		}
+		if (lavaState == ELavaState.UpIdle && MyTime.time >= lavaEndTime)
+		{
+			lavaState = ELavaState.Lowering;
+			lavaRiseTimer = 0f;
+			PlayerCamera.Instance.shaker.Shake(rumbleShake);
+			sfxRumble.Play();
+		}
+		if (lavaState == ELavaState.Rising)
+		{
+			lavaRiseTimer += MyTime.deltaTime;
+			float t = Easing.InOutQuad(Mathf.Clamp01(lavaRiseTimer / lavaRiseTime));
+			float t2 = Easing.InOutQuad(Mathf.Clamp01((lavaRiseTimer - 3f) / lavaRiseTime));
+			float num = Easing.InOutQuad(Mathf.Clamp01((lavaRiseTimer - 4.5f) / lavaRiseTime));
+			risingObjects.transform.position = Vector3.Lerp(risingObjectsPositionDefault, risingObjectsPositionUp, t);
+			lava.transform.position = Vector3.Lerp(lavaPosDefault, lavaPosUp, t2);
+			pillars.transform.position = Vector3.Lerp(pillarsPosDefault, pillarsPosUp, num);
+			if (num >= 1f)
+			{
+				lavaState = ELavaState.UpIdle;
+			}
+		}
+		else if (lavaState == ELavaState.Lowering)
+		{
+			lavaRiseTimer += MyTime.deltaTime;
+			float t3 = Easing.InOutQuad(Mathf.Clamp01(lavaRiseTimer / lavaRiseTime));
+			float t4 = Easing.InOutQuad(Mathf.Clamp01((lavaRiseTimer - 2f) / lavaRiseTime));
+			float num2 = Easing.InOutQuad(Mathf.Clamp01((lavaRiseTimer - 3.5f) / lavaRiseTime));
+			risingObjects.transform.position = Vector3.Lerp(risingObjectsPositionUp, risingObjectsPositionDefault, num2);
+			lava.transform.position = Vector3.Lerp(lavaPosUp, lavaPosDefault, t3);
+			pillars.transform.position = Vector3.Lerp(pillarsPosUp, pillarsPosDefault, t4);
+			if (num2 >= 1f)
+			{
+				lavaState = ELavaState.Idle;
+				FindNextLavaRise();
+			}
+		}
 	}
 }

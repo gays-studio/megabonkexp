@@ -1,16 +1,16 @@
-using Cpp2IlInjected;
+using UnityEngine;
 
 namespace Inventory__Items__Pickups
 {
 	public class XpUtility
 	{
-		public static float eliteEnemyXpMultiplier;
+		public static float eliteEnemyXpMultiplier = 10f;
 
-		private static int baseXp;
+		private static int baseXp = 5;
 
-		private static float increaseRate;
+		private static float increaseRate = 1.065f;
 
-		private static float exponent;
+		private static float exponent = 1.065f;
 
 		public const int maxLevel = 9999;
 
@@ -18,47 +18,75 @@ namespace Inventory__Items__Pickups
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x2204BF5) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+			xpForLevelsTable = new int[10000];
+			float num = 0f;
+			for (int i = 1; i <= 9999; i++)
+			{
+				float num2 = Mathf.Pow(i, exponent) * increaseRate * (float)baseXp + (float)baseXp;
+				if (i == 1)
+				{
+					num2 = 7f;
+				}
+				num += num2;
+				xpForLevelsTable[i] = Mathf.RoundToInt(num);
+			}
 		}
 
 		public static int XpToLevel(int xp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x2204ED7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < 9999; i++)
+			{
+				if (xpForLevelsTable[i + 1] > xp)
+				{
+					return i;
+				}
+			}
+			return 9999;
 		}
 
 		public static int XpToNextLevel(int currentXp)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2204F4B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return XpToNextLevelTotal(currentXp) - XpOnCurrentLevel(currentXp);
 		}
 
 		public static int XpOnCurrentLevel(int currentXp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205164) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int lvl = XpToLevel(currentXp);
+			return currentXp - LevelToXp(lvl);
 		}
 
 		public static int XpToNextLevelTotal(int currentXp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2204F98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = XpToLevel(currentXp);
+			return LevelToXp(num + 1) - LevelToXp(num);
 		}
 
 		public static float CurrentLevelProgress(int currentXp)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220536B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return (float)XpOnCurrentLevel(currentXp) / (float)XpToNextLevelTotal(currentXp);
 		}
 
 		public static int LevelToXp(int lvl)
 		{
-			throw new AnalysisFailedException("A branch target was null.");
+			if (lvl < 0)
+			{
+				return 0;
+			}
+			if (lvl > 9999)
+			{
+				return 9999;
+			}
+			return xpForLevelsTable[lvl];
 		}
 
 		public static int XpTotalCurrentLevel(int xp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22053B4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return LevelToXp(XpToLevel(xp));
 		}
 
 		public static int XpTotalNextLevel(int xp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205504) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return LevelToXp(XpToLevel(xp) + 1);
 		}
 	}
 }

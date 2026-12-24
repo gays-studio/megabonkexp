@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 using Assets.Scripts._Data.Tomes;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Inventory__Items__Pickups
 {
@@ -21,47 +21,122 @@ namespace Assets.Scripts.Inventory__Items__Pickups
 
 		public void AddTome(TomeData tomeData, List<StatModifier> upgradeOffer, ERarity rarity)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2261AB7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!tomeLevels.ContainsKey(tomeData.eTome))
+			{
+				tomeLevels.Add(tomeData.eTome, 0);
+			}
+			if (tomeLevels[tomeData.eTome] >= tomeData.GetMaxLevel())
+			{
+				MyLogger.LogError("Tried to upgrade tome: " + tomeData.eTome + " but it's already maxed!");
+			}
+			else
+			{
+				tomeLevels[tomeData.eTome]++;
+			}
+			if (!statToTomes.ContainsKey(tomeData.statModifier.stat))
+			{
+				statToTomes.Add(tomeData.statModifier.stat, new HashSet<ETome>());
+			}
+			if (!tomeUpgrade.ContainsKey(tomeData.eTome))
+			{
+				StatModifier statModifier = new StatModifier
+				{
+					stat = tomeData.statModifier.stat,
+					modifyType = tomeData.statModifier.modifyType
+				};
+				if (tomeData.statModifier.modifyType == EStatModifyType.Multiplication)
+				{
+					statModifier.modification = 1f;
+				}
+				else
+				{
+					statModifier.modification = 0f;
+				}
+				tomeUpgrade.Add(tomeData.eTome, statModifier);
+			}
+			foreach (StatModifier item in upgradeOffer)
+			{
+				tomeUpgrade[tomeData.eTome].modification += item.modification;
+			}
+			statToTomes[tomeData.statModifier.stat].Add(tomeData.eTome);
+			CheckMaxed();
+			TomeUtility.CheckSpecialTomes(tomeData, rarity);
+			A_TomeUpgrade?.Invoke(tomeData.eTome, tomeData.statModifier.stat);
 		}
 
 		public void AddMaxedTome(TomeData tomeData)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2262641) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			tomeLevels[tomeData.eTome] = tomeData.GetMaxLevel();
+			if (!statToTomes.ContainsKey(tomeData.statModifier.stat))
+			{
+				statToTomes.Add(tomeData.statModifier.stat, new HashSet<ETome>());
+			}
+			statToTomes[tomeData.statModifier.stat].Add(tomeData.eTome);
+			A_TomeUpgrade?.Invoke(tomeData.eTome, tomeData.statModifier.stat);
 		}
 
 		public int GetTomeLevel(ETome tome)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22627E5) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (tomeLevels.ContainsKey(tome))
+			{
+				return tomeLevels[tome];
+			}
+			return 0;
 		}
 
 		public int GetNumTomes()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225B6F4) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return tomeLevels.Count;
 		}
 
 		private void CheckMaxed()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2261FAE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (KeyValuePair<ETome, int> tomeLevel in tomeLevels)
+			{
+				if (!IsMaxLevel(tomeLevel.Key))
+				{
+					isMaxed = false;
+					return;
+				}
+			}
+			isMaxed = true;
 		}
 
 		private bool IsMaxLevel(ETome eTome)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2262871) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tomeLevels.ContainsKey(eTome))
+			{
+				return false;
+			}
+			return tomeLevels[eTome] >= DataManager.Instance.GetTome(eTome).GetMaxLevel();
 		}
 
 		public bool IsMaxed()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2262986) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (GetNumTomes() < InventoryUtility.GetNumAvailableTomeSlots())
+			{
+				return false;
+			}
+			foreach (KeyValuePair<ETome, int> tomeLevel in tomeLevels)
+			{
+				if (!IsMaxLevel(tomeLevel.Key))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		public bool HasTome(ETome eTome)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2262ACF) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return tomeLevels.ContainsKey(eTome);
 		}
 
 		public TomeInventory()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2262B49) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			tomeLevels = new Dictionary<ETome, int>();
+			statToTomes = new Dictionary<EStat, HashSet<ETome>>();
+			tomeUpgrade = new Dictionary<ETome, StatModifier>();
 		}
 	}
 }

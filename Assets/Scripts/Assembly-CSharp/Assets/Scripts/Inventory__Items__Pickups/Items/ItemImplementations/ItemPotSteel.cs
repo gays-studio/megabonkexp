@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -17,24 +17,29 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x229AFFE) is corrupt (Local il2cppMethodInfo is a function parameter but is missing its parameter definition) and cannot be created as IL.");
+			weaponLevels += GetLevelsForAmount(weaponLevelsPerAmountMin, weaponLevelsPerAmountMax);
 		}
 
-		private unsafe int GetLevelsForAmount(int minPerAmount, int maxPerAmount)
+		private int GetLevelsForAmount(int minPerAmount, int maxPerAmount)
 		{
-			//IL_000d: Unknown result type (might be due to invalid IL or missing references)
-			//IL_000f: Expected I4, but got Unknown
-			int num = minPerAmount;
-			if (amount > 0)
+			int num = maxPerAmount;
+			if (amount - startFalloffAtAmount > 0)
 			{
-				num -= amount;
+				num = maxPerAmount - (amount - startFalloffAtAmount);
+				if (num < minPerAmount)
+				{
+					return minPerAmount;
+				}
 			}
 			return num;
 		}
 
-		public ItemPotSteel(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemPotSteel(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229B03E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			weaponLevelsPerAmountMax = 10;
+			weaponLevelsPerAmountMin = 2;
+			startFalloffAtAmount = 1;
 		}
 
 		public override void Init()
@@ -55,7 +60,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -64,12 +69,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229B14E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{weaponLevelsPerAmountMax}");
+			dictionary.Add("value2", $"{weaponLevelsPerAmountMin}");
+			dictionary.Add("value3", $"{startFalloffAtAmount + weaponLevelsPerAmountMax - weaponLevelsPerAmountMin}");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

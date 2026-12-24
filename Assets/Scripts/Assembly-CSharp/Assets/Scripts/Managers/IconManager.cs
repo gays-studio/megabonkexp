@@ -1,5 +1,4 @@
 using Assets.Scripts.Game.Combat.EnemyDebuffs;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Managers
@@ -32,12 +31,26 @@ namespace Assets.Scripts.Managers
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2256F37) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Instance != null)
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+			}
+			else
+			{
+				Instance = this;
+			}
 		}
 
 		public Texture GetDebuffIcon(EDebuff debuff)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2256FA8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return debuff switch
+			{
+				EDebuff.Poison => poisonIcon,
+				EDebuff.Burn => burnIcon,
+				EDebuff.Echo => echoIcon,
+				EDebuff.Bloodmark => bloodmarkIcon,
+				_ => null,
+			};
 		}
 	}
 }

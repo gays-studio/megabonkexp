@@ -1,6 +1,7 @@
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Extra
@@ -13,37 +14,59 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Extra
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B442B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyReleasedFromPool += OnEnemyReleasedFromPool;
+			Enemy.A_EnemyDied += OnEnemyDied;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B463B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyReleasedFromPool -= OnEnemyReleasedFromPool;
+			Enemy.A_EnemyDied -= OnEnemyDied;
 		}
 
 		public void Set(Enemy enemy, float duration)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A9C11) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			gameObject.SetActive(true);
+			markedEnemy = enemy;
+			doneAtTime = MyTime.time + duration;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B47E4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time > doneAtTime)
+			{
+				Cleanup();
+				return;
+			}
+			transform.position = markedEnemy.GetCenterPosition();
+			Quaternion quaternion = Quaternion.LookRotation(-(PlayerCamera.Instance.transform.position - transform.position), Vector3.up);
+			Quaternion quaternion2 = Quaternion.AngleAxis(Time.time * 90f, Vector3.forward);
+			transform.rotation = quaternion * quaternion2;
 		}
 
 		private void OnEnemyReleasedFromPool(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B4BDB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (enemy == markedEnemy)
+			{
+				Cleanup();
+			}
 		}
 
 		private void OnEnemyDied(Enemy enemy, DamageContainer deathSource)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B4C4B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (enemy == markedEnemy)
+			{
+				Cleanup();
+			}
 		}
 
 		private void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B4AE4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (gameObject.activeInHierarchy)
+			{
+				gameObject.SetActive(false);
+				PoolManager.Instance.bullseyePool.Release(gameObject);
+			}
 		}
 	}
 }

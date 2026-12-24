@@ -1,129 +1,21 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
+using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class ChestWindowUi : BaseEncounterWindow
 {
-	[CompilerGenerated]
-	private sealed class _003CAnimateSingleTextObject_003Ed__22 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public TextMeshProUGUI text;
-
-		public float fadeTime;
-
-		private float _003Ctimer_003E5__2;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2388B74) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2388BC4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CAnimateSingleTextObject_003Ed__22(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2388930) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2388B90) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CAnimateText_003Ed__21 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public ChestWindowUi _003C_003E4__this;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2388F44) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2388F94) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CAnimateText_003Ed__21(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2388C37) is corrupt (Instance or field is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2388F60) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public TextMeshProUGUI t_itemName;
 
 	public TextMeshProUGUI t_itemDesc;
@@ -154,27 +46,42 @@ public class ChestWindowUi : BaseEncounterWindow
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2387742) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ChestOpening.A_ChestFinished = (Action<ItemData>)Delegate.Combine(ChestOpening.A_ChestFinished, new Action<ItemData>(OpeningFinished));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2387852) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		ChestOpening.A_ChestFinished = (Action<ItemData>)Delegate.Remove(ChestOpening.A_ChestFinished, new Action<ItemData>(OpeningFinished));
 	}
 
 	public override void Open(EEncounter encounterType)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x238793F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		chestOpening.gameObject.SetActive(value: true);
+		base.gameObject.SetActive(value: true);
+		chestType = ChestUtility.EncounterToChestType(encounterType);
+		chestOpening.SetChest(chestType);
+		b_take.gameObject.SetActive(value: false);
+		b_leave.gameObject.SetActive(value: false);
+		b_open.gameObject.SetActive(value: false);
+		b_banish.gameObject.SetActive(value: false);
+		t_itemName.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		t_itemDesc.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		t_itemRarity.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		ControllerShaker.Shake(0, 0.4f, 0.35f);
+		Invoke("ShowOpenButton", 0.35f);
+		A_Open?.Invoke();
 	}
 
 	private void ShowOpenButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2387B38) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		b_open.gameObject.SetActive(value: true);
 	}
 
 	public override void OnClose()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2387B91) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: false);
+		MyInputManager.RefreshHorizontalNavigationForChests(false);
+		A_Close?.Invoke();
 	}
 
 	public override void ChooseOffer(int index)
@@ -183,38 +90,75 @@ public class ChestWindowUi : BaseEncounterWindow
 
 	private void OpeningFinished(ItemData unused)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2387C51) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		b_take.gameObject.SetActive(value: true);
+		b_banish.gameObject.SetActive(value: true);
+		b_banish.SetAmount(levelupScreen.GetBanishes(), levelupScreen.GetShopToolPrice(levelupScreen.GetBanishesUsed()));
+		ButtonManager.ForceHoverButton(b_take.GetComponent<MyButton>());
+		ControllerShaker.StopShakes();
+		ControllerShaker.Shake(0, 0.7f, 0.25f);
+		StartCoroutine(AnimateText());
 	}
 
-	[IteratorStateMachine(typeof(_003CAnimateText_003Ed__21))]
 	private IEnumerator AnimateText()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2387FFD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		t_itemName.text = itemData.GetName();
+		t_itemDesc.text = itemData.GetDescription();
+		t_itemRarity.text = LocalizationUtility.GetRarity(itemData.rarity);
+		t_itemRarity.color = MyColorUtility.GetItemRarityColor(itemData.rarity);
+		StartCoroutine(AnimateSingleTextObject(t_itemRarity, 0.35f));
+		StartCoroutine(AnimateSingleTextObject(t_itemName, 0.35f));
+		yield return new WaitForSeconds(0.25f);
+		yield return StartCoroutine(AnimateSingleTextObject(t_itemDesc, 0.35f));
 	}
 
-	[IteratorStateMachine(typeof(_003CAnimateSingleTextObject_003Ed__22))]
 	private IEnumerator AnimateSingleTextObject(TextMeshProUGUI text, float fadeTime)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2388093) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return null;
+		text.CrossFadeAlpha(1f, fadeTime, ignoreTimeScale: true);
+		float timer = 0f;
+		while (timer < fadeTime)
+		{
+			timer += Time.deltaTime;
+			float x = Mathf.Clamp01(timer / fadeTime);
+			text.transform.localScale = Vector3.Lerp(Vector3.one * 1.25f, Vector3.one, Easing.InCirc(x));
+			yield return null;
+		}
+		text.transform.localScale = Vector3.one;
 	}
 
 	public void OpenButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2388145) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		itemData = ItemUtility.GetRandomChestItem(chestType, PlayerStats.GetStat(EStat.Luck));
+		chestOpening.OpenChest(itemData);
+		b_open.gameObject.SetActive(value: false);
+		ButtonManager.SetNull();
+		SelectionArrow.Instance.Hide();
+		MyInputManager.RefreshHorizontalNavigationForChests(true);
 	}
 
 	public void TakeButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2388345) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyPlayer.Instance.inventory.itemInventory.AddItem(itemData.eItem);
+		UiManager.Instance.encounterWindows.RewardFinished();
 	}
 
 	public void DiscardButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2388441) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		UnityEngine.Object.Instantiate(EffectManager.Instance.chestDiscard, MyPlayer.Instance.transform.position + MyPlayer.Instance.transform.up * 1.5f, Quaternion.identity);
+		UiManager.Instance.encounterWindows.RewardFinished();
 	}
 
 	public void BanishButton()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23886CF) is corrupt (Mismatched instance parameter. Expecting an instance of LevelupScreen, actually {'this' (function parameter, type ChestWindowUi)}) and cannot be created as IL.");
+		if (levelupScreen.GetBanishes() <= 0 || MyPlayer.Instance.inventory.gold < (float)levelupScreen.GetShopToolPrice(levelupScreen.GetBanishesUsed()))
+		{
+			AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "NO_BANISHES"), b_banish.transform.position, Color.white);
+			return;
+		}
+		MyPlayer.Instance.inventory.ChangeGold(-levelupScreen.GetShopToolPrice(levelupScreen.GetBanishesUsed()));
+		RunUnlockables.BanishItem(itemData);
+		levelupScreen.DecrementBanishes();
+		UiManager.Instance.encounterWindows.RewardFinished();
+		EffectManager.Instance.BanishItem(itemData);
 	}
 }

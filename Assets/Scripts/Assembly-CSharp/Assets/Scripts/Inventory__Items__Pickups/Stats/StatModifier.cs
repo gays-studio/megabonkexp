@@ -1,6 +1,5 @@
 using System;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 {
@@ -15,17 +14,22 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 
 		public float GetModificationAtAmount(int amount)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x227B325) is corrupt (Return value is missing) and cannot be created as IL.");
+			return modification;
 		}
 
 		public float GetModificationTotal(int amount)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2277622) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float num = 0f;
+			for (int i = 0; i < amount; i++)
+			{
+				num += GetModificationAtAmount(i);
+			}
+			return num;
 		}
 
 		public override string ToString()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227B3DE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+			return string.Format("{0}: {1} ({2})\n", stat, modification, modifyType);
 		}
 	}
 }

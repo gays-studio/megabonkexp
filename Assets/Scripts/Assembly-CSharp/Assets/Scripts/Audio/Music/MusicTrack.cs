@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Audio.Music
@@ -7,13 +6,13 @@ namespace Assets.Scripts.Audio.Music
 	[CreateAssetMenu(menuName = "Me/MusicTrack", order = 1)]
 	public class MusicTrack : ScriptableObject, IComparable<MusicTrack>
 	{
-		public bool isEnabled;
+		public bool isEnabled = true;
 
-		public bool isInJukebox;
+		public bool isInJukebox = true;
 
-		public bool isInRandomPool;
+		public bool isInRandomPool = true;
 
-		public int maxStageCompatibility;
+		public int maxStageCompatibility = 999;
 
 		public MusicCategory category;
 
@@ -25,27 +24,42 @@ namespace Assets.Scripts.Audio.Music
 
 		public void LoadToMemory()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E8597) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (intro != null)
+			{
+				intro.LoadAudioData();
+			}
+			if (loop != null)
+			{
+				loop.LoadAudioData();
+			}
 		}
 
 		public void UnloadFromMemory()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E8647) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (intro != null)
+			{
+				intro.UnloadAudioData();
+			}
+			if (loop != null)
+			{
+				loop.UnloadAudioData();
+			}
 		}
 
 		public bool IsLoadedInMemory()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E86F9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			bool flag = intro == null || intro.loadState == AudioDataLoadState.Loaded;
+			bool flag2 = loop == null || loop.loadState == AudioDataLoadState.Loaded;
+			return flag && flag2;
 		}
 
 		public int CompareTo(MusicTrack other)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E87D4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-		}
-
-		public MusicTrack()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E8840) is corrupt (Instance or field is null) and cannot be created as IL.");
+			if (other == null)
+			{
+				return 1;
+			}
+			return category.CompareTo(other.category);
 		}
 	}
 }

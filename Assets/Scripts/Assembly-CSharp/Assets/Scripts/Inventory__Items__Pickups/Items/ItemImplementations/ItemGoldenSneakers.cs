@@ -1,6 +1,8 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -9,9 +11,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		private float goldPerMeter;
 
-		private float goldPerMeterBase;
+		private float goldPerMeterBase = 0.1f;
 
-		private float checkInterval;
+		private float checkInterval = 0.5f;
 
 		private float nextCheckTime;
 
@@ -19,19 +21,32 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float accumulatedGold;
 
-		public ItemGoldenSneakers(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGoldenSneakers(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22939B3) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			goldPerMeter = goldPerMeterBase + (float)(amount - 1) * (goldPerMeterBase * 0.5f);
+			lastPos = MyPlayer.Instance.transform.position;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2293AFF) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemGoldenSneakers)}) and cannot be created as IL.");
+			if (!(MyTime.time < nextCheckTime))
+			{
+				nextCheckTime = MyTime.time + checkInterval;
+				float num = Vector3.Distance(MyPlayer.Instance.transform.position, lastPos);
+				accumulatedGold += num * goldPerMeter;
+				if (accumulatedGold >= 1f)
+				{
+					int num2 = Mathf.FloorToInt(accumulatedGold);
+					accumulatedGold -= num2;
+					MoneyUtility.SpawnMoney(num2, MyPlayer.Instance.transform.position);
+				}
+				lastPos = MyPlayer.Instance.transform.position;
+			}
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -40,7 +55,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void Init()
@@ -57,7 +72,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

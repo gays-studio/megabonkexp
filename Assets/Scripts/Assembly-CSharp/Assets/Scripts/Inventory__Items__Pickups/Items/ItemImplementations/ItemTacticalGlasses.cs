@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -13,12 +14,13 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A04B5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			additiveDamage = (float)amount * damagePerAmount;
 		}
 
-		public ItemTacticalGlasses(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemTacticalGlasses(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A04C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			damagePerAmount = 0.2f;
 		}
 
 		public override void Init()
@@ -35,7 +37,10 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A0530) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((UnityEngine.Object)dc.enemy != (UnityEngine.Object)null && !(dc.enemy.GetHpRatio() < 0.9f))
+			{
+				itemAttackModifier.AddAdditive(additiveDamage);
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -49,12 +54,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A0650) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{damagePerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

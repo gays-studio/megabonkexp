@@ -1,5 +1,8 @@
 using System;
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Utility;
+using Steamworks;
+using UnityEngine;
 
 namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 {
@@ -15,67 +18,117 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222FC66) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (SaveManager.loaded)
+			{
+				OnProgressionLoaded();
+			}
+			SaveManager.A_SavesLoaded = (Action)Delegate.Combine(SaveManager.A_SavesLoaded, new Action(OnProgressionLoaded));
+			SaveManager.A_ProgressionSaved = (Action)Delegate.Combine(SaveManager.A_ProgressionSaved, new Action(OnProgressionSaved));
+			MyTime.A_Pause = (Action<bool>)Delegate.Combine(MyTime.A_Pause, new Action<bool>(OnPause));
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x223352D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SaveManager.A_SavesLoaded = (Action)Delegate.Remove(SaveManager.A_SavesLoaded, new Action(OnProgressionLoaded));
+			SaveManager.A_ProgressionSaved = (Action)Delegate.Remove(SaveManager.A_ProgressionSaved, new Action(OnProgressionSaved));
+			MyTime.A_Pause = (Action<bool>)Delegate.Remove(MyTime.A_Pause, new Action<bool>(OnPause));
 		}
 
 		public static void AddValue(EMyStat statName, float value)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2235EAF) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			AddValue(TrackStats.GetStatString(statName), value);
 		}
 
 		public static void AddValue(string statName, float value)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22360B9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Dictionary<string, MyStat> stats = SaveManager.Instance.stats.stats;
+			if (!stats.TryGetValue(statName, out var value2))
+			{
+				value2 = new MyStat(statName, 0f);
+				stats.Add(statName, value2);
+			}
+			SetValueInternal(statName, value2, value2.value + value);
 		}
 
 		private static void SetValueInternal(string statName, MyStat stat, float value)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223622C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (value < stat.value)
+			{
+				throw new Exception($"Stats should only increment: tried to set '{statName}' to {value}, but current is {stat.value}");
+			}
+			stat.value = value;
+			hasUnsavedChanges = true;
+			A_StatUpdated?.Invoke(statName, stat);
 		}
 
 		public static void SetValueForce(string statName, float value)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B890) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!SaveManager.Instance.stats.stats.ContainsKey(statName))
+			{
+				SaveManager.Instance.stats.stats.Add(statName, new MyStat(statName, 0f));
+			}
+			SaveManager.Instance.stats.stats[statName].value = value;
+			hasUnsavedChanges = true;
+			A_StatUpdated?.Invoke(statName, SaveManager.Instance.stats.stats[statName]);
 		}
 
 		public static bool HasStat(string statName)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2236361) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return SaveManager.Instance.stats.stats.ContainsKey(statName);
 		}
 
 		public static float GetStat(string statName)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222F0D5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!SaveManager.Instance.stats.stats.ContainsKey(statName))
+			{
+				return 0f;
+			}
+			return SaveManager.Instance.stats.stats[statName].value;
 		}
 
 		private static void OnProgressionLoaded()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2235E0B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			hasUnsavedChanges = false;
 		}
 
 		private static void OnProgressionSaved()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223647B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			hasUnsavedChanges = false;
 		}
 
 		private static void OnPause(bool paused)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2236500) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Time.time < nextSaveTimeReady)
+			{
+				hasUnsavedChanges = true;
+			}
+			else if (paused && hasUnsavedChanges)
+			{
+				nextSaveTimeReady = Time.time + saveCooldown;
+				SaveManager.Instance.SaveStats();
+			}
 		}
 
 		public static void SynToSteamStats()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2236752) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (KeyValuePair<string, MyStat> stat in SaveManager.Instance.stats.stats)
+			{
+				string key = stat.Key;
+				if (SteamUserStats.GetStat(key, out int pData))
+				{
+					float stat2 = GetStat(key);
+					float num = pData;
+					if (num > stat2)
+					{
+						SetValueForce(key, num);
+					}
+				}
+			}
 		}
 
 		static MyStats()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22369AE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			saveCooldown = 5f;
 		}
 	}
 }

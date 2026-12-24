@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
 using UnityEngine;
 
 namespace UI.Debugging
@@ -18,17 +18,29 @@ namespace UI.Debugging
 
 		public static void DebugValue(string key, string value, int priority = 0)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220454C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (debugEntries.ContainsKey(key))
+			{
+				debugEntries[key] = value;
+				debugPriority[key] = priority;
+			}
+			else
+			{
+				debugEntries.Add(key, value);
+				debugPriority.Add(key, priority);
+			}
+			SortKeysByPriority();
 		}
 
 		private static void SortKeysByPriority()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2204708) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			sortedKeys = debugEntries.Keys.OrderBy((string key) => (!debugPriority.ContainsKey(key)) ? int.MaxValue : debugPriority[key]).ToList();
 		}
 
 		static DebugText()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2204962) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			debugEntries = new Dictionary<string, string>();
+			debugPriority = new Dictionary<string, int>();
+			sortedKeys = new List<string>();
 		}
 	}
 }

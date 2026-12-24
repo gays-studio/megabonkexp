@@ -1,4 +1,11 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -19,27 +26,62 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22AE6DA) is corrupt (Instance or field is null) and cannot be created as IL.");
+			maxDamage = 1f;
+			PlayerXp.A_LevelUp += OnLevelup;
+			AegisAttack.A_Used += OnAegisChange;
+			AegisAttack.A_Regen += OnAegisChange;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AE9DD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
+			AegisAttack.A_Used -= OnAegisChange;
+			AegisAttack.A_Regen -= OnAegisChange;
 		}
 
 		private void OnAegisChange(int currentAmount)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AEC3F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.AttackSpeed,
+				modifyType = EStatModifyType.Addition,
+				modification = ((currentAmount <= 0) ? 1.5f : 0f)
+			};
+			SetStat(statModifier);
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AED63) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + updateCooldown;
+				int combinedHp = MyPlayer.Instance.inventory.playerHealth.GetCombinedHp();
+				int combinedMaxHp = MyPlayer.Instance.inventory.playerHealth.GetCombinedMaxHp();
+				float num = Mathf.Clamp01(1f - (float)combinedHp / (float)combinedMaxHp) * maxDamage;
+				if (!(Mathf.Abs(lastValue - num) < 0.02f))
+				{
+					StatModifier statModifier = new StatModifier
+					{
+						stat = EStat.DamageMultiplier,
+						modifyType = EStatModifyType.Addition,
+						modification = num
+					};
+					SetStat(statModifier);
+					lastValue = num;
+				}
+			}
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22AEEC9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			maxDamage = 1f + (float)level * maxDamagePerLevel;
+			StatModifier statModifier = new StatModifier
+			{
+				modification = level * thornsPerLevel,
+				stat = EStat.Thorns,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		public override EPassive GetPassiveType()
@@ -49,12 +91,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AEFD8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.Thorns) ?? "");
+			dictionary.Add("value1", $"{thornsPerLevel}");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityLockIn()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8B97) is corrupt (Instance or field is null) and cannot be created as IL.");
+			thornsPerLevel = 2;
+			maxDamage = 1f;
+			maxDamagePerLevel = 0.01f;
+			updateCooldown = 1f;
+			lastValue = -1f;
 		}
 	}
 }

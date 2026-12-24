@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 {
@@ -22,37 +21,70 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 
 		public static bool IsSkeleton(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22377B1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return skeletonEnemies.Contains(enemy.enemyData.enemyName);
 		}
 
 		public static bool IsWisp(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2237851) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return wispEnemies.Contains(enemy.enemyData.enemyName);
 		}
 
 		public static bool IsGoblin(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22378F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return goblinEnemies.Contains(enemy.enemyData.enemyName);
 		}
 
 		public static string GetKeyKillsCharacter(ECharacter character)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2237A1C) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!keysKillsCharacters.ContainsKey(character))
+			{
+				keysKillsCharacters.Add(character, char.ToLower(character.ToString()[0]) + character.ToString().Substring(1) + "Kills");
+			}
+			return keysKillsCharacters[character];
 		}
 
 		public static string GetKeyKillsEnemy(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2237C10) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!keysKillsEnemies.ContainsKey(enemy.enemyData.enemyName))
+			{
+				keysKillsEnemies.Add(enemy.enemyData.enemyName, char.ToLower(enemy.enemyData.enemyName.ToString()[0]) + enemy.enemyData.enemyName.ToString().Substring(1) + "Kills");
+			}
+			return keysKillsEnemies[enemy.enemyData.enemyName];
 		}
 
 		public static string GetKeyKillsSource(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2237E61) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!keysKillsSources.ContainsKey(dc.damageSource))
+			{
+				keysKillsSources.Add(dc.damageSource, char.ToLower(dc.damageSource[0]) + dc.damageSource.Substring(1) + "Kills");
+			}
+			return keysKillsSources[dc.damageSource];
 		}
 
 		static StatTrackingUtility()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x223805C) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			skeletonEnemies = new HashSet<EEnemy>
+			{
+				EEnemy.Skeleton,
+				EEnemy.SkeletonDusty,
+				EEnemy.ArmoredSkeleton,
+				EEnemy.GoldenSkeleton,
+				EEnemy.XpSkeleton,
+				EEnemy.ArmoredSkeletonDusty
+			};
+			wispEnemies = new HashSet<EEnemy>
+			{
+				EEnemy.Wisp
+			};
+			goblinEnemies = new HashSet<EEnemy>
+			{
+				EEnemy.Goblin,
+				EEnemy.GoblinStrong,
+				EEnemy.GoblinTank
+			};
+			keysKillsCharacters = new Dictionary<ECharacter, string>();
+			keysKillsEnemies = new Dictionary<EEnemy, string>();
+			keysKillsSources = new Dictionary<string, string>();
 		}
 	}
 }

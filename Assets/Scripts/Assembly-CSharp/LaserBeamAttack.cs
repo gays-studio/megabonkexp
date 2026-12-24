@@ -1,10 +1,16 @@
+using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.ConstantAttacks;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class LaserBeamAttack : ConstantAttack
 {
@@ -14,7 +20,7 @@ public class LaserBeamAttack : ConstantAttack
 
 	public GameObject laserEnd;
 
-	private float radius;
+	private float radius = 0.5f;
 
 	private Vector3 laserDir;
 
@@ -42,35 +48,37 @@ public class LaserBeamAttack : ConstantAttack
 
 	public GameObject explosionFx;
 
-	private Dictionary<Collider, float> enemyHitCooldowns;
+	private Dictionary<Collider, float> enemyHitCooldowns = new Dictionary<Collider, float>();
 
-	private float hitCooldown;
+	private float hitCooldown = 0.5f;
 
 	[Header("Whip Effect")]
-	public int whipSegments;
+	public int whipSegments = 20;
 
-	public float whipAmplitude;
+	public float whipAmplitude = 1f;
 
-	public float whipFrequency;
+	public float whipFrequency = 2f;
 
-	public float animateWhipTime;
+	public float animateWhipTime = 1f;
 
 	private float whipAnimationTime;
 
-	private static readonly Collider[] sphereHits;
+	private static readonly Collider[] sphereHits = new Collider[EnemyManager.maxNumEnemiesPooled];
 
-	private static readonly Collider[] boxHits;
+	private static readonly Collider[] boxHits = new Collider[EnemyManager.maxNumEnemiesPooled];
 
-	private float laserRadius;
+	private float laserRadius = 0.5f;
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x231A1E5) is corrupt (FieldRead is null) and cannot be created as IL.");
+		base.Awake();
+		WeaponInventory.A_WeaponToggled = (Action<WeaponBase>)Delegate.Combine(WeaponInventory.A_WeaponToggled, new Action<WeaponBase>(OnWeaponToggled));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x231A305) is corrupt (FieldRead is null) and cannot be created as IL.");
+		base.OnDestroy();
+		WeaponInventory.A_WeaponToggled = (Action<WeaponBase>)Delegate.Remove(WeaponInventory.A_WeaponToggled, new Action<WeaponBase>(OnWeaponToggled));
 	}
 
 	private void OnWeaponToggled(WeaponBase weaponBase)
@@ -80,67 +88,188 @@ public class LaserBeamAttack : ConstantAttack
 
 	protected override void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231A76F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		UpdateSize();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x231A867) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isShooting && MyTime.time > laserReadyTime)
+		{
+			StartLaser();
+		}
+		RenderLaser();
 	}
 
 	private void StartLaser()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231A92E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		FindTarget();
+		if (target == null)
+		{
+			laserReadyTime += 0.5f;
+			return;
+		}
+		target.AddDebuff(EDebuff.Echo, null, GetDuration() * 2f);
+		isShooting = true;
+		linerenderer.enabled = true;
+		laserStart.SetActive(value: true);
+		laserEnd.SetActive(value: true);
+		linerenderer.startWidth = laserRadius;
+		laserStopTime = MyTime.time + GetDuration();
+		laserReadyTime = laserStopTime + GetCooldown();
+		laserStartedAtTime = MyTime.time;
+		prevStart = GetBeamStart();
+		prevEnd = GetBeamEnd();
+		whipAnimationTime = 0f;
+		audioLoop.Play();
 	}
 
 	private void StopLaser()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x231A40C) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isShooting = false;
+		linerenderer.enabled = false;
+		laserStart.SetActive(value: false);
+		laserEnd.SetActive(value: false);
+		audioLoop.Stop();
+		explosionFx.SetActive(value: true);
+		explosionFx.transform.position = laserEnd.transform.position;
+		target.RemoveDebuff(EDebuff.Echo, fromDeath: false);
+		DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, target, (GetBeamEnd() - GetBeamStart()).normalized);
+		damageContainer.damage *= GetDuration() * 3f;
+		target.DamageFromPlayerWeapon(damageContainer);
 	}
 
 	private void RenderLaser()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231ABC9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isShooting)
+		{
+			return;
+		}
+		if (target == null)
+		{
+			StopLaser();
+		}
+		Vector3 normalized = (GetBeamEnd() - GetBeamStart()).normalized;
+		Vector3 vector = target.collider.ClosestPoint(target.GetCenterPosition() - normalized * 5f);
+		Vector3 position = MyPlayer.Instance.playerRenderer.hips.position;
+		Vector3 vector2 = vector + normalized * 0.5f;
+		laserStart.transform.position = position;
+		laserEnd.transform.position = vector2;
+		laserStart.transform.rotation = Quaternion.LookRotation(normalized);
+		whipAnimationTime = Mathf.Min(animateWhipTime, whipAnimationTime + Time.deltaTime);
+		float num = whipAnimationTime / animateWhipTime;
+		float num2 = Easing.OutCubic(num);
+		if (whipAnimationTime >= animateWhipTime)
+		{
+			linerenderer.positionCount = 2;
+			linerenderer.SetPosition(0, position);
+			linerenderer.SetPosition(1, vector2);
+		}
+		else
+		{
+			int num3 = whipSegments + 1;
+			Vector3[] array = new Vector3[num3];
+			Vector3 vector3 = Vector3.Cross(normalized, Vector3.up).normalized;
+			if (vector3.sqrMagnitude < 0.01f)
+			{
+				vector3 = Vector3.Cross(normalized, Vector3.right);
+			}
+			float num4 = Mathf.Lerp(whipAmplitude, 0f, num);
+			Vector3 b = Vector3.Lerp(position, vector2, Mathf.Max(0f, Mathf.Clamp01(num2 * 2f)));
+			for (int i = 0; i < num3; i++)
+			{
+				float num5 = (float)i / (float)whipSegments;
+				float num6 = Mathf.Sin(num5 * whipFrequency * Mathf.PI * 2f - num2 * Mathf.PI * 2f) * num4 * Mathf.Lerp(1f, num5, num2);
+				array[i] = Vector3.Lerp(position, b, num5) + vector3 * num6;
+			}
+			linerenderer.positionCount = num3;
+			linerenderer.SetPositions(array);
+		}
+		float t = Mathf.Clamp01((MyTime.time - laserStartedAtTime) / (laserStopTime - laserStartedAtTime));
+		float t2 = Easing.InPower(t, 6);
+		audioLoop.pitch = Mathf.Lerp(1f, 2f, t2);
 	}
 
 	private Vector3 GetBeamStart()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231B74B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.playerRenderer.hips.position;
 	}
 
 	private Vector3 GetBeamEnd()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231B806) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (target == null)
+		{
+			return GetBeamStart();
+		}
+		return target.GetCenterPosition();
 	}
 
 	private void FindTarget()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231B5B8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		target = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), 0, weaponBase.weaponData.useVision, null);
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231B8A4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isShooting)
+		{
+			return;
+		}
+		if (MyTime.time > laserStopTime)
+		{
+			StopLaser();
+			return;
+		}
+		Vector3 beamStart = GetBeamStart();
+		Vector3 beamEnd = GetBeamEnd();
+		Vector3 vector = beamEnd - prevStart;
+		float magnitude = vector.magnitude;
+		if (magnitude < Mathf.Epsilon)
+		{
+			int count = Physics.OverlapSphereNonAlloc(beamStart, laserRadius, sphereHits, GameManager.Instance.whatIsEnemy);
+			ProcessHits(sphereHits, count);
+		}
+		else
+		{
+			halfExtents = new Vector3(laserRadius, laserRadius, magnitude * 0.5f + laserRadius);
+			center = prevStart + vector * 0.5f;
+			rotation = Quaternion.LookRotation(vector.normalized, Vector3.up);
+			int count2 = Physics.OverlapBoxNonAlloc(center, halfExtents, boxHits, rotation, GameManager.Instance.whatIsEnemy);
+			ProcessHits(boxHits, count2);
+		}
+		prevStart = beamStart;
+		prevEnd = beamEnd;
 	}
 
 	private void ProcessHits(Collider[] colliders, int count)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231BE42) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		for (int i = 0; i < count; i++)
+		{
+			HitEnemy(colliders[i]);
+		}
 	}
 
 	private void HitEnemy(Collider collider)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231BF20) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(collider == target.collider) && (!enemyHitCooldowns.TryGetValue(collider, out var value) || !(MyTime.time - value < hitCooldown)) && EnemyManager.Instance.GetEnemy(collider, out var enemy) && !enemy.IsDead())
+		{
+			Vector3 normalized = (prevEnd - prevStart).normalized;
+			DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, normalized);
+			enemy.DamageFromPlayerWeapon(damageContainer);
+			Vector3 vector = collider.ClosestPoint(enemy.GetCenterPosition() - normalized * 5f);
+			EffectManager.Instance.EnemyHitEffect(vector + normalized * 0.5f, normalized, enemy, weaponBase.weaponData.eWeapon, null, useSfx: true);
+			enemyHitCooldowns[collider] = MyTime.time;
+		}
 	}
 
 	private void UpdateSize()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231A7FF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		laserRadius = radius * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+		linerenderer.startWidth = laserRadius;
 	}
 
 	private float GetRadius()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x231C308) is corrupt (Return value is missing) and cannot be created as IL.");
+		return laserRadius;
 	}
 
 	public override float GetAuraRotationSpeed()
@@ -150,31 +279,27 @@ public class LaserBeamAttack : ConstantAttack
 
 	private float GetDuration()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231B6BD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return WeaponUtility.GetDuration(weaponBase);
 	}
 
 	private float GetCooldown()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x231B721) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return WeaponUtility.GetWeaponCooldown(weaponBase) + 1f;
 	}
 
 	protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231C328) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (weaponBase.weaponData.eWeapon == weapon)
+		{
+			OnStatUpdate(stat);
+		}
 	}
 
 	protected override void OnStatUpdate(EStat stat)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x231C367) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public LaserBeamAttack()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x231C42F) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static LaserBeamAttack()
-	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x231C528) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		if (stat == EStat.SizeMultiplier)
+		{
+			UpdateSize();
+		}
 	}
 }

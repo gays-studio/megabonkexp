@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.HUD
@@ -25,32 +25,74 @@ namespace Assets.Scripts.UI.HUD
 
 		public void AddScore(string description, string header, bool isPositive = true, bool useSfx = true, float sizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2215A94) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ScoreContainer item = new ScoreContainer(header, description, isPositive, useSfx, sizeMultiplier);
+			scoreQueue.Enqueue(item);
+			if (MyTime.time >= readyTime)
+			{
+				readyTime = MyTime.time + Time.deltaTime;
+			}
 		}
 
 		public void AddScore(StatModifier statModifier, bool isPositive, bool useSfx = true, float sizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22181FD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			string description = StatUtility.EncapsulateNumber(StatUtility.GetModificationString(statModifier), MyColorUtility.GetStatTextColor(isPositive)) ?? "";
+			string text = EnumUtility.EnumToReadable(statModifier.stat) ?? "";
+			if (!isPositive)
+			{
+				text = "<color=#" + MyColorUtility.ColorToHex(new Color(1f, 0.9f, 0.9f, 1f)) + ">" + text;
+			}
+			AddScore(description, text, isPositive, useSfx, sizeMultiplier);
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2218311) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < readyTime) && scoreQueue.Count > 0)
+			{
+				SetScore();
+			}
 		}
 
 		private void SetScore()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2218494) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			readyTime = MyTime.time + 0.5f;
+			ScoreContainer scoreContainer = scoreQueue.Dequeue();
+			if (scoreContainer.useSfx)
+			{
+				if (scoreContainer.isPositive)
+				{
+					scoreSound.Play();
+				}
+				else
+				{
+					negativeSound.Play();
+				}
+			}
+			ScoreUiPrefab scoreUiPrefab = null;
+			foreach (ScoreUiPrefab prefab in prefabs)
+			{
+				if (!prefab.gameObject.activeInHierarchy)
+				{
+					scoreUiPrefab = prefab;
+					break;
+				}
+			}
+			if (scoreUiPrefab == null)
+			{
+				scoreUiPrefab = Instantiate(this.prefab, this.prefab.transform.parent).GetComponent<ScoreUiPrefab>();
+				prefabs.Add(scoreUiPrefab);
+			}
+			scoreUiPrefab.SetScore(scoreContainer.description, scoreContainer.header, scoreContainer.sizeMultiplier);
 		}
 
 		public int GetQueueCount()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2218797) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return scoreQueue.Count;
 		}
 
 		public ScoreUi()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2218801) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			scoreQueue = new Queue<ScoreContainer>();
+			prefabs = new List<ScoreUiPrefab>();
 		}
 	}
 }

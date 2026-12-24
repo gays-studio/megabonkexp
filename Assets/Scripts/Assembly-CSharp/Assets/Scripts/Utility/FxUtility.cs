@@ -1,32 +1,28 @@
+using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Utility
 {
 	public static class FxUtility
 	{
-		public static Dictionary<EWeapon, float> weaponCooldowns;
+		public static Dictionary<EWeapon, float> weaponCooldowns = new Dictionary<EWeapon, float>();
 
-		public static Dictionary<EWeapon, float> muzzleCooldowns;
+		public static Dictionary<EWeapon, float> muzzleCooldowns = new Dictionary<EWeapon, float>();
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220B6BC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted = (Action)Delegate.Combine(GameManager.A_RunStarted, new Action(OnRunStarted));
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220B79C) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted = (Action)Delegate.Remove(GameManager.A_RunStarted, new Action(OnRunStarted));
 		}
 
 		private static void OnRunStarted()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220B866) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-
-		static FxUtility()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220B946) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			weaponCooldowns = new Dictionary<EWeapon, float>();
+			muzzleCooldowns = new Dictionary<EWeapon, float>();
 		}
 	}
 }

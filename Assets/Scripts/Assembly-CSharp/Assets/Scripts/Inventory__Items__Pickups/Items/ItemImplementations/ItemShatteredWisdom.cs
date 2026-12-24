@@ -1,6 +1,6 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -12,17 +12,17 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229CA01) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			damage = MyPlayer.Instance.GetBaseDamage() * (float)amount;
 		}
 
 		public static float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229CADB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return damage;
 		}
 
-		public ItemShatteredWisdom(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemShatteredWisdom(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		public override void Init()
@@ -43,7 +43,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -52,12 +52,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		static ItemShatteredWisdom()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229CBDE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			procCoefficient = 0.5f;
 		}
 	}
 }

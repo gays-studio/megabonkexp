@@ -1,6 +1,9 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items
 {
@@ -14,17 +17,37 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x227F871) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+			interval = 15f / (float)amount;
+			range = (float)amount * 50f + 100f;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227F996) is corrupt (Mismatched instance parameter. Expecting an instance of EffectManager, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemSuckyHoof)}) and cannot be created as IL.");
+			if (MyTime.time < nextSuckTime)
+			{
+				return;
+			}
+			nextSuckTime = MyTime.time + interval;
+			EffectManager.Instance.MagnetEffect();
+			Collider[] array = Physics.OverlapSphere(MyPlayer.Instance.transform.position, range, PickupManager.Instance.whatIsPickups);
+			for (int i = 0; i < array.Length; i++)
+			{
+				Collider collider = array[i];
+				if (!((UnityEngine.Object)collider == (UnityEngine.Object)null))
+				{
+					Pickup component = collider.GetComponent<Pickup>();
+					if (!((UnityEngine.Object)component == (UnityEngine.Object)null) && component.ePickup == EPickup.Xp)
+					{
+						component.StartFollowingPlayer(MyPlayer.Instance.transform);
+					}
+				}
+			}
 		}
 
-		public ItemSuckyHoof(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemSuckyHoof(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F390) is corrupt (Instance or field is null) and cannot be created as IL.");
+			range = 100f;
 		}
 
 		public override void Init()
@@ -41,7 +64,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -50,7 +73,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

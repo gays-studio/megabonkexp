@@ -1,6 +1,6 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using UnityEngine;
 
 namespace Assets.Scripts.Utility
 {
@@ -36,77 +36,136 @@ namespace Assets.Scripts.Utility
 
 		private static float timescaleTimeRemaining;
 
-		public static float timeScale
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220DF8B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public static float timeScale { get; private set; } = 1f;
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220E0B8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted = (Action)Delegate.Combine(GameManager.A_StageStarted, new Action(OnNewStageStarted));
+			GameManager.A_RunStarted = (Action)Delegate.Combine(GameManager.A_RunStarted, new Action(OnNewRunStarted));
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220E218) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted = (Action)Delegate.Remove(GameManager.A_StageStarted, new Action(OnNewStageStarted));
+			GameManager.A_RunStarted = (Action)Delegate.Remove(GameManager.A_RunStarted, new Action(OnNewRunStarted));
 		}
 
 		private static void OnNewRunStarted()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x220E354) is corrupt (Instance or field is null) and cannot be created as IL.");
+			Unpause();
+			stageTimer = 0f;
+			runTimer = 0f;
+			difficultyTimer = 0f;
+			timeScale = 1f;
 		}
 
 		private static void OnNewStageStarted()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220E4C6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (MapController.IsFirstStage())
+			{
+				runTimer = 0f;
+				difficultyTimer = 0f;
+			}
+			else
+			{
+				runTimer = Mathf.FloorToInt(runTimer);
+			}
+			Unpause();
+			stageTimer = 0f;
+			finalSwarmTimer = 0f;
+			tick = 0;
+			unpauseTick = 0;
+			timeScale = 1f;
+			timescaleTimeRemaining = 0f;
 		}
 
 		public static void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220E667) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (paused)
+			{
+				deltaTime = 0f;
+			}
+			else
+			{
+				deltaTime = Time.deltaTime * timeScale;
+			}
+			time += deltaTime;
+			if (GameManager.Instance != null && GameManager.Instance.IsPlaying())
+			{
+				if (GameManager.Instance.isCrypt)
+				{
+					if (GameManager.Instance.isDungeonTimerStarted)
+					{
+						cryptTimer += deltaTime;
+					}
+				}
+				else
+				{
+					stageTimer += deltaTime;
+				}
+				runTimer += deltaTime;
+				if (GameManager.Instance.IsFinalSwarm())
+				{
+					finalSwarmTimer += deltaTime;
+				}
+				if (!MapController.IsFinalBossStage())
+				{
+					difficultyTimer += deltaTime;
+				}
+			}
+			if (timescaleTimeRemaining > 0f && !paused)
+			{
+				timescaleTimeRemaining -= Time.deltaTime;
+				if (timescaleTimeRemaining <= 0f)
+				{
+					ResetTimeScale();
+				}
+			}
 		}
 
 		public static void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220EC7F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (paused)
+			{
+				fixedDeltaTime = 0f;
+				return;
+			}
+			fixedDeltaTime = Time.fixedDeltaTime * timeScale;
+			tick++;
+			A_Tick?.Invoke();
 		}
 
 		public static void SetTimeScale(float newTimeScale, float duration)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220EDBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			timeScale = newTimeScale;
+			timescaleTimeRemaining = duration;
+			A_TimeScaleChange?.Invoke();
 		}
 
 		private static void ResetTimeScale()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220EBBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			timeScale = 1f;
+			A_TimeScaleChange?.Invoke();
 		}
 
 		public static void Pause()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220EEED) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			paused = true;
+			Physics.simulationMode = SimulationMode.Script;
+			A_Pause?.Invoke(obj: true);
 		}
 
 		public static void Unpause()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220E42A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			paused = false;
+			Physics.simulationMode = SimulationMode.FixedUpdate;
+			A_Pause?.Invoke(obj: false);
+			unpauseTick = tick;
 		}
 
 		public static void StartCryptBoss()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220EF3B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		static MyTime()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x220EFBE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			stageTimer = 0f;
 		}
 	}
 }

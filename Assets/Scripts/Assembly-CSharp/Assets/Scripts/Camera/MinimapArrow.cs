@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Camera
@@ -13,12 +12,17 @@ namespace Assets.Scripts.Camera
 
 		public void Set(Transform target, Color color)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E5FAD) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Renderer, actually {'this' (function parameter, type Assets.Scripts.Camera.MinimapArrow)}) and cannot be created as IL.");
+			this.target = target;
+			material = arrowRenderer.material;
+			material.SetColor("_Color", color);
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6047) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (material != null)
+			{
+				UnityEngine.Object.Destroy(material);
+			}
 		}
 	}
 }

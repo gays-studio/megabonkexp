@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,47 +17,77 @@ namespace RetroArsenalLib
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22F34DA) is corrupt (FieldRead is null) and cannot be created as IL.");
+			GlobalAccess = this;
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F3552) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (PENameText != null)
+			{
+				PENameText.text = RetroVFXLibrary.GlobalAccess.GetCurrentPENameString();
+			}
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22F3605) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!MouseOverButton && Input.GetMouseButtonUp(0))
+			{
+				SpawnCurrentParticleEffect();
+			}
 		}
 
 		public void UpdateToolTip(string toolTipText)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F375A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (ToolTipText != null)
+			{
+				ToolTipText.text = toolTipText;
+			}
 		}
 
 		public void ClearToolTip()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F37F2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (ToolTipText != null)
+			{
+				ToolTipText.text = "";
+			}
 		}
 
 		private void SelectPreviousPE()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F3887) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			RetroVFXLibrary.GlobalAccess.PreviousParticleEffect();
+			if (PENameText != null)
+			{
+				PENameText.text = RetroVFXLibrary.GlobalAccess.GetCurrentPENameString();
+			}
 		}
 
 		private void SelectNextPE()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F39B7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			RetroVFXLibrary.GlobalAccess.NextParticleEffect();
+			if (PENameText != null)
+			{
+				PENameText.text = RetroVFXLibrary.GlobalAccess.GetCurrentPENameString();
+			}
 		}
 
 		private void SpawnCurrentParticleEffect()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F3654) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Physics.Raycast(UnityEngine.Camera.main.ScreenPointToRay(Input.mousePosition), out rayHit))
+			{
+				RetroVFXLibrary.GlobalAccess.SpawnParticleEffect(rayHit.point);
+			}
 		}
 
 		public void UIButtonClick(string buttonTypeClicked)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F3DA1) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (buttonTypeClicked == "Previous")
+			{
+				SelectPreviousPE();
+			}
+			else if (buttonTypeClicked == "Next")
+			{
+				SelectNextPE();
+			}
 		}
 	}
 }

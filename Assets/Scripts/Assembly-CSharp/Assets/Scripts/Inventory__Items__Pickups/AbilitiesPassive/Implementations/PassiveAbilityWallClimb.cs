@@ -1,4 +1,7 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Inventory__Items__Pickups.Xp_and_Levels;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -9,17 +12,23 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2C53) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2D40) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * hpPerLevel,
+				stat = EStat.MaxHealth,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2E03) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		public override void Tick()
@@ -33,12 +42,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2F68) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.MaxHealth) ?? "");
+			dictionary.Add("value1", $"+{hpPerLevel}");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityWallClimb()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8677) is corrupt (Instance or field is null) and cannot be created as IL.");
+			hpPerLevel = 2f;
 		}
 	}
 }

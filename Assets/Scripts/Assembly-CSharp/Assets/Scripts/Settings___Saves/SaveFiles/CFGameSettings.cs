@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Settings___Saves.SaveFiles
 {
@@ -73,12 +72,32 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 
 		public List<SettingHeader> GetHeaders()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2227592) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new List<SettingHeader>
+			{
+				new SettingHeader(0, "GAME"),
+				new SettingHeader(4, "UI"),
+				new SettingHeader(9, "OTHER"),
+				new SettingHeader(25, "ADVANCED")
+			};
 		}
 
 		public CFGameSettings()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22277CE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			camera_shake = 1;
+			input_delay = 2f;
+			random_enemy_targeting = 0.75f;
+			show_tips = 1;
+			minimap_size = 1.35f;
+			minimap_rotation = 1;
+			crosshair_height = 0.5f;
+			crosshair_size = 0.9f;
+			crosshair_alpha = 1f;
+			upload_score_to_leaderboard = 1;
+			quick_reset = 1;
+			auto_select_after_level = 200f;
+			show_hud = 1;
+			enable_silver_pots = 1;
+			quick_reset_time = 1f;
 		}
 	}
 }

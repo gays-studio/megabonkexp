@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using Assets.Scripts.Settings___Saves.SaveFiles;
+using Assets.Scripts.UI;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts.UI.Menu.Windows;
-using Cpp2IlInjected;
+using Rewired;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Components;
 
 public class Settings : MonoBehaviour
 {
@@ -36,7 +42,7 @@ public class Settings : MonoBehaviour
 
 	public Transform otherContent;
 
-	public List<BetterSetting> settings;
+	public List<BetterSetting> settings = new List<BetterSetting>();
 
 	public GameObject resolutionWindow;
 
@@ -60,91 +66,186 @@ public class Settings : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219B86F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if ((bool)Instance)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		MyButtonSettingRes.A_Clicked += OnResButtonClicked;
+		CurrentSettings.A_ResolutionChanged += OnResChanged;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219BAB4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance == this)
+		{
+			UpdateSettings();
+		}
+		settingsWindow.FindAllButtonsInWindow();
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219C3C8) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Invoke("Rebuild", 0.01f);
 	}
 
 	private void Rebuild()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219C3D3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UiUtility.RebuildUi(base.transform);
 	}
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219C40B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.SaveConfig();
+		if (KeyListener.hasChangedKey)
+		{
+			KeyListener.hasChangedKey = false;
+			if (ReInput.isReady)
+			{
+				ReInput.userDataStore.Save();
+			}
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219C794) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyButtonSettingRes.A_Clicked -= OnResButtonClicked;
+		CurrentSettings.A_ResolutionChanged -= OnResChanged;
 	}
 
 	private void UpdateSettings()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219BB6F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, gameContent, SaveManager.Instance.config.cfGameSettings);
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, videoContent, SaveManager.Instance.config.cfVideoSettings);
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, controlContent, SaveManager.Instance.config.cfControlSettings);
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, audioContent, SaveManager.Instance.config.cfAudioSettings);
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, visualsContent, SaveManager.Instance.config.cfVisualsSettings);
+		CreateGenericSettings(CurrentSettings.Instance.BetterUpdateCfSettings, otherContent, SaveManager.Instance.config.cfOtherSettings);
+		btn_resetSettings.transform.SetSiblingIndex(gameContent.childCount - 1);
+		b_resetControls.transform.SetSiblingIndex(controlContent.childCount - 1);
+		gameContentNav.Refresh();
+		settingsNav.Refresh();
 	}
 
 	private void CreateGenericSettings(Action<string, object, CFSettings> saveAction, Transform contentParent, CFSettings cfSettings)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219CA0B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<SettingHeader> headers = cfSettings.GetHeaders();
+		int index = 0;
+		FieldInfo[] fields = cfSettings.GetType().GetFields();
+		foreach (FieldInfo fieldInfo in fields)
+		{
+			SettingHeader settingHeader = headers.Find((SettingHeader h) => h.index == index);
+			if (settingHeader != null)
+			{
+				GameObject obj = UnityEngine.Object.Instantiate(headerPrefab, contentParent);
+				obj.GetComponent<SettingsHeaderMonoObject>().Set(settingHeader);
+				LocalizeStringEvent componentInChildren = obj.GetComponentInChildren<LocalizeStringEvent>();
+				if (componentInChildren != null)
+				{
+					LocalizedString localizedString = new LocalizedString();
+					localizedString.TableReference = "SettingsHeaders";
+					localizedString.TableEntryReference = settingHeader.header;
+					componentInChildren.StringReference = localizedString;
+					componentInChildren.RefreshString();
+				}
+				else
+				{
+					Debug.LogWarning("No LocalizeStringEvent found on prefab.");
+				}
+			}
+			string name = fieldInfo.Name;
+			object value = fieldInfo.GetValue(cfSettings);
+			SettingType settingType = ConfigSettingsUtility.GetSettingType(fieldInfo);
+			GameObject obj2 = UnityEngine.Object.Instantiate(GetSettingPrefab(settingType), contentParent);
+			settings.Add(obj2.GetComponent<BetterSetting>());
+			BetterSetting component = obj2.GetComponent<BetterSetting>();
+			if (component != null)
+			{
+				component.SetSetting(saveAction, name, value, this, cfSettings);
+			}
+			index++;
+		}
+		contentParent.GetComponent<TabsExplicitNavigation>().Refresh();
 	}
 
 	private GameObject GetSettingPrefab(SettingType settingType)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x219D084) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (settingType)
+		{
+		case SettingType.Enum:
+			return enumPrefab;
+		case SettingType.Slider:
+			return sliderPrefab;
+		case SettingType.Resolution:
+			return resolutionPrefab;
+		case SettingType.Control:
+			return controlPrefab;
+		case SettingType.Language:
+			return languagePrefab;
+		case SettingType.ControlNew:
+			return controlPrefabNew;
+		case SettingType.ControllerDisplay:
+			return controllerDisplayPrefab;
+		default:
+			throw new Exception("OK MAN");
+		}
 	}
 
 	public void TryResetSaveFile()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219D1C7) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(LocalizationUtility.GetLocalizedString("MainMenuOther", "WARNING"), LocalizationUtility.GetLocalizedString("DynamicWindows", "RESET_SAVE_FILE"), ResetSaveFile);
 	}
 
 	public void ResetControls()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219D2E9) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		foreach (ControllerType value in Enum.GetValues(typeof(ControllerType)))
+		{
+			ReInput.players.GetPlayer(0).controllers.maps.LoadDefaultMaps(value);
+		}
+		AudioManager.Instance.uiAbort.Play();
+		RefreshSettings();
+		KeyListener.hasChangedKey = true;
+		A_ResetRewiredControls?.Invoke();
 	}
 
 	private void ResetSaveFile()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219D761) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.NewSaveConfig();
+		CurrentSettings.Instance.UpdateSave();
+		RefreshSettings();
+		AudioManager.Instance.uiAbort.Play();
 	}
 
 	public void RefreshSettings()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21971F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (BetterSetting setting in settings)
+		{
+			if (!(setting == null))
+			{
+				setting.UpdateValue();
+			}
+		}
 	}
 
 	public void SyncSteamAchievements()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219D9EB) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Localization.LocalizedString, actually {'this' (function parameter, type Settings)}) and cannot be created as IL.");
+		AlwaysUi.Instance.dynamicWindows.NewWindowPrompt(localizedSyncAchievementsHeader.GetLocalizedString(), localizedSyncAchievementsPrompt.GetLocalizedString(), SyncAchievements);
 	}
 
 	private void SyncAchievements()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219DAB9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyAchievements.SyncToSteamAchievements();
+		MyStats.SynToSteamStats();
 	}
 
 	private void OnResButtonClicked()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219DB17) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type Settings)}) and cannot be created as IL.");
+		AlwaysUi.Instance.resolutionWindow.SetActive(true);
 	}
 
 	private void OnResChanged(int resIndex)
 	{
 		RefreshSettings();
-	}
-
-	public Settings()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219DB79) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 	}
 }

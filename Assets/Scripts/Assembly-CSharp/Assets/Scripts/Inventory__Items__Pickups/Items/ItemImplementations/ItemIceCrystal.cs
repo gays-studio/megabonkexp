@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -9,23 +10,27 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		private float freezeTime;
 
-		public float procChancePerAmount;
+		public float procChancePerAmount = 0.075f;
 
 		private float procChance;
 
-		public ItemIceCrystal(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemIceCrystal(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2295AA0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2295AB9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			procChance = StatScaling.HyperbolicScaling((float)amount * procChancePerAmount, 1f, 0.75f);
+			freezeTime = Mathf.Clamp(2.5f + (float)amount * 0.1f, 0f, 6f);
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2295B17) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ItemUtility.TryProc(dc.procCoefficient, procChance))
+			{
+				dc.enemy.AddDebuff(EDebuff.Freeze, dc, freezeTime);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -51,12 +56,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2295C2D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object> { 
+			{
+				"value1",
+				$"{procChancePerAmount * 100f}%"
+			} };
 		}
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -46,12 +45,31 @@ namespace RetroArsenal
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F4B69) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			beamTransform = base.gameObject.transform;
+			if ((bool)textBeamName)
+			{
+				textBeamName.text = beamLineRendererPrefab[(int)currentBeam].name;
+			}
+			if ((bool)endOffsetSlider)
+			{
+				endOffsetSlider.value = beamEndOffset;
+			}
+			if ((bool)scrollSpeedSlider)
+			{
+				scrollSpeedSlider.value = textureScrollSpeed;
+			}
+			CreateBeamObjects();
 		}
 
 		private void CreateBeamObjects()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F4CFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			beamStart = UnityEngine.Object.Instantiate(beamStartPrefab[(int)currentBeam], Vector3.zero, Quaternion.identity, beamTransform);
+			beamEnd = UnityEngine.Object.Instantiate(beamEndPrefab[(int)currentBeam], Vector3.zero, Quaternion.identity, beamTransform);
+			beam = UnityEngine.Object.Instantiate(beamLineRendererPrefab[(int)currentBeam], Vector3.zero, Quaternion.identity, beamTransform);
+			line = beam.GetComponent<LineRenderer>();
+			beamStart.SetActive(value: false);
+			beamEnd.SetActive(value: false);
+			beam.SetActive(value: false);
 		}
 
 		private void Update()
@@ -60,17 +78,41 @@ namespace RetroArsenal
 
 		private void UpdateBeam()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F4F68) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if ((bool)textBeamName)
+			{
+				textBeamName.text = beamLineRendererPrefab[(int)currentBeam].name;
+			}
+			UnityEngine.Object.Destroy(beamStart);
+			UnityEngine.Object.Destroy(beamEnd);
+			UnityEngine.Object.Destroy(beam);
+			CreateBeamObjects();
 		}
 
 		private void ShootBeamInDir(Vector3 start, Vector3 dir)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F5082) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.LineRenderer, actually {'this' (function parameter, type RetroArsenal.RetroFireBeam)}) and cannot be created as IL.");
+			line.SetPosition(0, start);
+			beamStart.transform.position = start;
+			Vector3 zero = Vector3.zero;
+			zero = ((!Physics.Raycast(start, dir, out var hitInfo)) ? (beamTransform.position + dir * 100f) : (hitInfo.point - dir.normalized * beamEndOffset));
+			beamEnd.transform.position = zero;
+			line.SetPosition(1, zero);
+			beamStart.transform.LookAt(beamEnd.transform.position);
+			beamEnd.transform.LookAt(beamStart.transform.position);
+			float num = Vector3.Distance(start, zero);
+			line.sharedMaterial.mainTextureScale = new Vector2(num / textureLengthScale, 1f);
+			textureScrollOffset -= Time.deltaTime * textureScrollSpeed;
+			if (textureScrollOffset < 0f)
+			{
+				textureScrollOffset += 1f;
+			}
+			line.sharedMaterial.mainTextureOffset = new Vector2(textureScrollOffset, 0f);
 		}
 
 		public RetroFireBeam()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F554E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			beamEndOffset = 1f;
+			textureScrollSpeed = 8f;
+			textureLengthScale = 3f;
 		}
 	}
 }

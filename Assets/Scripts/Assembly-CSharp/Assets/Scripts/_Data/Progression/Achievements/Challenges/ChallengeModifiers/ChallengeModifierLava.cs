@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.MapGeneration;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModifiers
@@ -28,27 +29,66 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 
 		public override void Init(ChallengeData challengeData)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220A660) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapGenerationController.A_GenerationComplete += OnGenerationComplete;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220A740) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapGenerationController.A_GenerationComplete -= OnGenerationComplete;
 		}
 
 		private void OnGenerationComplete()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220A7E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			lavaObject = UnityEngine.Object.Instantiate(EffectManager.Instance.floorIsLava, MapInfo.mapCenter + Vector3.down * MapInfo.mapSize.y, EffectManager.Instance.floorIsLava.transform.rotation);
+			lavaObject.GetComponent<Water>().SetFloorIsLava();
+			MapGenerationController mapGenerationController = UnityEngine.Object.FindAnyObjectByType<MapGenerationController>();
+			float y = mapGenerationController.proceduralMapMeshGenerator.display.meshCollider.bounds.size.y;
+			Vector3 center = mapGenerationController.proceduralMapMeshGenerator.display.meshCollider.bounds.center;
+			lowPosition = center + Vector3.down * (y * 0.5f + 5f);
+			topPosition = center + Vector3.up * (y * 0.375f);
+			cycleDuration = riseTime + stayTop + lowerTime + stayBottom;
+			startTime = Time.time + startDelay;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220AC45) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (lavaObject == null)
+			{
+				return;
+			}
+			if (Time.time < startTime)
+			{
+				lavaObject.transform.position = lowPosition;
+				return;
+			}
+			float num = Mathf.Max(MyTime.stageTimer - 5f, 0f) % cycleDuration;
+			float t;
+			if (num < riseTime)
+			{
+				t = Mathf.SmoothStep(0f, 1f, num / riseTime);
+			}
+			else if (num < riseTime + stayTop)
+			{
+				t = 1f;
+			}
+			else if (num < riseTime + stayTop + lowerTime)
+			{
+				t = Mathf.SmoothStep(1f, 0f, (num - (riseTime + stayTop)) / lowerTime);
+			}
+			else
+			{
+				t = 0f;
+			}
+			lavaObject.transform.position = Vector3.Lerp(lowPosition, topPosition, t);
 		}
 
 		public ChallengeModifierLava()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x220AE4B) is corrupt (Instance or field is null) and cannot be created as IL.");
+			riseTime = 30f;
+			stayTop = 15f;
+			lowerTime = 15f;
+			stayBottom = 20f;
+			startDelay = 10f;
 		}
 	}
 }

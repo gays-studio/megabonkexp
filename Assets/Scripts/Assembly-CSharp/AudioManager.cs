@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using System;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class AudioManager : MonoBehaviour
@@ -13,9 +14,9 @@ public class AudioManager : MonoBehaviour
 
 	private float xpPitch;
 
-	private float xpPitchDefault;
+	private float xpPitchDefault = 0.8f;
 
-	private float xpPitchMax;
+	private float xpPitchMax = 1.8f;
 
 	private float baseXpVolume;
 
@@ -39,29 +40,29 @@ public class AudioManager : MonoBehaviour
 
 	public static AudioManager Instance;
 
-	private float xpAndGoldVolume;
+	private float xpAndGoldVolume = 1f;
 
 	private int xpPerInterval;
 
 	private int goldPerInterval;
 
-	private float interval;
+	private float interval = 2f;
 
 	private float nextIntervalCheck;
 
-	private int maxPerInterval;
+	private int maxPerInterval = 60;
 
-	private int minPerInterval;
+	private int minPerInterval = 20;
 
-	private float xpVolumeMultiplier;
+	private float xpVolumeMultiplier = 1f;
 
-	private float goldVolumeMultiplier;
+	private float goldVolumeMultiplier = 1f;
 
 	private float nextMenuSelectTime;
 
 	private float nextMenuEnterTime;
 
-	private float minSelectInterval;
+	private float minSelectInterval = 0.06f;
 
 	private bool queueSelect;
 
@@ -69,17 +70,26 @@ public class AudioManager : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217C737) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		baseXpVolume = xp.volume;
+		baseGoldVolume = gold.volume;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217C877) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded = (Action)Delegate.Combine(SaveManager.A_SavesLoaded, new Action(UpdateVolumes));
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdate));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x217CA67) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded = (Action)Delegate.Remove(SaveManager.A_SavesLoaded, new Action(UpdateVolumes));
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdate));
 	}
 
 	private void OnSettingUpdate(string settingName, object oldValue, object newValue)
@@ -89,66 +99,109 @@ public class AudioManager : MonoBehaviour
 
 	private void UpdateVolumes()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CBF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance?.config != null)
+		{
+			xpAndGoldVolume = SaveManager.Instance.config.cfAudioSettings.xp_and_gold;
+		}
 	}
 
 	public void PlayXp()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CD8B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		xp.Play();
+		xpPerInterval++;
 	}
 
 	public void PlayGold()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CDBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		gold.Play();
+		goldPerInterval++;
 	}
 
 	public void PlaySilver()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CDE8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		silver.Play();
 	}
 
 	public void PlayNewMenuButton()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CE0B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		newMenuButton.Play();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217CF7F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		xp.volume = Mathf.Lerp(xp.volume, baseXpVolume * xpVolumeMultiplier * xpAndGoldVolume, Time.deltaTime * 0.4f);
+		gold.volume = Mathf.Lerp(gold.volume, baseGoldVolume * goldVolumeMultiplier * xpAndGoldVolume, Time.deltaTime * 0.4f);
+		if (nextIntervalCheck <= MyTime.time)
+		{
+			nextIntervalCheck = MyTime.time + interval;
+			if (xpPerInterval > minPerInterval)
+			{
+				float t = Mathf.Clamp01((float)(xpPerInterval - minPerInterval) / (float)(maxPerInterval - minPerInterval));
+				xpVolumeMultiplier = Mathf.Lerp(1f, 0.85f, t);
+			}
+			else
+			{
+				xpVolumeMultiplier = 1f;
+			}
+			if (goldPerInterval > minPerInterval)
+			{
+				float t2 = Mathf.Clamp01((float)(goldPerInterval - minPerInterval) / (float)(maxPerInterval - minPerInterval));
+				goldVolumeMultiplier = Mathf.Lerp(1f, 0.85f, t2);
+			}
+			else
+			{
+				goldVolumeMultiplier = 1f;
+			}
+			xpPerInterval = 0;
+			goldPerInterval = 0;
+		}
 	}
 
 	private void LateUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217D1F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (queueEnter)
+		{
+			uiClick.Play();
+		}
+		else if (queueSelect)
+		{
+			uiSelect.Play();
+		}
+		queueSelect = false;
+		queueEnter = false;
 	}
 
 	public void PlayButtonSelect()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217D236) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(nextMenuSelectTime > Time.time) && !(nextMenuEnterTime > Time.time))
+		{
+			nextMenuSelectTime = Time.time + minSelectInterval;
+			queueSelect = true;
+		}
 	}
 
 	public void PlayButtonEnter()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217D286) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(nextMenuEnterTime > Time.time))
+		{
+			nextMenuEnterTime = Time.time + minSelectInterval;
+			queueEnter = true;
+		}
 	}
 
 	public void PlaySfx(AudioClip clip)
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x217D2FD) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+		customSfx.sounds = new AudioClip[1] { clip };
+		customSfx.Play();
 	}
 
 	public void Bullseye()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217D37B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		bullseye.Play();
 	}
 
 	public void PlayDungeonDoorEnter()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217D3A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public AudioManager()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217D3CE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		dungeonDoorEnter.Play();
 	}
 }

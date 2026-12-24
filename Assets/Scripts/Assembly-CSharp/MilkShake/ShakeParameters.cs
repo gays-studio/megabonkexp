@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace MilkShake
@@ -36,10 +35,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2202273) is corrupt (Return value is missing) and cannot be created as IL.");
+				return shakeType;
 			}
 			set
 			{
+				shakeType = value;
 			}
 		}
 
@@ -47,10 +47,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2202295) is corrupt (Return value is missing) and cannot be created as IL.");
+				return strength;
 			}
 			set
 			{
+				strength = value;
 			}
 		}
 
@@ -58,10 +59,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22022B5) is corrupt (Return value is missing) and cannot be created as IL.");
+				return roughness;
 			}
 			set
 			{
+				roughness = value;
 			}
 		}
 
@@ -69,10 +71,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22022D5) is corrupt (Return value is missing) and cannot be created as IL.");
+				return fadeIn;
 			}
 			set
 			{
+				fadeIn = value;
 			}
 		}
 
@@ -80,10 +83,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22022F5) is corrupt (Return value is missing) and cannot be created as IL.");
+				return fadeOut;
 			}
 			set
 			{
+				fadeOut = value;
 			}
 		}
 
@@ -91,10 +95,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x220231A) is corrupt (Return value is missing) and cannot be created as IL.");
+				return positionInfluence;
 			}
 			set
 			{
+				positionInfluence = value;
 			}
 		}
 
@@ -102,10 +107,11 @@ namespace MilkShake
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x220233A) is corrupt (Return value is missing) and cannot be created as IL.");
+				return rotationInfluence;
 			}
 			set
 			{
+				rotationInfluence = value;
 			}
 		}
 
@@ -115,7 +121,13 @@ namespace MilkShake
 
 		public ShakeParameters(IShakeParameters original)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2201AD4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			shakeType = original.ShakeType;
+			strength = original.Strength;
+			roughness = original.Roughness;
+			fadeIn = original.FadeIn;
+			fadeOut = original.FadeOut;
+			positionInfluence = original.PositionInfluence;
+			rotationInfluence = original.RotationInfluence;
 		}
 	}
 }

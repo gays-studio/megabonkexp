@@ -1,6 +1,15 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.ShopItems;
+using UnityEngine;
 
 namespace Assets.Scripts.Saves___Serialization.Progression.Challenges
 {
@@ -38,72 +47,190 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Challenges
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2231DA4) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapController.A_NewRunStarted = (Action)Delegate.Combine(MapController.A_NewRunStarted, new Action(OnNewRunStarted));
+			GameManager.A_GameOver = (Action)Delegate.Combine(GameManager.A_GameOver, new Action(OnGameOver));
+			MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
+			EnemyManager.A_StageBossDied = (Action)Delegate.Combine(EnemyManager.A_StageBossDied, new Action(OnStagebossDefeated));
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2235444) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapController.A_NewRunStarted = (Action)Delegate.Remove(MapController.A_NewRunStarted, new Action(OnNewRunStarted));
+			GameManager.A_GameOver = (Action)Delegate.Remove(GameManager.A_GameOver, new Action(OnGameOver));
+			MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnInventoryInitialized));
+			EnemyManager.A_StageBossDied = (Action)Delegate.Remove(EnemyManager.A_StageBossDied, new Action(OnStagebossDefeated));
+			CleanupChallengeModifiers();
 		}
 
 		private static void OnNewRunStarted()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x223BA8D) is corrupt (Instance or field is null) and cannot be created as IL.");
+			victory = false;
+			modifierNames.Clear();
+			CleanupChallengeModifiers();
+			if (MapController.runConfig.challenge == null)
+			{
+				return;
+			}
+			challengeModifiers = new ChallengeModifier[MapController.runConfig.challenge.challengeModifiers.Length];
+			for (int i = 0; i < challengeModifiers.Length; i++)
+			{
+				challengeModifiers[i] = UnityEngine.Object.Instantiate(MapController.runConfig.challenge.challengeModifiers[i]);
+				challengeModifiers[i].Init(MapController.runConfig.challenge);
+				modifierNames.Add(challengeModifiers[i].internalName);
+			}
+			if (MapController.runConfig.challenge.winCondition == null)
+			{
+				throw new Exception("Challenge [" + MapController.runConfig.challenge.GetDisplayName() + "] is missing a win condition...");
+			}
+			winCondition = UnityEngine.Object.Instantiate(MapController.runConfig.challenge.winCondition);
+			winCondition.Init(MapController.runConfig.challenge);
 		}
 
 		public static ChallengeData GetCurrentChallenge()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223BFEB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.runConfig == null)
+			{
+				return null;
+			}
+			return MapController.runConfig.challenge;
 		}
 
 		public static void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223C092) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (challengeModifiers == null || challengeModifiers.Length == 0)
+			{
+				return;
+			}
+			ChallengeModifier[] array = challengeModifiers;
+			for (int i = 0; i < array.Length; i++)
+			{
+				array[i].Tick();
+			}
 		}
 
 		private static void CleanupChallengeModifiers()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223B832) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (challengeModifiers != null)
+			{
+				ChallengeModifier[] array = challengeModifiers;
+				for (int i = 0; i < array.Length; i++)
+				{
+					array[i].Cleanup();
+				}
+				challengeModifiers = null;
+			}
+			if (winCondition != null)
+			{
+				winCondition.Cleanup();
+				winCondition = null;
+			}
 		}
 
 		public static void CompleteChallenge()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223C1BE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MapController.runConfig.challenge == null))
+			{
+				MyAchievements.TryUnlock(MapController.runConfig.challenge.internalName);
+				A_ChallengeCompleted?.Invoke(MapController.runConfig.challenge);
+			}
 		}
 
 		public static bool HasChallengeModifier(string internalName)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223C681) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return modifierNames.Contains(internalName);
 		}
 
 		public static List<string> GetChallengeModifiers()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x223C75A) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return modifierNames.ToList();
 		}
 
 		private static void OnInventoryInitialized(PlayerInventory pinv)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223C78C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!MapController.IsFirstStage())
+			{
+				return;
+			}
+			if ((int)MyStats.GetStat(EMyStat.challengesCompleted.ToString()) > 0)
+			{
+				pinv.statInventory.ChangeStat(new StatModifier
+				{
+					stat = EStat.SilverIncreaseMultiplier,
+					modification = (float)(int)MyStats.GetStat(EMyStat.challengesCompleted.ToString()) * 0.01f,
+					modifyType = EStatModifyType.Addition
+				}, permanent: true, 0f, addToShrineLog: true);
+			}
+			if (Mathf.Abs(MapController.runConfig.GetSilverMultiplier() - 1f) > 0.001f)
+			{
+				pinv.statInventory.ChangeStat(new StatModifier
+				{
+					stat = EStat.SilverIncreaseMultiplier,
+					modification = MapController.runConfig.GetSilverMultiplier(),
+					modifyType = EStatModifyType.Multiplication
+				}, permanent: true, 0f, addToShrineLog: true);
+			}
+			if (DataManager.Instance.GetShopItemData(EShopItem.Silver).GetLevel() > 0)
+			{
+				pinv.statInventory.ChangeStat(new StatModifier
+				{
+					stat = EStat.SilverIncreaseMultiplier,
+					modification = (float)DataManager.Instance.GetShopItemData(EShopItem.Silver).GetLevel() * (DataManager.Instance.GetShopItemData(EShopItem.Silver).value / 100f),
+					modifyType = EStatModifyType.Addition
+				}, permanent: true, 0f, addToShrineLog: true);
+			}
+			if (challengeModifiers == null)
+			{
+				return;
+			}
+			ChallengeModifier[] array = challengeModifiers;
+			foreach (ChallengeModifier challengeModifier in array)
+			{
+				StatModifier[] statModifiers = challengeModifier.statModifiers;
+				foreach (StatModifier stat in statModifiers)
+				{
+					MyPlayer.Instance.inventory.statInventory.ChangeStat(stat, permanent: true, 0f, addToShrineLog: false);
+				}
+				challengeModifier.OnStatsApplied();
+			}
 		}
 
 		public static bool HasChallenge()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223CD4B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.runConfig.challenge == null)
+			{
+				return false;
+			}
+			if (challengeModifiers != null)
+			{
+				return challengeModifiers.Length != 0;
+			}
+			return false;
 		}
 
 		private static void OnGameOver()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223CE85) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			MapData currentMap = MapController.currentMap;
+			ECharacter character = MyPlayer.Instance.character;
+			SaveManager.Instance.progression.menuMeta.GetMapProgress(currentMap.eMap).OnRunFinished(character, victory, MapController.runConfig.mapTierIndex);
 		}
 
 		private static void OnStagebossDefeated()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x223D195) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsTierFinalStage())
+			{
+				victory = true;
+				if (!HasChallenge() && MapController.IsFinalBossStage())
+				{
+					Mathf.RoundToInt(MyTime.runTimer * 1000f);
+				}
+				SaveManager.Instance.progression.menuMeta.GetMapProgress(MapController.currentMap.eMap).SetCompletedTime(MyTime.runTimer);
+			}
 		}
 
 		static ChallengesTracker()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x223D592) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			modifierNames = new HashSet<string>();
+			victory = false;
 		}
 	}
 }

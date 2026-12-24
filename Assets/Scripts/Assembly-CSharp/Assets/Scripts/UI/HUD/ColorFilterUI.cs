@@ -1,7 +1,8 @@
+using System;
 using Assets.Scripts.Objects;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.UIElements.Experimental;
 
 namespace Assets.Scripts.UI.HUD
 {
@@ -19,37 +20,51 @@ namespace Assets.Scripts.UI.HUD
 
 		public void ResetFilter()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2215D10) is corrupt (Instance or field is null) and cannot be created as IL.");
+			usingFilter = false;
 		}
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2215D8E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ColorFilter.A_FilterEnter = (Action<ColorFilter>)Delegate.Combine(ColorFilter.A_FilterEnter, new Action<ColorFilter>(OnFilterEnter));
+			ColorFilter.A_FilterExit = (Action<ColorFilter>)Delegate.Combine(ColorFilter.A_FilterExit, new Action<ColorFilter>(OnFilterExit));
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2215F6E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ColorFilter.A_FilterEnter = (Action<ColorFilter>)Delegate.Remove(ColorFilter.A_FilterEnter, new Action<ColorFilter>(OnFilterEnter));
+			ColorFilter.A_FilterExit = (Action<ColorFilter>)Delegate.Remove(ColorFilter.A_FilterExit, new Action<ColorFilter>(OnFilterExit));
 		}
 
 		private void OnFilterEnter(ColorFilter filter)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22160E4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Color color = Color.Lerp(filter.color, Color.black, 0.5f);
+			color.a = 0.6f;
+			i_color.color = color;
+			usingFilter = true;
 		}
 
 		private void OnFilterExit(ColorFilter filter)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2216150) is corrupt (Instance or field is null) and cannot be created as IL.");
+			usingFilter = false;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221616C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (usingFilter && group.alpha < 1f)
+			{
+				interpValue = Mathf.Min(1f, interpValue + Time.deltaTime / fadeSeconds);
+				group.alpha = Easing.InOutQuad(interpValue);
+			}
+			else if (!usingFilter && group.alpha > 0f)
+			{
+				interpValue = Mathf.Max(0f, interpValue - Time.deltaTime / fadeSeconds);
+				group.alpha = Easing.InOutQuad(interpValue);
+			}
 		}
 
 		public ColorFilterUI()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2216240) is corrupt (Instance or field is null) and cannot be created as IL.");
+			fadeSeconds = 0.1f;
 		}
 	}
 }

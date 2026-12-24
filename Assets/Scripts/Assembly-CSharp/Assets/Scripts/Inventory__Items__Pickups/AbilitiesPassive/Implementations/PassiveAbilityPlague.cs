@@ -1,6 +1,16 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -21,17 +31,37 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AF1D7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied += OnEnemyDied;
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AF417) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_EnemyDied -= OnEnemyDied;
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		private void OnEnemyDied(Enemy enemy, DamageContainer deathSource)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AF64D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!enemy.debuffs.ContainsKey(EDebuff.Poison))
+			{
+				return;
+			}
+			int stacks = 1 + Mathf.FloorToInt((float)MyPlayer.Instance.inventory.GetCharacterLevel() / (float)levelsPerStack);
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, enemy.GetCenterPosition(), radius * PlayerStats.GetStat(EStat.SizeMultiplier), out var buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy2))
+				{
+					enemy2.AddDebuff(EDebuff.Poison, null, duration, stacks);
+				}
+			}
+			GameObject gameObject = PoolManager.Instance.poisonPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.transform.position = enemy.GetCenterPosition();
+				gameObject.transform.localScale = Vector3.one * 2f * PlayerStats.GetStat(EStat.SizeMultiplier);
+			}
 		}
 
 		public override void Tick()
@@ -40,7 +70,13 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AFA20) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * poisonDamagePerLevel,
+				stat = EStat.PoisonDamageMultiplier,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		public override EPassive GetPassiveType()
@@ -50,12 +86,20 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AFB08) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.PoisonDamageMultiplier) ?? "");
+			dictionary.Add("value1", $"{poisonDamagePerLevel * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityPlague()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8807) is corrupt (Instance or field is null) and cannot be created as IL.");
+			levelsPerStack = 5;
+			radius = 4f;
+			maxRadius = 12f;
+			radiusPerLevel = 0.05f;
+			duration = 4f;
+			poisonDamagePerLevel = 0.01f;
 		}
 	}
 }

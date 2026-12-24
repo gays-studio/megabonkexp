@@ -1,8 +1,16 @@
 using System.Collections.Generic;
+using System.Linq;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.Spawning.New
 {
@@ -28,7 +36,7 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		public bool slowmode;
 
-		private float slowmodeMultiplier;
+		private float slowmodeMultiplier = 0.5f;
 
 		private float slowmodeOverAtTime;
 
@@ -40,21 +48,62 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		protected List<EEnemy> currentEnemies;
 
-		private List<Enemy> spawnedEnemies;
+		private List<Enemy> spawnedEnemies = new List<Enemy>();
 
 		public BaseSummoner(int id, List<EEnemy> defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B9A3C) is corrupt (Instance or field is null) and cannot be created as IL.");
+			Init();
+			currentEnemies = new List<EEnemy>(defaultEnemies);
+			this.id = id;
+			credits = GetInitialCredits();
+			GenerateCardsForSummoner(GetEnemies());
+			PlayerStatsNew.A_StatUpdate += OnStatUpdated;
+			MyPlayer.A_PlayerInventoryInitialized += OnPlayerInventoryInitialized;
 		}
 
 		public void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B9D76) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerStatsNew.A_StatUpdate -= OnStatUpdated;
+			MyPlayer.A_PlayerInventoryInitialized -= OnPlayerInventoryInitialized;
 		}
 
 		public void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B9F27) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isWaveMode && MyTime.time >= waveModeOverAtTime)
+			{
+				isWaveMode = false;
+			}
+			float num = 1f;
+			if (slowmode)
+			{
+				if (MyTime.time >= slowmodeOverAtTime)
+				{
+					slowmode = false;
+				}
+				else
+				{
+					num = slowmodeMultiplier;
+				}
+			}
+			float num2 = MyTime.fixedDeltaTime * num;
+			giveCreditsTimer += num2;
+			spendCreditsTimer += num2;
+			if (giveCreditsTimer >= 1f)
+			{
+				AddCredits();
+				giveCreditsTimer = 0f;
+			}
+			if (spendCreditsTimer >= GetSummonInterval())
+			{
+				SpendCredits(useWeights: true);
+				spendCreditsTimer = 0f;
+			}
+			if (MyTime.time > (float)nextSecond)
+			{
+				nextSecond = Mathf.CeilToInt(MyTime.time) + 1;
+				enemiesThisSecond = 0;
+			}
+			TickExtra();
 		}
 
 		protected virtual void TickExtra()
@@ -63,52 +112,130 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		protected void GenerateCardsForSummoner(List<EEnemy> enemies)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22B9CD8) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			cards = GenerateCards(enemies);
 		}
 
 		protected virtual List<EnemyCard> GenerateCards(List<EEnemy> enemies)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BA36B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			List<EnemyCard> list = new List<EnemyCard>();
+			foreach (EEnemy enemy in enemies)
+			{
+				EnemyData enemyData = DataManager.Instance.GetEnemyData(enemy);
+				EnemyCard item = new EnemyCard(enemyData, isElite: false);
+				list.Add(item);
+				EnemyCard item2 = new EnemyCard(enemyData, isElite: true);
+				list.Add(item2);
+			}
+			list.Sort((EnemyCard card1, EnemyCard card2) => card1.cost.CompareTo(card2.cost));
+			return list;
 		}
 
 		private void RefreshCardWeights()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BA878) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (EnemyCard card in cards)
+			{
+				card.RefreshWeightAndCost();
+			}
+			cards.Sort((EnemyCard card1, EnemyCard card2) => card1.cost.CompareTo(card2.cost));
 		}
 
 		public void AddCredits()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BA1C1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (CanEarnCredits())
+			{
+				credits += GetCreditsPerSecond();
+			}
 		}
 
 		public float GetCreditsPerSecond()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BAC21) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetBaseCreditsPerSecond() * GetMultiplier();
 		}
 
 		public virtual List<Enemy> SpendCredits(bool useWeights = true)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BADFF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			spawnedEnemies.Clear();
+			int num = 0;
+			while (credits > 0f && enemiesThisSecond < 500)
+			{
+				if (EnemyManager.Instance.HasMaxEnemies() && !ForceSpawn())
+				{
+					return spawnedEnemies;
+				}
+				EnemyCard randomCard = GetRandomCard(useWeights);
+				if (randomCard == null)
+				{
+					return spawnedEnemies;
+				}
+				credits -= randomCard.cost;
+				EEnemyFlag flag = randomCard.isElite ? EEnemyFlag.Elite : EEnemyFlag.None;
+				Enemy item = EnemyManager.Instance.SpawnEnemy(randomCard.enemy, id, ForceSpawn(), flag, UseDirectionBias());
+				spawnedEnemies.Add(item);
+				enemiesThisSecond++;
+				num++;
+				if (num >= 200)
+				{
+					break;
+				}
+			}
+			return spawnedEnemies;
 		}
 
 		protected EnemyCard GetRandomCard(bool useWeights)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BB133) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			List<EnemyCard> list = new List<EnemyCard>();
+			foreach (EnemyCard item in isWaveMode ? waveModeCards : cards)
+			{
+				if (credits >= item.cost)
+				{
+					list.Add(item);
+				}
+			}
+			if (list.Count == 0)
+			{
+				return null;
+			}
+			if (!useWeights)
+			{
+				return list.OrderByDescending((EnemyCard c) => c.cost).FirstOrDefault();
+			}
+			float num = list.Sum((EnemyCard card) => card.weight);
+			float num2 = (float)MyRandom.random.NextDouble() * num;
+			float num3 = 0f;
+			foreach (EnemyCard item2 in list)
+			{
+				num3 += item2.weight;
+				if (num3 > num2)
+				{
+					return item2;
+				}
+			}
+			return null;
 		}
 
 		public void SetSlowmode(float multiplier, float duration)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BB66E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			slowmodeMultiplier = multiplier;
+			slowmode = true;
+			slowmodeOverAtTime = MyTime.time + duration;
 		}
 
 		public void SetWaveMode(List<EEnemy> waveEnemies, float duration)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BB6E7) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isWaveMode = true;
+			waveModeOverAtTime = MyTime.time + duration;
+			waveModeCards = GenerateCards(waveEnemies);
 		}
 
 		protected float GetMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BAC79) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!UseMultiplier())
+			{
+				return 1f;
+			}
+			float stat = PlayerStats.GetStat(EStat.Difficulty);
+			float stageMultiplier = CombatScaling.GetStageMultiplier();
+			return 1f + stat * 0.7f + stageMultiplier * 0.4f;
 		}
 
 		protected virtual bool UseMultiplier()
@@ -118,12 +245,15 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		private bool CanEarnCredits()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BAB9B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return !EnemyManager.Instance.HasMaxEnemies();
 		}
 
 		private void OnStatUpdated(EStat stat)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22BB823) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (stat == EStat.EliteSpawnIncrease)
+			{
+				RefreshCardWeights();
+			}
 		}
 
 		private void OnPlayerInventoryInitialized(PlayerInventory playerInventory)

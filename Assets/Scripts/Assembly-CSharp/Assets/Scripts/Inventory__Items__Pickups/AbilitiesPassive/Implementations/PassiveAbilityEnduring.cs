@@ -1,4 +1,9 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -17,27 +22,48 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22AB152) is corrupt (Instance or field is null) and cannot be created as IL.");
+			DebuffIce.numFrozenEnemies = 0;
+			PlayerXp.A_LevelUp += OnLevelup;
+			GameManager.A_StageStarted += OnStageStarted;
 		}
 
 		private void OnStageStarted()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AB2FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			DebuffIce.numFrozenEnemies = 0;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22AB3A6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (lastNumFrozenEnemies != DebuffIce.numFrozenEnemies)
+			{
+				lastNumFrozenEnemies = DebuffIce.numFrozenEnemies;
+				float num = (float)DebuffIce.numFrozenEnemies * damageMultiplierPerFrozenEnemy;
+				StatModifier statModifier = new StatModifier
+				{
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Multiplication,
+					modification = Mathf.Min(1f + num, maxDamageFromFrozenEnemies)
+				};
+				SetStat(statModifier);
+			}
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22AB499) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float a = (float)level * sizePerLevel;
+			StatModifier statModifier = new StatModifier
+			{
+				modification = Mathf.Min(a, maxSize),
+				stat = EStat.SizeMultiplier,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AB5A7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
+			GameManager.A_StageStarted -= OnStageStarted;
 		}
 
 		public override EPassive GetPassiveType()
@@ -47,12 +73,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AB7A9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.SizeMultiplier) ?? "");
+			dictionary.Add("value1", $"{sizePerLevel * 100f}%");
+			dictionary.Add("damage", EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? "");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityEnduring()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A87C4) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			sizePerLevel = 0.0075f;
+			maxSize = 4f;
+			damageMultiplierPerFrozenEnemy = 0.015f;
+			maxDamageFromFrozenEnemies = 3f;
 		}
 	}
 }

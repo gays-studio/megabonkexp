@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Assets.Scripts.Settings___Saves
@@ -7,12 +7,20 @@ namespace Assets.Scripts.Settings___Saves
 	{
 		public static void UseMonitor(DisplayInfo display)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2226E0D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Vector2Int position = new Vector2Int(0, 0);
+			if (Screen.fullScreenMode != FullScreenMode.Windowed)
+			{
+				position.x = display.width / 2;
+				position.y = display.height / 2;
+			}
+			Screen.MoveMainWindowTo(in display, position);
 		}
 
 		public static int GetCurrentDisplayIndex()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2226EA6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			List<DisplayInfo> list = new List<DisplayInfo>();
+			Screen.GetDisplayLayout(list);
+			return list.IndexOf(Screen.mainWindowDisplayInfo);
 		}
 	}
 }

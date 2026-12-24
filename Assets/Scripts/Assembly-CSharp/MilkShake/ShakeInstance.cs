@@ -1,6 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace MilkShake
@@ -38,109 +36,172 @@ namespace MilkShake
 
 		private int lastUpdatedFrame;
 
-		public ShakeState State
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2201793) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public ShakeState State { get; private set; }
 
-		public bool IsPaused
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22017B3) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public bool IsPaused { get; private set; }
 
-		public bool IsFinished
-		{
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22017D4) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-		}
+		public bool IsFinished => State == ShakeState.Stopped && RemoveWhenStopped;
 
-		public float CurrentStrength
-		{
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22017F8) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-		}
+		public float CurrentStrength => ShakeParameters.Strength * fadeTimer * StrengthScale;
 
-		public float CurrentRoughness
-		{
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2201818) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-		}
+		public float CurrentRoughness => ShakeParameters.Roughness * fadeTimer * RoughnessScale;
 
 		public ShakeInstance(int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x220187F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!seed.HasValue)
+			{
+				seed = UnityEngine.Random.Range(-10000, 10000);
+			}
+			baseSeed = seed.Value;
+			seed1 = (float)baseSeed / 2f;
+			seed2 = (float)baseSeed / 3f;
+			seed3 = (float)baseSeed / 4f;
+			noiseTimer = baseSeed;
+			fadeTimer = 0f;
+			pauseTimer = 0f;
+			StrengthScale = 1f;
+			RoughnessScale = 1f;
 		}
 
 		public ShakeInstance(IShakeParameters shakeData, int? seed = null)
+			: this(seed)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220196E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ShakeParameters = new ShakeParameters(shakeData);
+			fadeInTime = shakeData.FadeIn;
+			fadeOutTime = shakeData.FadeOut;
+			State = ShakeState.FadingIn;
 		}
 
 		public ShakeResult UpdateShake(float deltaTime)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2201E06) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			ShakeResult result = default(ShakeResult);
+			result.PositionShake = getPositionShake();
+			result.RotationShake = getRotationShake();
+			if (Time.frameCount == lastUpdatedFrame)
+			{
+				return result;
+			}
+			if (pauseFadeTime > 0f)
+			{
+				if (IsPaused)
+				{
+					pauseTimer += deltaTime / pauseFadeTime;
+				}
+				else
+				{
+					pauseTimer -= deltaTime / pauseFadeTime;
+				}
+			}
+			pauseTimer = Mathf.Clamp01(pauseTimer);
+			noiseTimer += (1f - pauseTimer) * deltaTime * CurrentRoughness;
+			if (State == ShakeState.FadingIn)
+			{
+				if (fadeInTime > 0f)
+				{
+					fadeTimer += deltaTime / fadeInTime;
+				}
+				else
+				{
+					fadeTimer = 1f;
+				}
+			}
+			else if (State == ShakeState.FadingOut)
+			{
+				if (fadeOutTime > 0f)
+				{
+					fadeTimer -= deltaTime / fadeOutTime;
+				}
+				else
+				{
+					fadeTimer = 0f;
+				}
+			}
+			fadeTimer = Mathf.Clamp01(fadeTimer);
+			if (fadeTimer == 1f)
+			{
+				if (ShakeParameters.ShakeType == ShakeType.Sustained)
+				{
+					State = ShakeState.Sustained;
+				}
+				else if (ShakeParameters.ShakeType == ShakeType.OneShot)
+				{
+					Stop(ShakeParameters.FadeOut, removeWhenStopped: true);
+				}
+			}
+			else if (fadeTimer == 0f)
+			{
+				State = ShakeState.Stopped;
+			}
+			lastUpdatedFrame = Time.frameCount;
+			return result;
 		}
 
 		public void Start(float fadeTime)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22021B5) is corrupt (Instance or field is null) and cannot be created as IL.");
+			fadeInTime = fadeTime;
+			State = ShakeState.FadingIn;
 		}
 
 		public void Stop(float fadeTime, bool removeWhenStopped)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2202199) is corrupt (Instance or field is null) and cannot be created as IL.");
+			fadeOutTime = fadeTime;
+			RemoveWhenStopped = removeWhenStopped;
+			State = ShakeState.FadingOut;
 		}
 
 		public void Pause(float fadeTime)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22021C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			IsPaused = true;
+			pauseFadeTime = fadeTime;
+			if (fadeTime <= 0f)
+			{
+				pauseTimer = 1f;
+			}
 		}
 
 		public void Resume(float fadeTime)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22021E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			IsPaused = false;
+			pauseFadeTime = fadeTime;
+			if (fadeTime <= 0f)
+			{
+				pauseTimer = 0f;
+			}
 		}
 
 		public void TogglePaused(float fadeTime)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2202204) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsPaused)
+			{
+				Resume(fadeTime);
+			}
+			else
+			{
+				Pause(fadeTime);
+			}
 		}
 
 		private Vector3 getPositionShake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2202005) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			Vector3 zero = Vector3.zero;
+			zero.x = getNoise(noiseTimer + seed1, baseSeed);
+			zero.y = getNoise(baseSeed, noiseTimer);
+			zero.z = getNoise(seed3 + noiseTimer, (float)baseSeed + noiseTimer);
+			return Vector3.Scale(zero * CurrentStrength, ShakeParameters.PositionInfluence);
 		}
 
 		private Vector3 getRotationShake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22020E9) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			Vector3 zero = Vector3.zero;
+			zero.x = getNoise(noiseTimer - (float)baseSeed, seed3);
+			zero.y = getNoise(baseSeed, noiseTimer + seed2);
+			zero.z = getNoise((float)baseSeed + noiseTimer, noiseTimer + seed1);
+			return Vector3.Scale(zero * CurrentStrength, ShakeParameters.RotationInfluence);
 		}
 
 		private float getNoise(float x, float y)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2202243) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return (Mathf.PerlinNoise(x, y) - 0.5f) * 2f;
 		}
 	}
 }

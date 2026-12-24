@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 
 namespace Rewired.Glyphs
 {
@@ -18,11 +17,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBA04) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _actionElementMap;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EBA14) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_actionElementMap = value;
 			}
 		}
 
@@ -30,11 +29,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBA24) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _controllerElementIdentifier;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EBA34) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_controllerElementIdentifier = value;
 			}
 		}
 
@@ -42,16 +41,35 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBA43) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _axisRange;
 			}
 			set
 			{
+				_axisRange = value;
 			}
 		}
 
 		protected override void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EBABE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			base.Update();
+			if (!ReInput.isReady)
+			{
+				return;
+			}
+			if (_actionElementMap != null)
+			{
+				ShowGlyphsOrText(_actionElementMap);
+				EvaluateObjectVisibility();
+			}
+			else if (_controllerElementIdentifier != null)
+			{
+				ShowGlyphsOrText(_controllerElementIdentifier, _axisRange);
+				EvaluateObjectVisibility();
+			}
+			else
+			{
+				Hide();
+			}
 		}
 	}
 }

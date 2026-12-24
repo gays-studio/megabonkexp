@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace ProGrids
@@ -19,11 +19,12 @@ namespace ProGrids
 
 			public SnapIsEnabledOverride(bool snapIsEnabled)
 			{
+				m_SnapIsEnabled = snapIsEnabled;
 			}
 
 			public override bool IsEnabled()
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2201403) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_SnapIsEnabled;
 			}
 		}
 
@@ -33,12 +34,12 @@ namespace ProGrids
 
 			public ConditionalSnapOverride(Func<bool> d)
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2201295) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				m_IsEnabledDelegate = d;
 			}
 
 			public override bool IsEnabled()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2201418) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				return m_IsEnabledDelegate();
 			}
 		}
 
@@ -52,107 +53,258 @@ namespace ProGrids
 
 		public static Color ColorWithString(string value)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FEC0E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			string valid = "01234567890.,";
+			value = new string(value.Where((char c) => valid.Contains(c)).ToArray());
+			string[] array = value.Split(',');
+			if (array.Length < 4)
+			{
+				return new Color(1f, 0f, 1f, 1f);
+			}
+			return new Color(float.Parse(array[0]), float.Parse(array[1]), float.Parse(array[2]), float.Parse(array[3]));
 		}
 
 		private static Vector3 VectorToMask(Vector3 vec)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FEDDD) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+			return new Vector3((Mathf.Abs(vec.x) > Mathf.Epsilon) ? 1f : 0f, (Mathf.Abs(vec.y) > Mathf.Epsilon) ? 1f : 0f, (Mathf.Abs(vec.z) > Mathf.Epsilon) ? 1f : 0f);
 		}
 
 		private static Axis MaskToAxis(Vector3 vec)
 		{
-			throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x21FEDE8) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			Axis axis = Axis.None;
+			if (vec.x != 0f)
+			{
+				axis |= Axis.X;
+			}
+			if (vec.y != 0f)
+			{
+				axis |= Axis.Y;
+			}
+			if (vec.z != 0f)
+			{
+				axis |= Axis.Z;
+			}
+			return axis;
 		}
 
 		private static Axis BestAxis(Vector3 vec)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FEE49) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			float num = Mathf.Abs(vec.x);
+			float num2 = Mathf.Abs(vec.y);
+			float num3 = Mathf.Abs(vec.z);
+			if (num > num2 && num > num3)
+			{
+				return Axis.X;
+			}
+			if (num2 > num && num2 > num3)
+			{
+				return Axis.Y;
+			}
+			return Axis.Z;
 		}
 
 		public static Axis CalcDragAxis(Vector3 movement, Camera cam)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FEE81) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector3 vector = VectorToMask(movement);
+			if (vector.x + vector.y + vector.z == 2f)
+			{
+				return MaskToAxis(Vector3.one - vector);
+			}
+			switch (MaskToAxis(vector))
+			{
+			case Axis.X:
+				if (Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.up)) < Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.forward)))
+				{
+					return Axis.Z;
+				}
+				return Axis.Y;
+			case Axis.Y:
+				if (Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.right)) < Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.forward)))
+				{
+					return Axis.Z;
+				}
+				return Axis.X;
+			case Axis.Z:
+				if (Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.right)) < Mathf.Abs(Vector3.Dot(cam.transform.forward, Vector3.up)))
+				{
+					return Axis.Y;
+				}
+				return Axis.X;
+			default:
+				return Axis.None;
+			}
 		}
 
 		public static float ValueFromMask(Vector3 val, Vector3 mask)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21FF463) is corrupt (Return value is missing) and cannot be created as IL.");
+			if (Mathf.Abs(mask.x) > 0.0001f)
+			{
+				return val.x;
+			}
+			if (Mathf.Abs(mask.y) > 0.0001f)
+			{
+				return val.y;
+			}
+			return val.z;
 		}
 
 		public static Vector3 SnapValue(Vector3 val, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x21FF6D3) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float x = val.x;
+			float y = val.y;
+			float z = val.z;
+			return new Vector3(Snap(x, snapValue), Snap(y, snapValue), Snap(z, snapValue));
 		}
 
 		private static Type GetType(string type, string assembly = null)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21FF8E3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Type type2 = Type.GetType(type);
+			if (type2 == null)
+			{
+				IEnumerable<Assembly> enumerable = AppDomain.CurrentDomain.GetAssemblies();
+				if (assembly != null)
+				{
+					enumerable = enumerable.Where((Assembly x) => x.FullName.Contains(assembly));
+				}
+				foreach (Assembly item in enumerable)
+				{
+					type2 = item.GetType(type);
+					if (type2 != null)
+					{
+						return type2;
+					}
+				}
+			}
+			return type2;
 		}
 
 		public static void SetUnityGridEnabled(bool isEnabled)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FFDCD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			GetType("UnityEditor.AnnotationUtility").GetProperty("showGrid", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, isEnabled, BindingFlags.Static | BindingFlags.NonPublic, null, null, null);
 		}
 
 		public static bool GetUnityGridEnabled()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21FFF39) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return (bool)GetType("UnityEditor.AnnotationUtility").GetProperty("showGrid", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null, null);
 		}
 
 		public static Vector3 SnapValue(Vector3 val, Vector3 mask, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22001C5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float x = val.x;
+			float y = val.y;
+			float z = val.z;
+			return new Vector3((Mathf.Abs(mask.x) < 0.0001f) ? x : Snap(x, snapValue), (Mathf.Abs(mask.y) < 0.0001f) ? y : Snap(y, snapValue), (Mathf.Abs(mask.z) < 0.0001f) ? z : Snap(z, snapValue));
 		}
 
 		public static Vector3 SnapToCeil(Vector3 val, Vector3 mask, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22004CB) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float x = val.x;
+			float y = val.y;
+			float z = val.z;
+			return new Vector3((Mathf.Abs(mask.x) < 0.0001f) ? x : SnapToCeil(x, snapValue), (Mathf.Abs(mask.y) < 0.0001f) ? y : SnapToCeil(y, snapValue), (Mathf.Abs(mask.z) < 0.0001f) ? z : SnapToCeil(z, snapValue));
 		}
 
 		public static Vector3 SnapToFloor(Vector3 val, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2200690) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+			float x = val.x;
+			float y = val.y;
+			float z = val.z;
+			return new Vector3(SnapToFloor(x, snapValue), SnapToFloor(y, snapValue), SnapToFloor(z, snapValue));
 		}
 
 		public static Vector3 SnapToFloor(Vector3 val, Vector3 mask, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x220075B) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float x = val.x;
+			float y = val.y;
+			float z = val.z;
+			return new Vector3((Mathf.Abs(mask.x) < 0.0001f) ? x : SnapToFloor(x, snapValue), (Mathf.Abs(mask.y) < 0.0001f) ? y : SnapToFloor(y, snapValue), (Mathf.Abs(mask.z) < 0.0001f) ? z : SnapToFloor(z, snapValue));
 		}
 
 		public static float Snap(float val, float round)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21FF7B6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return round * Mathf.Round(val / round);
 		}
 
 		public static float SnapToFloor(float val, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22006B0) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return snapValue * Mathf.Floor(val / snapValue);
 		}
 
 		public static float SnapToCeil(float val, float snapValue)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22005D0) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return snapValue * Mathf.Ceil(val / snapValue);
 		}
 
 		public static Vector3 CeilFloor(Vector3 v)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22008B2) is corrupt (Return value is missing) and cannot be created as IL.");
+			v.x = ((v.x < 0f) ? (-1f) : 1f);
+			v.y = ((v.y < 0f) ? (-1f) : 1f);
+			v.z = ((v.z < 0f) ? (-1f) : 1f);
+			return v;
 		}
 
 		public static void ClearSnapEnabledCache()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22008DB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			m_SnapOverrideCache.Clear();
 		}
 
 		public static bool SnapIsEnabled(Transform t)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2200ABF) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (m_SnapOverrideCache.TryGetValue(t, out var value))
+			{
+				return value.IsEnabled();
+			}
+			object[] customAttributes = null;
+			MonoBehaviour[] components = t.GetComponents<MonoBehaviour>();
+			foreach (MonoBehaviour c in components)
+			{
+				if (c == null)
+				{
+					continue;
+				}
+				Type type = c.GetType();
+				if (!m_NoSnapAttributeTypeCache.TryGetValue(type, out var value2))
+				{
+					customAttributes = type.GetCustomAttributes(inherit: true);
+					value2 = customAttributes.Any((object x) => x != null && x.ToString().Contains("ProGridsNoSnap"));
+					m_NoSnapAttributeTypeCache.Add(type, value2);
+				}
+				if (value2)
+				{
+					m_SnapOverrideCache.Add(t, new SnapIsEnabledOverride(!value2));
+					return true;
+				}
+				if (m_ConditionalSnapAttributeCache.TryGetValue(type, out var mi))
+				{
+					if (mi != null)
+					{
+						m_SnapOverrideCache.Add(t, new ConditionalSnapOverride(() => (bool)mi.Invoke(c, null)));
+						return (bool)mi.Invoke(c, null);
+					}
+				}
+				else if (customAttributes.Any((object x) => x != null && x.ToString().Contains("ProGridsConditionalSnap")))
+				{
+					mi = type.GetMethod("IsSnapEnabled", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy);
+					m_ConditionalSnapAttributeCache.Add(type, mi);
+					if (mi != null)
+					{
+						m_SnapOverrideCache.Add(t, new ConditionalSnapOverride(() => (bool)mi.Invoke(c, null)));
+						return (bool)mi.Invoke(c, null);
+					}
+				}
+				else
+				{
+					m_ConditionalSnapAttributeCache.Add(type, null);
+				}
+			}
+			m_SnapOverrideCache.Add(t, new SnapIsEnabledOverride(snapIsEnabled: true));
+			return true;
 		}
 
 		static pg_Util()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2201322) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			m_SnapOverrideCache = new Dictionary<Transform, SnapEnabledOverride>();
+			m_NoSnapAttributeTypeCache = new Dictionary<Type, bool>();
+			m_ConditionalSnapAttributeCache = new Dictionary<Type, MethodInfo>();
 		}
 	}
 }

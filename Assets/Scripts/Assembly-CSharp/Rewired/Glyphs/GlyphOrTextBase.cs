@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -23,7 +22,7 @@ namespace Rewired.Glyphs
 
 		public virtual void Hide()
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			Hide(TypeFlags.All);
 		}
 
 		protected abstract void Hide(TypeFlags flags);
@@ -40,11 +39,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x34587A4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _textComponent;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x34587B4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_textComponent = value;
 			}
 		}
 
@@ -52,11 +51,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x34587C4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphComponent;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x34587D4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphComponent = value;
 			}
 		}
 
@@ -64,22 +63,72 @@ namespace Rewired.Glyphs
 
 		public override void ShowText(string text)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x345882A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (_textComponent == null)
+			{
+				return;
+			}
+			if (!string.Equals(textString, text, StringComparison.Ordinal))
+			{
+				textString = text;
+			}
+			if (!_textComponent.gameObject.activeSelf)
+			{
+				_textComponent.gameObject.SetActive(true);
+				if (!gameObject.activeSelf)
+				{
+					gameObject.SetActive(true);
+				}
+			}
+			Hide(TypeFlags.Glyph);
 		}
 
 		public override void ShowGlyph(object glyph)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x3458978) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (glyph != null && !(glyph is TGlyphGraphic))
+			{
+				Debug.LogError("Rewired: Glyph does not implement " + typeof(TGlyphGraphic).Name + ".");
+			}
+			else
+			{
+				ShowGlyph((TGlyphGraphic)glyph);
+			}
 		}
 
 		public virtual void ShowGlyph(TGlyphGraphic glyph)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x3458B0A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (_glyphComponent == null)
+			{
+				return;
+			}
+			if (glyphGraphic != glyph)
+			{
+				glyphGraphic = glyph;
+			}
+			if (!_glyphComponent.gameObject.activeSelf)
+			{
+				_glyphComponent.gameObject.SetActive(true);
+				if (!gameObject.activeSelf)
+				{
+					gameObject.SetActive(true);
+				}
+			}
+			Hide(TypeFlags.Text);
 		}
 
 		protected override void Hide(TypeFlags flags)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x3458C4C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (_textComponent != null && (flags & TypeFlags.Text) != TypeFlags.None && _textComponent.gameObject.activeSelf)
+			{
+				_textComponent.gameObject.SetActive(false);
+			}
+			if (_glyphComponent != null && (flags & TypeFlags.Glyph) != TypeFlags.None && _glyphComponent.gameObject.activeSelf)
+			{
+				_glyphComponent.gameObject.SetActive(false);
+			}
+			if ((_glyphComponent == null || !_glyphComponent.gameObject.activeSelf) && (_textComponent == null || !_textComponent.gameObject.activeSelf))
+			{
+				gameObject.SetActive(false);
+			}
 		}
 	}
 }

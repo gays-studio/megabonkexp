@@ -1,5 +1,4 @@
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using System.Text;
 using Rewired.UI;
 using UnityEngine.EventSystems;
 
@@ -7,94 +6,37 @@ namespace Rewired.Integration.UnityUI
 {
 	public class PlayerPointerEventData : PointerEventData
 	{
-		public int playerId
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E0166) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public int playerId { get; set; }
 
-		public int inputSourceIndex
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E0186) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public int inputSourceIndex { get; set; }
 
-		public IMouseInputSource mouseSource
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E01A7) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21E01B7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public IMouseInputSource mouseSource { get; set; }
 
-		public ITouchInputSource touchSource
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E01D7) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21E01E7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public ITouchInputSource touchSource { get; set; }
 
-		public PointerEventType sourceType
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E0206) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public PointerEventType sourceType { get; set; }
 
-		public int buttonIndex
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E0226) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public int buttonIndex { get; set; }
 
-		public PlayerPointerEventData(EventSystem eventSystem) : base(eventSystem)
+		public PlayerPointerEventData(EventSystem eventSystem)
+			: base(eventSystem)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21E024B) is corrupt (Instance or field is null) and cannot be created as IL.");
+			playerId = -1;
+			inputSourceIndex = -1;
+			buttonIndex = -1;
 		}
 
 		public override string ToString()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21E02FA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StringBuilder stringBuilder = new StringBuilder();
+			stringBuilder.AppendLine("<b>Player Id</b>: " + playerId);
+			stringBuilder.AppendLine("<b>Mouse Source</b>: " + mouseSource);
+			stringBuilder.AppendLine("<b>Input Source Index</b>: " + inputSourceIndex);
+			stringBuilder.AppendLine("<b>Touch Source/b>: " + touchSource);
+			stringBuilder.AppendLine("<b>Source Type</b>: " + sourceType);
+			stringBuilder.AppendLine("<b>Button Index</b>: " + buttonIndex);
+			stringBuilder.Append(base.ToString());
+			return stringBuilder.ToString();
 		}
 	}
 }

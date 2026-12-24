@@ -1,20 +1,23 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemBobDead : ItemBase
 	{
-		private string damageSource;
+		private string damageSource = EItem.BobDead.ToString();
 
 		public const int maxGhosts = 80;
 
-		private float unitsPerProjectile;
+		private float unitsPerProjectile = 14f;
 
-		private float minSpawnTime;
+		private float minSpawnTime = 0.05f;
 
 		private float nextCheckTime;
 
@@ -24,32 +27,46 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22846E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			lastPos = MyPlayer.Instance.transform.position;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2284820) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemBobDead)}) and cannot be created as IL.");
+			if (!(MyTime.time < nextCheckTime))
+			{
+				nextCheckTime = MyTime.time + minSpawnTime;
+				float num = Vector3.Distance(MyPlayer.Instance.transform.position, lastPos);
+				accumulatedDistance += num;
+				if (accumulatedDistance >= unitsPerProjectile)
+				{
+					accumulatedDistance = 0f;
+					for (int i = 0; i < amount; i++)
+					{
+						SpawnGhost();
+					}
+				}
+				lastPos = MyPlayer.Instance.transform.position;
+			}
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2284AEB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 1.5f;
 		}
 
 		private void SpawnGhost()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22849B6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			EffectManager.Instance.SpawnGhostProjectile(GetDamage(), GetDuration(), damageSource);
 		}
 
 		private float GetDuration()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2284B68) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return PlayerStats.GetStat(EStat.DurationMultiplier) * 10f;
 		}
 
-		public ItemBobDead(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemBobDead(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227F5AD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemBobDead)}) and cannot be created as IL.");
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -58,7 +75,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void Init()
@@ -75,12 +92,18 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2284C3D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"value1",
+					$"{unitsPerProjectile}"
+				}
+			};
 		}
 	}
 }

@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using UnityEngine;
 
 namespace Assets.Scripts.UI.Debug
 {
@@ -8,22 +8,42 @@ namespace Assets.Scripts.UI.Debug
 
 		public static void GetSeed()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x221938A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			DebugConsole.Instance.AppendMessage(RsgController.seed + " (Copied to clipboard)");
+			GUIUtility.systemCopyBuffer = RsgController.seed.ToString();
 		}
 
 		public static void SetSeedCrypt(int seed)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2219598) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			RsgController.SetCustomSeed(seed);
+			DebugConsole.Instance.AppendMessage("Set crypt seed to: " + seed);
+			if (seed != 0)
+			{
+				DebugConsole.Instance.AppendMessage("NOTE: CANNOT unlock ghost skins, crypt challenges, Pot Item or Snek Item if using this. To return to random seeds, use 'set_seed_crypt 0'");
+			}
 		}
 
 		public static void SetResetTime(float time)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2219707) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			SaveManager.Instance.config.cfGameSettings.quick_reset_time = Mathf.Clamp(time, 0.2f, 1f);
 		}
 
 		public static void Help()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x22198DA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (helpAttempts <= 0)
+			{
+				DebugConsole.Instance.AppendMessage("no");
+				helpAttempts++;
+				return;
+			}
+			string text = "\n";
+			foreach (object command in DebugConsole.Instance.commandList)
+			{
+				if (command is DebugCommandBase debugCommandBase)
+				{
+					text = text + debugCommandBase.commandId + " - " + debugCommandBase.commandDescription + "\n";
+				}
+			}
+			DebugConsole.Instance.AppendMessage(text);
 		}
 	}
 }

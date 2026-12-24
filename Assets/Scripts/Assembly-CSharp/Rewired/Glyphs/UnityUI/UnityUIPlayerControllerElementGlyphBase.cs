@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs.UnityUI
@@ -39,11 +38,12 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F16D4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _options;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F16E4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_options = value;
+				RequireRebuild();
 			}
 		}
 
@@ -55,10 +55,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F1713) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _actionRange;
 			}
 			set
 			{
+				_actionRange = value;
 			}
 		}
 
@@ -66,11 +67,12 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F1734) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _group1;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F1744) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_group1 = value;
+				RequireRebuild();
 			}
 		}
 
@@ -78,11 +80,12 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F1774) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _group2;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F1784) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_group2 = value;
+				RequireRebuild();
 			}
 		}
 
@@ -90,63 +93,195 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F17DE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				ControllerType controllerType;
+				int num = 0;
+				while (TryGetControllerTypeOrder(num++, out controllerType))
+				{
+					if (controllerType == ControllerType.Mouse)
+					{
+						return true;
+					}
+					if (controllerType == ControllerType.Keyboard)
+					{
+						return false;
+					}
+				}
+				return false;
 			}
 		}
 
 		protected virtual bool TryGetControllerTypeOrder(int index, out ControllerType controllerType)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F184B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return GetOptionsOrDefault().TryGetControllerTypeOrder(index, out controllerType);
 		}
 
 		protected override void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21F18FA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			base.Update();
+			if (!ReInput.isReady)
+			{
+				return;
+			}
+			if (GlyphTools.TryGetActionElementMaps(playerId, actionId, actionRange, GetOptionsOrDefault(), _tempAems, out var aemResult, out var aemResult2))
+			{
+				if (aemResult != null && aemResult2 != null)
+				{
+					ShowSplitAxisBindings(aemResult, aemResult2);
+				}
+				else if (aemResult != null)
+				{
+					ShowBinding(aemResult);
+				}
+				else if (aemResult2 != null)
+				{
+					ShowBinding(aemResult2);
+				}
+			}
+			else
+			{
+				Hide();
+			}
 		}
 
 		protected override void ClearObjects()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F1A77) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_group1Objects.Clear();
+			_group2Objects.Clear();
+			base.ClearObjects();
 		}
 
 		protected virtual bool ShowBinding(ActionElementMap actionElementMap)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F1AE7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionElementMap == null)
+			{
+				return false;
+			}
+			int num = ShowGlyphsOrText(actionElementMap, GetObjectGroupTransform(0), _group1Objects);
+			EvaluateObjectVisibility();
+			return num > 0;
 		}
 
 		protected virtual bool ShowSplitAxisBindings(ActionElementMap negativeAem, ActionElementMap positiveAem)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F1B8C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			if (negativeAem == null && positiveAem == null)
+			{
+				return false;
+			}
+			if (negativeAem != null && positiveAem != null)
+			{
+				_tempCombinedElementAems.Clear();
+				_tempCombinedElementAems.Add(negativeAem);
+				_tempCombinedElementAems.Add(positiveAem);
+				num = ShowGlyphsOrText(_tempCombinedElementAems, GetObjectGroupTransform(0), _group1Objects);
+			}
+			if (num == 0)
+			{
+				num += ShowGlyphsOrText(negativeAem, GetObjectGroupTransform(0), _group1Objects);
+				num += ShowGlyphsOrText(positiveAem, GetObjectGroupTransform(1), _group2Objects);
+			}
+			EvaluateObjectVisibility();
+			return num > 0;
 		}
 
 		protected override void EvaluateObjectVisibility()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21F1DB1) is corrupt (FieldRead is null) and cannot be created as IL.");
+			base.EvaluateObjectVisibility();
+			Transform objectGroupTransform = GetObjectGroupTransform(0);
+			Transform objectGroupTransform2 = GetObjectGroupTransform(1);
+			if (objectGroupTransform == objectGroupTransform2)
+			{
+				EvaluateObjectVisibility(objectGroupTransform);
+				return;
+			}
+			EvaluateObjectVisibility(objectGroupTransform, _group1Objects);
+			EvaluateObjectVisibility(objectGroupTransform2, _group2Objects);
 		}
 
 		protected virtual int ShowGlyphsOrText(IList<ActionElementMap> bindings, Transform parent, List<GlyphOrTextObject> objects)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F1EBC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (bindings == null)
+			{
+				return 0;
+			}
+			if (IsAllowed(AllowedTypes.Glyphs) && ActionElementMap.TryGetCombinedElementIdentifierGlyph(bindings, out var result))
+			{
+				if (!CreateObjectsAsNeeded(parent, objects, 1))
+				{
+					return 0;
+				}
+				objects[0].ShowGlyph(result);
+				return 1;
+			}
+			if (IsAllowed(AllowedTypes.Text) && ActionElementMap.TryGetCombinedElementIdentifierName(bindings, out var result2))
+			{
+				if (!CreateObjectsAsNeeded(parent, objects, 1))
+				{
+					return 0;
+				}
+				objects[0].ShowText(result2);
+				return 1;
+			}
+			return 0;
 		}
 
 		protected override void Hide()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F2067) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.Hide();
+			if (_group1 != null && _group1 != transform)
+			{
+				_group1.gameObject.SetActive(false);
+			}
+			if (_group2 != null && _group2 != transform)
+			{
+				_group2.gameObject.SetActive(false);
+			}
 		}
 
 		protected virtual Transform GetObjectGroupTransform(int groupIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x21F2198) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((uint)groupIndex > 1u)
+			{
+				throw new ArgumentOutOfRangeException();
+			}
+			if (groupIndex == 1)
+			{
+				if (_group1 == null)
+				{
+					return transform;
+				}
+				if (_group2 != null)
+				{
+					return _group2;
+				}
+			}
+			if (!(_group1 != null))
+			{
+				return transform;
+			}
+			return _group1;
 		}
 
 		protected virtual ControllerElementGlyphSelectorOptions GetOptionsOrDefault()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F2337) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (_options != null && _options.options == null)
+			{
+				Debug.LogError("Rewired: Options missing on " + typeof(ControllerElementGlyphSelectorOptions).Name + ". Global default options will be used instead.");
+				return ControllerElementGlyphSelectorOptions.defaultOptions;
+			}
+			if (!(_options != null))
+			{
+				return ControllerElementGlyphSelectorOptions.defaultOptions;
+			}
+			return _options.options;
 		}
 
 		protected UnityUIPlayerControllerElementGlyphBase()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21F1605) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			_tempAems = new List<ActionElementMap>();
+			_tempCombinedElementAems = new List<ActionElementMap>();
+			_group1Objects = new List<GlyphOrTextObject>();
+			_group2Objects = new List<GlyphOrTextObject>();
 		}
 	}
 }

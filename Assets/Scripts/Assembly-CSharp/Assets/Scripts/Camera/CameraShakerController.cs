@@ -1,6 +1,7 @@
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Utility;
 using MilkShake;
 using UnityEngine;
 
@@ -26,47 +27,73 @@ namespace Assets.Scripts.Camera
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E52A9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage += OnDamage;
+			SmokeAndShakeObject.A_Impact += OnObjectImpact;
+			CurrentSettings.A_SettingUpdated += OnSettingUpdated;
+			PlayerMovement.A_ToggleGrind += OnGrindToggle;
+			FinalFightController.A_PylonsStarted += OnPylonsStarted;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E5759) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage -= OnDamage;
+			SmokeAndShakeObject.A_Impact -= OnObjectImpact;
+			CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
+			PlayerMovement.A_ToggleGrind -= OnGrindToggle;
+			FinalFightController.A_PylonsStarted -= OnPylonsStarted;
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E5B25) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (SaveManager.Instance?.config != null)
+			{
+				shaker.enabled = SaveManager.Instance.config.cfGameSettings.camera_shake == 1;
+			}
 		}
 
 		private void OnSettingUpdated(string setting, object oldValue, object newValue)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E5CF9) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (setting == "camera_shake")
+			{
+				shaker.enabled = (int)newValue == 1;
+			}
 		}
 
 		private void OnDamage(PlayerHealth ph, DamageContainer dc, bool shieldDamage)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E5DED) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(dc.damage <= 1f) && !(dc.damageSource == ItemKevin.damageSource) && !(dc.damageSource == "HealthRegen") && !(MyTime.time < damageNextShakeReadyTime))
+			{
+				damageNextShakeReadyTime = MyTime.time + damageShakeCooldown;
+				shaker.Shake(damageShake);
+			}
 		}
 
 		private void OnObjectImpact(float shakeMultiplier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E5EA8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			objectImpactShake.Strength = shakeMultiplier * 2f;
+			shaker.Shake(objectImpactShake);
 		}
 
 		private void OnGrindToggle(bool isGrinding)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E5ED7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isGrinding)
+			{
+				grindShakeInstance = shaker.Shake(grindShake);
+			}
+			else if (grindShakeInstance != null)
+			{
+				grindShakeInstance.Stop(0.1f, removeWhenStopped: true);
+			}
 		}
 
 		private void OnPylonsStarted()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E5F3B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			shaker.Shake(pylonSpawnShake);
 		}
 
 		public CameraShakerController()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E5F50) is corrupt (Instance or field is null) and cannot be created as IL.");
+			damageShakeCooldown = 0.25f;
 		}
 	}
 }

@@ -1,15 +1,19 @@
 using System;
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 using UnityEngine.Localization;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemKevin : ItemBase
 	{
-		private float damageChancePerAmount;
+		private float damageChancePerAmount = 0.25f;
 
 		private float damageChance;
 
@@ -21,27 +25,54 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2297255) is corrupt (FieldRead was null) and cannot be created as IL.");
+			damageChance = (float)amount * damageChancePerAmount;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22972D3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage += OnEnemyDamaged;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2297403) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage -= OnEnemyDamaged;
 		}
 
 		private void OnEnemyDamaged(Enemy enemy, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22974E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance.inventory.playerHealth.hp > 1)
+			{
+				numHits++;
+			}
 		}
 
 		private void CheckSelfDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229758F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance.inventory.playerHealth.hp <= 1)
+			{
+				return;
+			}
+			int num = 0;
+			int obj = ((numHits > 0) ? 1 : 0);
+			for (int i = 0; i < numHits; i++)
+			{
+				int num2 = Mathf.FloorToInt(damageChance);
+				num += num2;
+				if (MyRandom.random.NextDouble() < (double)(damageChance - (float)num2))
+				{
+					num++;
+				}
+			}
+			numHits = 0;
+			if (MyPlayer.Instance.inventory.playerHealth.hp - num <= 1)
+			{
+				num = MyPlayer.Instance.inventory.playerHealth.hp - 1;
+			}
+			if (num > 0)
+			{
+				MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(num, 0f, Vector3.up, ignoreShield: true, damageSource, DcFlags.BypassAll, EDamageEffect.None, null);
+			}
+			A_PunchedByKevin?.Invoke(obj);
 		}
 
 		public override void Tick()
@@ -49,9 +80,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			CheckSelfDamage();
 		}
 
-		public ItemKevin(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemKevin(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22979A0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -60,7 +91,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -69,17 +100,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2297A60) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{damageChancePerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		static ItemKevin()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2297BB0) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.Kevin.ToString();
 		}
 	}
 }

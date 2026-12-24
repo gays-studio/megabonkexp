@@ -1,14 +1,18 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class ChargeShrine : BaseInteractable
 {
-	private float chargeTime;
+	private float chargeTime = 5f;
 
-	private float currentChargeTime;
+	private float currentChargeTime = 5f;
 
 	private float chargeProgress;
 
@@ -46,21 +50,21 @@ public class ChargeShrine : BaseInteractable
 
 	public GameObject healingZone;
 
-	private bool notInterrupted;
+	private bool notInterrupted = true;
 
 	public static Action A_ChargeShrineSpawned;
 
 	public static Action<bool> A_Charged;
 
-	private float goldChance;
+	private float goldChance = 0.008f;
 
 	public Material goldMaterial;
 
 	private bool wasLoopAudioPlayingWhenPaused;
 
-	private float pitchStart;
+	private float pitchStart = 0.5f;
 
-	private float pitchEnd;
+	private float pitchEnd = 1.5f;
 
 	private bool completed;
 
@@ -74,89 +78,191 @@ public class ChargeShrine : BaseInteractable
 
 	private float volumeWhenExit;
 
-	public static string debugName;
+	public static string debugName = "Charge Shrines";
 
-	public bool isGolden
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22FC916) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isGolden { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FC97D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (UnityEngine.Random.Range(0f, 1f) < goldChance)
+		{
+			isGolden = true;
+			meshRenderer.material = goldMaterial;
+		}
+		else
+		{
+			isGolden = false;
+		}
+		MyTime.A_Pause = (Action<bool>)Delegate.Combine(MyTime.A_Pause, new Action<bool>(OnPause));
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22FCB33) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		MyTime.A_Pause = (Action<bool>)Delegate.Remove(MyTime.A_Pause, new Action<bool>(OnPause));
 	}
 
 	private new void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FCC56) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type ChargeShrine)}) and cannot be created as IL.");
+		base.Start();
+		minimapIcon.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+		circleParent.alpha = 0f;
+		runeStone.transform.localScale = Vector3.zero;
+		runeStone.gameObject.SetActive(value: false);
+		zonePropertyBlock = new MaterialPropertyBlock();
+		zoneRenderer.GetPropertyBlock(zonePropertyBlock);
+		zoneColor = UnityEngine.Random.ColorHSV(0f, 1f, 0.5f, 1f, 0.5f, 1f, 1f, 1f);
+		startColor = new Color(zoneColor.r, zoneColor.g, zoneColor.b, 0f);
+		rendererPropertyBlock = new MaterialPropertyBlock();
+		meshRenderer.GetPropertyBlock(rendererPropertyBlock);
+		rendererPropertyBlock.SetColor("_EmissionColor", zoneColor * 0f);
+		meshRenderer.SetPropertyBlock(rendererPropertyBlock);
+		zonePropertyBlock.SetColor("_MainColor", Color.clear);
+		zoneRenderer.SetPropertyBlock(zonePropertyBlock);
+		zoneRenderer.enabled = false;
+		A_ChargeShrineSpawned?.Invoke();
 	}
 
 	private void FindChargeTime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FD1B8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance.inventory.itemInventory.GetItem(EItem.Wrench) is ItemWrench itemWrench)
+		{
+			float num = chargeTime - itemWrench.GetChargeSpeedIncrease() * chargeTime;
+			currentChargeTime = Mathf.Clamp(num, 0.2f, chargeTime);
+		}
+		else
+		{
+			currentChargeTime = chargeTime;
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FD325) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!rewardGiven && completed && MyTime.time >= rewardTime)
+		{
+			Reward();
+		}
+		if (chargeProgress >= 1f || (chargeProgress <= 0f && !charging))
+		{
+			return;
+		}
+		float num = (charging ? currentChargeTime : (currentChargeTime * -0.25f));
+		chargeProgress += MyTime.deltaTime / num;
+		if (chargeProgress >= 1f)
+		{
+			chargeProgress = 1f;
+			Complete();
+		}
+		else if (chargeProgress <= 0f)
+		{
+			chargeProgress = 0f;
+		}
+		audioLoop.pitch = pitchStart + (pitchEnd - pitchStart) * chargeProgress;
+		circleProgress.fillAmount = chargeProgress;
+		zonePropertyBlock.SetColor("_MainColor", Color.Lerp(startColor, zoneColor, chargeProgress));
+		zoneRenderer.SetPropertyBlock(zonePropertyBlock);
+		meshRenderer.GetPropertyBlock(rendererPropertyBlock);
+		rendererPropertyBlock.SetColor("_EmissionColor", zoneColor * 3f * chargeProgress);
+		meshRenderer.SetPropertyBlock(rendererPropertyBlock);
+		runeStone.transform.localScale = Vector3.one * chargeProgress;
+		if (chargeProgress <= 0f)
+		{
+			chargeProgress = 0f;
+			zoneRenderer.enabled = false;
+			runeStone.transform.localScale = Vector3.zero;
+			runeStone.gameObject.SetActive(value: false);
+		}
 	}
 
 	private void OnPause(bool paused)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FDB57) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (paused)
+		{
+			wasLoopAudioPlayingWhenPaused = audioLoop.isPlaying;
+			audioLoop.Pause();
+		}
+		else if (wasLoopAudioPlayingWhenPaused)
+		{
+			audioLoop.Play();
+		}
 	}
 
 	private void Complete()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22FD80A) is corrupt (Instance or field is null) and cannot be created as IL.");
+		completed = true;
+		audioLoop.Stop();
+		audioComplete.Play();
+		zoneRenderer.enabled = false;
+		circleParent.alpha = 0f;
+		UnityEngine.Object.Instantiate(finishParticles, base.transform.position, Quaternion.identity).GetComponent<ParticleSystem>().startColor = zoneColor;
+		Invoke("ScorePopup", 0.2f);
+		rewardTime = MyTime.time + 0.5f;
+		minimapIcon.SetActive(value: false);
+		altarIcon.SetActive(value: false);
+		ControllerShaker.Shake(0, 0.4f, 0.2f);
+		if (MyPlayer.Instance.inventory.itemInventory.GetItem(EItem.Beacon) is ItemBeacon)
+		{
+			healingZone.transform.SetParent(null);
+			healingZone.SetActive(value: true);
+		}
+		A_Charged?.Invoke(notInterrupted);
 	}
 
 	private void ScorePopup()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FDDD4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		UiManager.Instance.scoreUi.AddScore(LocalizationUtility.GetLocalizedString("Game_ScoreUi", "POPUP_SHRINE"), "+1");
 	}
 
 	private void Reward()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FD706) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!rewardGiven)
+		{
+			lastRewardShrine = this;
+			rewardGiven = true;
+			UiManager.Instance.encounterWindows.AddEncounter(EEncounter.RandomStats);
+		}
 	}
 
 	private void OnTriggerEnter()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22FDE18) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!completed && !charging)
+		{
+			circleParent.alpha = 1f;
+			zoneRenderer.enabled = true;
+			charging = true;
+			audioLoop.pitch = 1f;
+			audioLoop.volume = 1f;
+			audioStart.Play();
+			audioLoop.Play();
+			runeStone.gameObject.SetActive(value: true);
+			FindChargeTime();
+		}
 	}
 
 	private void OnTriggerExit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FDF08) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!completed)
+		{
+			circleParent.alpha = 0f;
+			charging = false;
+			audioAbort.Play();
+			audioLoop.Stop();
+			notInterrupted = false;
+		}
 	}
 
 	public override bool Interact()
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	public override string GetInteractString()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22FDF98) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+		return "";
 	}
 
 	public override bool CanInteract()
 	{
-		return 0 != 0;
+		return false;
 	}
 
 	public override bool ShowInDebug()
@@ -166,16 +272,6 @@ public class ChargeShrine : BaseInteractable
 
 	public override string GetDebugName()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FDFDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ChargeShrine()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22FE03E) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static ChargeShrine()
-	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22FE0C8) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		return debugName;
 	}
 }

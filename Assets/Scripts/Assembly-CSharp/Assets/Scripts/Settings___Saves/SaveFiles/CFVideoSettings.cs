@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Settings___Saves.SaveFiles
 {
@@ -37,12 +36,25 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 
 		public List<SettingHeader> GetHeaders()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22278AA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new List<SettingHeader>
+			{
+				new SettingHeader(0, "SCREEN"),
+				new SettingHeader(7, "GRAPHICS")
+			};
 		}
 
 		public CFVideoSettings()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22279E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			resolution = -1;
+			fullscreen_mode = 1;
+			vsync = 1;
+			fps_limit = 144f;
+			fov = 85f;
+			grass_quality = 1;
+			shadow_quality = 1;
+			soft_particles = 1;
+			bloom = 1;
+			ambient_occlusion = 1;
 		}
 	}
 }

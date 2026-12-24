@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
 
 namespace Assets.Scripts.Saves___Serialization.Progression
 {
@@ -27,52 +27,100 @@ namespace Assets.Scripts.Saves___Serialization.Progression
 
 		public void OnRunFinished(ECharacter character, bool victory, int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E548) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!numRunsByTier.ContainsKey(tier))
+			{
+				numRunsByTier[tier] = 0;
+			}
+			numRunsByTier[tier]++;
+			if (victory)
+			{
+				if (!tierCompletionsWithCharacters.ContainsKey(tier))
+				{
+					tierCompletionsWithCharacters.Add(tier, new HashSet<ECharacter>());
+				}
+				tierCompletionsWithCharacters[tier].Add(character);
+				CompleteTier(tier);
+			}
 		}
 
 		public int GetNumTierRuns(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E7C1) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!numRunsByTier.ContainsKey(tier))
+			{
+				numRunsByTier[tier] = 0;
+			}
+			return numRunsByTier[tier];
 		}
 
 		public List<ECharacter> GetTierCompletionCharacters(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E88F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tierCompletionsWithCharacters.ContainsKey(tier))
+			{
+				tierCompletionsWithCharacters[tier] = new HashSet<ECharacter>();
+			}
+			return tierCompletionsWithCharacters[tier].ToList();
 		}
 
 		public void CompleteTier(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E6C9) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!completedTiers.Contains(tier))
+			{
+				completedTiers.Add(tier);
+				tierNotifications.Add(tier + 1);
+				tierChallengeNotifications.Add(tier);
+			}
 		}
 
 		public bool IsTierCompleted(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E95F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return completedTiers.Contains(tier);
 		}
 
 		public void SetCompletedTime(float time)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222E9C8) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tierFastestTimes.ContainsKey(lastSelectTier) || tierFastestTimes[lastSelectTier] > time)
+			{
+				tierFastestTimes[lastSelectTier] = time;
+			}
 		}
 
 		public void SetKills(int kills)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222EA82) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tierHighscores.ContainsKey(lastSelectTier) || (float)kills > tierHighscores[lastSelectTier])
+			{
+				tierHighscores[lastSelectTier] = kills;
+			}
 		}
 
 		public string GetTierHighscoreString(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222EB69) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tierHighscores.ContainsKey(tier))
+			{
+				return "-";
+			}
+			return "<size=110%><sprite name=skull></size> " + DamageNumbers.FormatDamageNumber(tierHighscores[tier]);
 		}
 
 		public string GetTierFastestTimeString(int tier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222EC93) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!tierFastestTimes.ContainsKey(tier))
+			{
+				return "-";
+			}
+			TimeSpan timeSpan = TimeSpan.FromSeconds(tierFastestTimes[tier]);
+			float num = (float)timeSpan.Seconds + (float)timeSpan.Milliseconds / 1000f;
+			return "<size=110%><sprite name=clock></size> " + string.Format("{0:D2}:{1:00}<size=75%>.{2}</size>", timeSpan.Minutes, Math.Floor(num), (int)(num % 1f * 10f));
 		}
 
 		public MapProgress()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x222EEAD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			tierNotifications = new HashSet<int>();
+			tierChallengeNotifications = new HashSet<int>();
+			completedTiers = new List<int>();
+			tierCompletionsWithCharacters = new Dictionary<int, HashSet<ECharacter>>();
+			numRunsByTier = new Dictionary<int, int>();
+			tierHighscores = new Dictionary<int, float>();
+			tierFastestTimes = new Dictionary<int, float>();
 		}
 	}
 }

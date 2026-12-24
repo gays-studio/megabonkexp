@@ -1,4 +1,11 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -25,27 +32,65 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B1FC3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B20A1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float gold = MyPlayer.Instance.inventory.gold;
+			float num = 0f;
+			if (gold > 1000000f)
+			{
+				num += (gold - 1000000f) / 1000f * damagePer1000Gold_After1m;
+				gold = 1000000f;
+			}
+			if (gold > 200000f)
+			{
+				num += (gold - 200000f) / 1000f * damagePer1000Gold_First1m;
+				gold = 200000f;
+			}
+			if (gold > 10000f)
+			{
+				num += (gold - 10000f) / 1000f * damagePer1000Gold_First200k;
+				gold = 10000f;
+			}
+			return num + gold / 1000f * damagePer1000Gold_First10k;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B2260) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + updateCooldown;
+				float damage = GetDamage();
+				if (!(Mathf.Abs(lastValue - damage) < 0.02f))
+				{
+					StatModifier statModifier = new StatModifier
+					{
+						modification = damage,
+						stat = EStat.DamageMultiplier,
+						modifyType = EStatModifyType.Addition
+					};
+					SetStat(statModifier);
+					lastValue = damage;
+				}
+			}
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2340) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * goldIncreasePerLevel,
+				stat = EStat.GoldIncreaseMultiplier,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B2403) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		public override EPassive GetPassiveType()
@@ -55,12 +100,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B258C) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.GoldIncreaseMultiplier) ?? "");
+			dictionary.Add("value1", $"{goldIncreasePerLevel * 100f}%");
+			dictionary.Add("damage", LocalizationUtility.GetStatName(EStat.DamageMultiplier));
+			dictionary.Add("gold", LocalizationUtility.GetLocalizedString("Other", "GOLD"));
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityStonks()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A8C90) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			goldIncreasePerLevel = 0.01f;
+			damageIncreasePer1000Gold = 0.1f;
+			damagePer1000Gold_First10k = 0.2f;
+			damagePer1000Gold_First200k = 0.085f;
+			damagePer1000Gold_First1m = 0.06f;
+			damagePer1000Gold_After1m = 0.035f;
+			updateCooldown = 1f;
+			lastValue = -1f;
 		}
 	}
 }

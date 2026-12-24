@@ -1,6 +1,6 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Utility;
 using Rewired;
 using Rewired.Integration.UnityUI;
 using UnityEngine;
@@ -61,135 +61,297 @@ public class MyInputManager : MonoBehaviour
 
 	private bool isVerticalEnabled;
 
-	private float vertUiInputDeadzoneEnter;
+	private float vertUiInputDeadzoneEnter = 0.2f;
 
-	private float vertUiInputDeadzoneExit;
+	private float vertUiInputDeadzoneExit = 0.2f;
 
 	private float stoppedInputAtTime;
 
-	private float resumeInputDelay;
+	private float resumeInputDelay = 4f;
 
-	public static Controller currentController
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FF1CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("No IL was generated.");
-		}
-	}
+	public static Controller currentController { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FF33C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		player = GetPlayer();
+		SaveManager.A_SavesLoaded += OnSavesLoaded;
+		CurrentSettings.A_SettingUpdated += OnSettingUpdated;
+		WindowManager.A_WindowOpened += OnWindowOpened;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22FF68B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded -= OnSavesLoaded;
+		CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
+		WindowManager.A_WindowOpened -= OnWindowOpened;
 	}
 
 	private void OnSavesLoaded()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FF8FB) is corrupt (Mismatched instance parameter. Expecting an instance of UserDataStore_FileCustom, actually {'this' (function parameter, type MyInputManager)}) and cannot be created as IL.");
+		userDataStore.UpdatePath();
+		userDataStore.Load();
+		RefreshSpaceNavigation();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23001E2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		CheckCurrentController();
+		WindowUpdate();
+		if (Input.mousePositionDelta.magnitude > 2f)
+		{
+			mouseLastActiveTime = ReInput.time.unscaledTime;
+		}
 	}
 
 	public static bool IsUsingController()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23008F3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Player player = GetPlayer();
+		if (player == null)
+		{
+			return false;
+		}
+		Controller lastActiveController = player.controllers.GetLastActiveController();
+		if (lastActiveController != null)
+		{
+			if (lastActiveController.GetLastTimeActive() < mouseLastActiveTime)
+			{
+				return false;
+			}
+			return lastActiveController.type == ControllerType.Joystick;
+		}
+		return false;
 	}
 
 	private void CheckCurrentController()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300352) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Controller controller = currentController;
+		if (GetPlayer().controllers.joystickCount > 0 && GetPlayer().controllers.GetLastActiveController(ControllerType.Joystick) != null)
+		{
+			controller = GetPlayer().controllers.GetLastActiveController(ControllerType.Joystick);
+		}
+		if (controller != currentController)
+		{
+			SetController(controller);
+		}
+		else if (currentController == null && controller == null && player.controllers.joystickCount > 0)
+		{
+			SetController(player.controllers.Joysticks[0]);
+		}
 	}
 
 	public static Player GetPlayer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FEE93) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!ReInput.isReady)
+		{
+			return null;
+		}
+		if (ReInput.players == null)
+		{
+			return null;
+		}
+		if (player == null)
+		{
+			player = ReInput.players.GetPlayer(0);
+		}
+		return player;
 	}
 
 	public static Controller GetLastActiveController()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FEDFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return player.controllers.GetLastActiveController();
 	}
 
 	public static bool GetButton(string action)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300C41) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetPlayer() == null)
+		{
+			return false;
+		}
+		return GetPlayer().GetButton(action);
 	}
 
 	public static bool GetButtonDown(string action)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300CE1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetPlayer() == null)
+		{
+			return false;
+		}
+		return GetPlayer().GetButtonDown(action);
 	}
 
 	public static bool GetButtonUp(string action)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300D81) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetPlayer() == null)
+		{
+			return false;
+		}
+		return GetPlayer().GetButtonUp(action);
 	}
 
 	public static float GetAxis(string action)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300E21) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetPlayer() == null)
+		{
+			return 0f;
+		}
+		return GetPlayer().GetAxis(action);
 	}
 
 	private void SetController(Controller c)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300A15) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (currentController == c)
+		{
+			MyLogger.LogError("Cant set the same controller twice");
+			return;
+		}
+		currentController = c;
+		A_SetCurrentController?.Invoke(currentController);
 	}
 
 	public static void RefreshSpaceNavigation()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22FF969) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance?.config?.cfControlSettings == null)
+		{
+			return;
+		}
+		bool flag = SaveManager.Instance.config.cfControlSettings.space_navigation == 1;
+		if (flag == isSpaceNavigationActive)
+		{
+			return;
+		}
+		isSpaceNavigationActive = flag;
+		Keyboard keyboard = player.controllers.Keyboard;
+		ControllerMap map = player.controllers.maps.GetMap(keyboard, "UI", "Default");
+		if (map == null)
+		{
+			return;
+		}
+		foreach (ActionElementMap item in map.ElementMapsWithAction("UISubmit"))
+		{
+			if (item.keyCode == KeyCode.Space)
+			{
+				item.enabled = isSpaceNavigationActive;
+			}
+		}
 	}
 
 	public static void RefreshHorizontalNavigationForChests(bool isChestWindowOpen)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2300EDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance?.config?.cfControlSettings == null)
+		{
+			return;
+		}
+		bool flag = SaveManager.Instance.config.cfControlSettings.horizontal_navigation == 1;
+		Keyboard keyboard = player.controllers.Keyboard;
+		ControllerMap map = player.controllers.maps.GetMap(keyboard, "UI", "Default");
+		if (map == null)
+		{
+			return;
+		}
+		foreach (ActionElementMap item in map.ElementMapsWithAction("UIHorizontal"))
+		{
+			if (item.keyCode == KeyCode.D || item.keyCode == KeyCode.A)
+			{
+				item.enabled = !isChestWindowOpen || flag;
+			}
+		}
 	}
 
 	public static bool IsActionBound(string action)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2301704) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Keyboard keyboard = player.controllers.Keyboard;
+		ControllerMap map = player.controllers.maps.GetMap(keyboard, "Default", "Default");
+		if (map == null)
+		{
+			return false;
+		}
+		return map.ElementMapsWithAction(action).Any();
 	}
 
 	private void OnSettingUpdated(string settingName, object o1, object o2)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230193B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "space_navigation")
+		{
+			RefreshSpaceNavigation();
+		}
 	}
 
 	private void OnWindowOpened(Window window)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23019DC) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if ((bool)GameManager.Instance)
+		{
+			float axis = GetAxis(UIVertical);
+			if (isVerticalEnabled && Mathf.Abs(axis) > vertUiInputDeadzoneEnter)
+			{
+				ChangeVerticalUI(false);
+			}
+		}
 	}
 
 	private void WindowUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x230074A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GameManager.Instance == null)
+		{
+			if (!isVerticalEnabled)
+			{
+				ChangeVerticalUI(true);
+			}
+		}
+		else if (!isVerticalEnabled)
+		{
+			if (Time.time >= stoppedInputAtTime + resumeInputDelay)
+			{
+				ChangeVerticalUI(true);
+			}
+			else if (!WindowManager.HasOpenWindow())
+			{
+				ChangeVerticalUI(true);
+			}
+			else
+			{
+				float axis = GetAxis(UIVertical);
+				if (!isVerticalEnabled && Mathf.Abs(axis) < vertUiInputDeadzoneExit)
+				{
+					ChangeVerticalUI(true);
+				}
+			}
+		}
 	}
 
 	private void ChangeVerticalUI(bool active)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2301AC3) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public MyInputManager()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2301B4E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isVerticalEnabled = active;
+		if (active)
+		{
+			rewiredEventSystem.verticalAxis = UIVertical;
+			return;
+		}
+		rewiredEventSystem.verticalAxis = string.Empty;
+		stoppedInputAtTime = Time.time;
 	}
 
 	static MyInputManager()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2301C76) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isSpaceNavigationActive = true;
+		isHorizontalNavigationDuringChestActive = false;
+		Jump = "Jump";
+		JumpBhop = "Jump Bhop";
+		Slide = "Slide";
+		Aim = "Aim";
+		Interact = "Interact";
+		QuickReset = "QuickReset";
+		MapOverlay = "MapOverlay";
+		Wallrun = "Wallrun";
+		MoveHorizontal = "Move Horizontal";
+		MoveVertical = "Move Vertical";
+		LookHorizontal = "Look Horizontal";
+		LookVertical = "Look Vertical";
+		UIHorizontal = "UIHorizontal";
+		UIVertical = "UIVertical";
+		UISubmit = "UISubmit";
+		UICancel = "UICancel";
+		UIAbort = "UIAbort";
+		UIShoulderLeft = "UIShoulderLeft";
+		UIShoulderRight = "UIShoulderRight";
 	}
 }

@@ -1,30 +1,33 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemBrassKnuckles : ItemBase
 	{
-		private float damagePerAmount;
+		private float damagePerAmount = 0.25f;
 
 		private float flatValue;
 
 		private float radius;
 
-		private float baseRadius;
+		private float baseRadius = 8f;
 
-		private float radiusAddPerAmount;
+		private float radiusAddPerAmount = 2f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2286468) is corrupt (FieldRead was null) and cannot be created as IL.");
+			radius = baseRadius + radiusAddPerAmount * (float)amount;
+			flatValue = (float)amount * damagePerAmount;
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2286484) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(dc.enemy.enemyMovement.distanceToTarget > radius))
+			{
+				itemAttackModifier.AddFlat(flatValue);
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -32,9 +35,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemBrassKnuckles(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemBrassKnuckles(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F5F0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -55,12 +58,18 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228658D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"value1",
+					$"+{damagePerAmount * 100f}%"
+				}
+			};
 		}
 	}
 }

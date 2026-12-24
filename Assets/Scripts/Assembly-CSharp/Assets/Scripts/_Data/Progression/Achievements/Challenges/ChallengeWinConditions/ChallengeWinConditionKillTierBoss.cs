@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 using UnityEngine;
 
 namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeWinConditions
@@ -8,22 +8,32 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeWinC
 	{
 		public override void Init(ChallengeData challengeData)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22098C3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			InteractableBossSpawner.A_BossDefeated += OnStageBossDied;
+			FinalFightController.A_BossDefeated += OnStageBossDied;
+			GraveyardBossRoom.A_BossDied += OnGhostBossDied;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2209B73) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			InteractableBossSpawner.A_BossDefeated -= OnStageBossDied;
+			FinalFightController.A_BossDefeated -= OnStageBossDied;
+			GraveyardBossRoom.A_BossDied -= OnGhostBossDied;
 		}
 
 		private void OnStageBossDied(bool didPortalOpen)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2209DAE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsTierFinalStage())
+			{
+				ChallengeCompleted();
+			}
 		}
 
 		private void OnGhostBossDied()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2209E1E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsTierFinalStage())
+			{
+				ChallengeCompleted();
+			}
 		}
 	}
 }

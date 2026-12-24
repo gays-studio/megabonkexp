@@ -1,5 +1,7 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using MilkShake;
 using UnityEngine;
 
@@ -13,7 +15,7 @@ public class PlayerCamera : MonoBehaviour
 		Death = 3
 	}
 
-	public Vector3 offset3rdPerson;
+	public Vector3 offset3rdPerson = new Vector3(0f, 0.5f, 9.5f);
 
 	private float currentBob;
 
@@ -39,7 +41,7 @@ public class PlayerCamera : MonoBehaviour
 
 	private float currentZ;
 
-	private float maxExtraZoomoutDistance;
+	private float maxExtraZoomoutDistance = 15f;
 
 	public bool useCenter;
 
@@ -49,11 +51,11 @@ public class PlayerCamera : MonoBehaviour
 
 	public RenderTexture deathRenderTexture;
 
-	private float deathOffset;
+	private float deathOffset = 4f;
 
 	public static Action<GameObject> A_CameraFadeObjectEnter;
 
-	private float cameraRadius;
+	private float cameraRadius = 1f;
 
 	public float testDist;
 
@@ -64,12 +66,31 @@ public class PlayerCamera : MonoBehaviour
 
 	public void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2182AD1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!inited)
+		{
+			inited = true;
+			if (Instance != null)
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+				return;
+			}
+			Instance = this;
+			defaultZ = offset3rdPerson.z;
+			currentZ = offset3rdPerson.z;
+			PlayerMovement.A_Landed += OnPlayerLanded;
+			CurrentSettings.A_SettingUpdated += OnSettingUpdated;
+			SetFov((int)SaveManager.Instance.config.cfVideoSettings.fov);
+			UpdateZoom();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2183110) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Instance != this))
+		{
+			PlayerMovement.A_Landed -= OnPlayerLanded;
+			CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
+		}
 	}
 
 	private void Start()
@@ -79,125 +100,224 @@ public class PlayerCamera : MonoBehaviour
 
 	private void AdjustCameraFar()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218334D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		camera.farClipPlane = MapController.currentStage.farClipPlane;
 	}
 
 	public ECameraState GetCameraState()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21833C3) is corrupt (Return value is missing) and cannot be created as IL.");
+		return cameraState;
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21833E5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		UpdateBob();
+		if (cameraState == ECameraState.Portal)
+		{
+			PortalCamera();
+		}
+		else if (cameraState == ECameraState.Death)
+		{
+			DeathCam();
+		}
 	}
 
 	private void UpdateBob()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21834C5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		desiredBob = Mathf.Lerp(desiredBob, 0f, Time.deltaTime * 7f);
+		currentBob = Mathf.Lerp(currentBob, desiredBob, Time.deltaTime * 12f);
 	}
 
 	public void SetCameraState(ECameraState state)
 	{
+		cameraState = state;
 	}
 
 	public void CameraInput(Vector3 playerRotation)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2183C89) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (cameraState == ECameraState.Player3rd)
+		{
+			PlayerCam(playerRotation);
+		}
 	}
 
 	public void StartPortalCamera(Transform portal)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2183DDB) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isPortalCameraFocusingPlayer = false;
+		this.portal = portal;
+		base.transform.position = portal.transform.position + portal.forward * 0.25f;
+		base.transform.LookAt(portal);
+		MyPlayer.Instance.playerInput.SetSpawnDirection(VectorExtensions.XZVector(-portal.forward));
 	}
 
 	public void StopPortalCamera()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2183F00) is corrupt (Instance or field is null) and cannot be created as IL.");
+		cameraState = ECameraState.Player3rd;
 	}
 
 	private void PortalCamera()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21838DC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isPortalCameraFocusingPlayer && portal != null)
+		{
+			Vector3 b = portal.position + GetPortalOffsetPosition(portal.forward);
+			base.transform.position = Vector3.Lerp(base.transform.position, b, Time.deltaTime * 0.9f);
+			base.transform.LookAt(portal);
+		}
+		else
+		{
+			base.transform.position = Vector3.Lerp(base.transform.position, GetCameraPosition(), Time.deltaTime * 5f);
+			base.transform.rotation = Quaternion.Lerp(base.transform.rotation, Quaternion.Euler(MyPlayer.Instance.playerInput.cameraRotation), Time.deltaTime * 3f);
+		}
 	}
 
 	public Vector3 GetPortalOffsetPosition(Vector3 portalForward)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2183F89) is corrupt (FieldRead was null) and cannot be created as IL.");
+		return portalForward * (offset3rdPerson.z + 3f) + Vector3.up * offset3rdPerson.y;
 	}
 
 	private void PlayerCam(Vector3 playerRotation)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x2183D2F) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		base.transform.rotation = Quaternion.Euler(playerRotation);
+		base.transform.position = GetCameraPosition();
 	}
 
 	public void MovePositionOnly()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2184838) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.transform.position = GetCameraPosition();
 	}
 
 	private void DeathCam()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2183588) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Vector3 vector = MyPlayer.Instance.transform.position + MyPlayer.Instance.playerRenderer.transform.up * 0.55f;
+		Vector3 up = MyPlayer.Instance.transform.up;
+		Quaternion b = Quaternion.LookRotation(vector - base.transform.position, up);
+		base.transform.rotation = Quaternion.Lerp(base.transform.rotation, b, Time.deltaTime);
+		Vector3 b2 = vector + Vector3.up * 4.5f;
+		base.transform.position = Vector3.Lerp(base.transform.position, b2, Time.deltaTime * 0.5f);
 	}
 
 	private Vector3 GetPlayerHeadPosition()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21848B6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (useCenter)
+		{
+			return MyPlayer.Instance.transform.position;
+		}
+		return GameManager.Instance.GetPlayer().head.position + Vector3.down * 0.5f + Vector3.up * offset3rdPerson.y;
 	}
 
 	private Vector3 GetCameraPosition()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x218402A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 playerHeadPosition = GetPlayerHeadPosition();
+		float num = Get3rdPersonOffset();
+		Vector3 vector = playerHeadPosition - base.transform.forward * num;
+		Vector3 origin = playerHeadPosition - base.transform.forward * cameraRadius;
+		Ray ray = new Ray(origin, (vector - playerHeadPosition).normalized);
+		float num2 = (vector - playerHeadPosition).magnitude - cameraRadius;
+		RaycastHit[] array = Physics.SphereCastAll(ray, cameraRadius, num2, GameManager.Instance.whatIsCameraCollision);
+		float num3 = float.MaxValue;
+		for (int i = 0; i < array.Length; i++)
+		{
+			RaycastHit raycastHit = array[i];
+			if (!raycastHit.collider.gameObject.CompareTag("CameraFade") && !raycastHit.collider.gameObject.CompareTag("CameraIgnore") && !raycastHit.collider.gameObject.CompareTag("Ignore") && !raycastHit.collider.isTrigger && !raycastHit.collider.gameObject.CompareTag("Interactable") && raycastHit.distance < num3)
+			{
+				num = raycastHit.distance;
+				num3 = raycastHit.distance;
+			}
+		}
+		CheckFadeObjects(ray, num2, 6f);
+		currentZ = Mathf.Lerp(currentZ, num, Time.deltaTime * 30f);
+		return playerHeadPosition + Get3rdPersonOffset(currentZ) + GetBobOffset();
 	}
 
 	private void CheckFadeObjects(Ray ray, float distance, float radius)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2184C8F) is corrupt (FieldRead was null) and cannot be created as IL.");
+		ray.origin += ray.direction * (radius + 0.25f);
+		RaycastHit[] array = Physics.SphereCastAll(ray, radius, distance + radius, GameManager.Instance.whatIsCameraCollision);
+		for (int i = 0; i < array.Length; i++)
+		{
+			RaycastHit raycastHit = array[i];
+			if (raycastHit.collider.gameObject.CompareTag("CameraFade"))
+			{
+				A_CameraFadeObjectEnter?.Invoke(raycastHit.collider.gameObject);
+			}
+		}
 	}
 
 	public void DeathCamera()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2184F68) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		deathRenderTexture = new RenderTexture(Screen.width, Screen.height, 24);
+		deathRenderTexture.useMipMap = false;
+		deathRenderTexture.autoGenerateMips = false;
+		deathRenderTexture.format = RenderTextureFormat.ARGB32;
+		deathCamera.targetTexture = deathRenderTexture;
+		deathCamera.gameObject.SetActive(true);
+		cameraState = ECameraState.Death;
 	}
 
 	public void HideDeathCamera()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218505B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		deathCamera.gameObject.SetActive(false);
 	}
 
 	private void OnPlayerLanded(float fallSpeed)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x218508D) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(fallSpeed < 6f))
+		{
+			BobOnce(2f);
+		}
 	}
 
 	private void BobOnce(float strength = 0.5f)
 	{
+		desiredBob = strength;
 	}
 
 	private Vector3 GetBobOffset()
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2184F35) is corrupt (FieldRead was null) and cannot be created as IL.");
+		return Vector3.down * currentBob;
 	}
 
 	private float Get3rdPersonOffset()
 	{
-		throw new AnalysisFailedException("Writing IL for DivideRegByGlobalAction is not implemented.");
+		float num = Mathf.Clamp(MyTime.runTimer / 1320f, 0f, 1.5f);
+		if (MapController.IsFinalBossStage() && !GameManager.Instance.IsFinalBossDead())
+		{
+			num *= 0.5f;
+		}
+		float num2 = maxExtraZoomoutDistance * num;
+		float num3 = 0f;
+		float fieldOfView = camera.fieldOfView;
+		if (fieldOfView < 90f)
+		{
+			num3 = (fieldOfView - 90f) / -5f;
+		}
+		else if (fieldOfView > 90f)
+		{
+			num3 = (fieldOfView - 90f) / -10f;
+		}
+		return offset3rdPerson.z + num2 + num3;
 	}
 
 	private Vector3 Get3rdPersonOffset(float zValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2184E6B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return Vector3.up - base.transform.forward * zValue;
 	}
 
 	private void OnSettingUpdated(string name, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21850F9) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (name == "fov")
+		{
+			SetFov((int)(float)newValue);
+		}
+		if (name == "camera_distance")
+		{
+			SetZoom((float)newValue);
+		}
 	}
 
 	public void SetFov(int fov)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2182E4F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		camera.fieldOfView = fov;
+		deathCamera.fieldOfView = fov;
 	}
 
 	public void SetZoom(float ratio)
@@ -207,11 +327,11 @@ public class PlayerCamera : MonoBehaviour
 
 	private void UpdateZoom()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2182EB6) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public PlayerCamera()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21851EE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null))
+		{
+			float num = defaultZ + SaveManager.Instance.config.cfVideoSettings.camera_distance;
+			currentZ = num;
+			offset3rdPerson.z = num;
+		}
 	}
 }

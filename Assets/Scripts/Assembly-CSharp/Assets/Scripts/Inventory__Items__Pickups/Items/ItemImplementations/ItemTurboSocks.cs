@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -11,12 +12,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A114D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.MoveSpeedMultiplier,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)amount * moveSpeedPerAmount
+			};
+			SetStat(statModifier);
 		}
 
-		public ItemTurboSocks(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemTurboSocks(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A11A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			moveSpeedPerAmount = 0.15f;
 		}
 
 		public override void Init()
@@ -37,7 +45,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -46,12 +54,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A12A8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.MoveSpeedMultiplier) ?? "");
+			dictionary.Add("value1", $"+{moveSpeedPerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

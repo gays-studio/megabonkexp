@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 {
@@ -11,7 +11,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		private bool hasAimableWeapon;
 
-		public Dictionary<EWeapon, WeaponBase> weapons;
+		public Dictionary<EWeapon, WeaponBase> weapons = new Dictionary<EWeapon, WeaponBase>();
 
 		public static Action<WeaponBase> A_WeaponAdded;
 
@@ -21,12 +21,41 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		public void AddWeapon(WeaponData weaponData, List<StatModifier> upgradeOffer)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2269294) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (ChallengesTracker.HasChallengeModifier("no_weapons") || weaponData == null)
+			{
+				return;
+			}
+			if (weapons.ContainsKey(weaponData.eWeapon))
+			{
+				weapons[weaponData.eWeapon].Upgrade(upgradeOffer);
+			}
+			else
+			{
+				WeaponBase value = new WeaponBase(DataManager.Instance.GetWeapon(weaponData.eWeapon));
+				weapons.Add(weaponData.eWeapon, value);
+			}
+			CheckMaxed();
+			if (weaponData.hasCrosshair)
+			{
+				hasAimableWeapon = true;
+			}
+			A_WeaponAdded?.Invoke(weapons[weaponData.eWeapon]);
 		}
 
 		public void ToggleWeapon(EWeapon eWeapon, bool enable)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226960F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (weapons.ContainsKey(eWeapon))
+			{
+				if (enable)
+				{
+					weapons[eWeapon].Enable();
+				}
+				else
+				{
+					weapons[eWeapon].Disable();
+				}
+				A_WeaponToggled?.Invoke(weapons[eWeapon]);
+			}
 		}
 
 		private void RemoveWeapon()
@@ -35,47 +64,79 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		public void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226972D) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			foreach (WeaponBase value in weapons.Values)
+			{
+				value.Use();
+			}
 		}
 
 		public int GetNumWeapons()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225B604) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return weapons.Count;
 		}
 
 		public int GetWeaponLevel(EWeapon eWeapon)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2269875) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!weapons.ContainsKey(eWeapon))
+			{
+				return 0;
+			}
+			return weapons[eWeapon].level;
 		}
 
 		private void CheckMaxed()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22694A7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (KeyValuePair<EWeapon, WeaponBase> weapon in weapons)
+			{
+				if (!IsMaxLevel(weapon.Key))
+				{
+					isMaxed = false;
+					return;
+				}
+			}
+			isMaxed = true;
 		}
 
 		private bool IsMaxLevel(EWeapon eWeapon)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22698F6) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (weapons.ContainsKey(eWeapon))
+			{
+				return weapons[eWeapon].level >= weapons[eWeapon].weaponData.GetMaxLevel();
+			}
+			return false;
 		}
 
 		public bool IsMaxed()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2269A02) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (GetNumWeapons() < InventoryUtility.GetNumAvailableWeaponSlots())
+			{
+				return false;
+			}
+			foreach (KeyValuePair<EWeapon, WeaponBase> weapon in weapons)
+			{
+				if (!IsMaxLevel(weapon.Key))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		public bool HasAimableWeapon()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2269B33) is corrupt (Return value is missing) and cannot be created as IL.");
+			return hasAimableWeapon;
 		}
 
 		public void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2269BBD) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			foreach (WeaponBase value in weapons.Values)
+			{
+				value.Cleanup();
+			}
 		}
 
 		public WeaponInventory()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2269D09) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 	}
 }

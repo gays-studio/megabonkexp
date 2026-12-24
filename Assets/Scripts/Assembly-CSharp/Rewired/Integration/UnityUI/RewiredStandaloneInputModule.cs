@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using Rewired.Components;
+using Rewired.UI;
+using Rewired.Utils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
@@ -16,21 +17,33 @@ namespace Rewired.Integration.UnityUI
 		{
 			public int playerId;
 
-			public List<Rewired.Components.PlayerMouse> playerMice;
+			public List<Rewired.Components.PlayerMouse> playerMice = new List<Rewired.Components.PlayerMouse>();
 
 			public PlayerSetting()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EABF9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 			}
 
 			private PlayerSetting(PlayerSetting other)
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EACD3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				if (other == null)
+				{
+					throw new ArgumentNullException("other");
+				}
+				playerId = other.playerId;
+				playerMice = new List<Rewired.Components.PlayerMouse>();
+				if (other.playerMice == null)
+				{
+					return;
+				}
+				foreach (Rewired.Components.PlayerMouse item in other.playerMice)
+				{
+					playerMice.Add(item);
+				}
 			}
 
 			public PlayerSetting Clone()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EAF0D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				return new PlayerSetting(this);
 			}
 		}
 
@@ -56,7 +69,7 @@ namespace Rewired.Integration.UnityUI
 
 		[SerializeField]
 		[Tooltip("A list of Player Ids that are allowed to control the UI. If Use All Rewired Game Players = True, this list will be ignored.")]
-		private int[] rewiredPlayerIds;
+		private int[] rewiredPlayerIds = new int[1];
 
 		[SerializeField]
 		[Tooltip("Allow only Players with Player.isPlaying = true to control the UI.")]
@@ -64,7 +77,7 @@ namespace Rewired.Integration.UnityUI
 
 		[SerializeField]
 		[Tooltip("Player Mice allowed to interact with the UI. Each Player that owns a Player Mouse must also be allowed to control the UI or the Player Mouse will not function.")]
-		private List<Rewired.Components.PlayerMouse> playerMice;
+		private List<Rewired.Components.PlayerMouse> playerMice = new List<Rewired.Components.PlayerMouse>();
 
 		[SerializeField]
 		[Tooltip("Makes an axis press always move only one UI selection. Enable if you do not want to allow scrolling through UI elements by holding an axis direction.")]
@@ -76,39 +89,39 @@ namespace Rewired.Integration.UnityUI
 
 		[SerializeField]
 		[Tooltip("Id of the horizontal Action for movement (if axis events are used).")]
-		private int horizontalActionId;
+		private int horizontalActionId = -1;
 
 		[SerializeField]
 		[Tooltip("Id of the vertical Action for movement (if axis events are used).")]
-		private int verticalActionId;
+		private int verticalActionId = -1;
 
 		[SerializeField]
 		[Tooltip("Id of the Action used to submit.")]
-		private int submitActionId;
+		private int submitActionId = -1;
 
 		[SerializeField]
 		[Tooltip("Id of the Action used to cancel.")]
-		private int cancelActionId;
+		private int cancelActionId = -1;
 
 		[SerializeField]
 		[Tooltip("Name of the horizontal axis for movement (if axis events are used).")]
-		private string m_HorizontalAxis;
+		private string m_HorizontalAxis = "UIHorizontal";
 
 		[SerializeField]
 		[Tooltip("Name of the vertical axis for movement (if axis events are used).")]
-		private string m_VerticalAxis;
+		private string m_VerticalAxis = "UIVertical";
 
 		[SerializeField]
 		[Tooltip("Name of the action used to submit.")]
-		private string m_SubmitButton;
+		private string m_SubmitButton = "UISubmit";
 
 		[SerializeField]
 		[Tooltip("Name of the action used to cancel.")]
-		private string m_CancelButton;
+		private string m_CancelButton = "UICancel";
 
 		[SerializeField]
 		[Tooltip("Number of selection changes allowed per second when a movement button/axis is held in a direction.")]
-		private float m_InputActionsPerSecond;
+		private float m_InputActionsPerSecond = 10f;
 
 		[SerializeField]
 		[Tooltip("Delay in seconds before vertical/horizontal movement starts repeating continouously when a movement direction is held.")]
@@ -116,23 +129,23 @@ namespace Rewired.Integration.UnityUI
 
 		[SerializeField]
 		[Tooltip("Allows the mouse to be used to select elements.")]
-		private bool m_allowMouseInput;
+		private bool m_allowMouseInput = true;
 
 		[SerializeField]
 		[Tooltip("Allows the mouse to be used to select elements if the device also supports touch control.")]
-		private bool m_allowMouseInputIfTouchSupported;
+		private bool m_allowMouseInputIfTouchSupported = true;
 
 		[SerializeField]
 		[Tooltip("Allows touch input to be used to select elements.")]
-		private bool m_allowTouchInput;
+		private bool m_allowTouchInput = true;
 
 		[SerializeField]
 		[Tooltip("Deselects the current selection on mouse/touch click when the pointer is not over a selectable object.")]
-		private bool m_deselectIfBackgroundClicked;
+		private bool m_deselectIfBackgroundClicked = true;
 
 		[SerializeField]
 		[Tooltip("Deselects the current selection on mouse/touch click before selecting the next object.")]
-		private bool m_deselectBeforeSelecting;
+		private bool m_deselectBeforeSelecting = true;
 
 		[SerializeField]
 		[FormerlySerializedAs("m_AllowActivationOnMobileDevice")]
@@ -157,17 +170,17 @@ namespace Rewired.Integration.UnityUI
 		private int m_ConsecutiveMoveCount;
 
 		[NonSerialized]
-		private bool m_HasFocus;
+		private bool m_HasFocus = true;
 
 		public InputManager_Base RewiredInputManager
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E4987) is corrupt (Return value is missing) and cannot be created as IL.");
+				return rewiredInputManager;
 			}
 			set
 			{
-				throw new AnalysisFailedException("No IL was generated.");
+				rewiredInputManager = value;
 			}
 		}
 
@@ -175,11 +188,16 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E49A6) is corrupt (Return value is missing) and cannot be created as IL.");
+				return useAllRewiredGamePlayers;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E49C3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				bool num = value != useAllRewiredGamePlayers;
+				useAllRewiredGamePlayers = value;
+				if (num)
+				{
+					SetupRewiredVars();
+				}
 			}
 		}
 
@@ -187,11 +205,16 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5046) is corrupt (Return value is missing) and cannot be created as IL.");
+				return useRewiredSystemPlayer;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E5063) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				bool num = value != useRewiredSystemPlayer;
+				useRewiredSystemPlayer = value;
+				if (num)
+				{
+					SetupRewiredVars();
+				}
 			}
 		}
 
@@ -199,11 +222,12 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E50A4) is corrupt (Mismatched instance parameter. Expecting an instance of System.Array, actually {'this' (function parameter, type Rewired.Integration.UnityUI.RewiredStandaloneInputModule)}) and cannot be created as IL.");
+				return (int[])rewiredPlayerIds.Clone();
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E511D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				rewiredPlayerIds = ((value != null) ? ((int[])value.Clone()) : new int[0]);
+				SetupRewiredVars();
 			}
 		}
 
@@ -211,10 +235,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E51B6) is corrupt (Return value is missing) and cannot be created as IL.");
+				return usePlayingPlayersOnly;
 			}
 			set
 			{
+				usePlayingPlayersOnly = value;
 			}
 		}
 
@@ -222,11 +247,19 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21E5210) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				return new List<Rewired.Components.PlayerMouse>(playerMice);
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21E5289) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				if (value == null)
+				{
+					playerMice = new List<Rewired.Components.PlayerMouse>();
+				}
+				else
+				{
+					playerMice = new List<Rewired.Components.PlayerMouse>(value);
+				}
+				SetupRewiredVars();
 			}
 		}
 
@@ -234,10 +267,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E52F6) is corrupt (Return value is missing) and cannot be created as IL.");
+				return moveOneElementPerAxisPress;
 			}
 			set
 			{
+				moveOneElementPerAxisPress = value;
 			}
 		}
 
@@ -245,10 +279,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5316) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_allowMouseInput;
 			}
 			set
 			{
+				m_allowMouseInput = value;
 			}
 		}
 
@@ -256,10 +291,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5336) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_allowMouseInputIfTouchSupported;
 			}
 			set
 			{
+				m_allowMouseInputIfTouchSupported = value;
 			}
 		}
 
@@ -267,10 +303,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5356) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_allowTouchInput;
 			}
 			set
 			{
+				m_allowTouchInput = value;
 			}
 		}
 
@@ -278,10 +315,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5376) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_deselectIfBackgroundClicked;
 			}
 			set
 			{
+				m_deselectIfBackgroundClicked = value;
 			}
 		}
 
@@ -289,10 +327,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5396) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_deselectBeforeSelecting;
 			}
 			set
 			{
+				m_deselectBeforeSelecting = value;
 			}
 		}
 
@@ -300,11 +339,15 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E53B6) is corrupt (Return value is missing) and cannot be created as IL.");
+				return setActionsById;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E53C9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (setActionsById != value)
+				{
+					setActionsById = value;
+					SetupRewiredVars();
+				}
 			}
 		}
 
@@ -312,11 +355,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E53E6) is corrupt (Return value is missing) and cannot be created as IL.");
+				return horizontalActionId;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E541B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (value != horizontalActionId)
+				{
+					horizontalActionId = value;
+					if (ReInput.isReady)
+					{
+						m_HorizontalAxis = ((ReInput.mapping.GetAction(value) != null) ? ReInput.mapping.GetAction(value).name : string.Empty);
+					}
+				}
 			}
 		}
 
@@ -324,11 +374,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5576) is corrupt (Return value is missing) and cannot be created as IL.");
+				return verticalActionId;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E55AB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (value != verticalActionId)
+				{
+					verticalActionId = value;
+					if (ReInput.isReady)
+					{
+						m_VerticalAxis = ((ReInput.mapping.GetAction(value) != null) ? ReInput.mapping.GetAction(value).name : string.Empty);
+					}
+				}
 			}
 		}
 
@@ -336,11 +393,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5706) is corrupt (Return value is missing) and cannot be created as IL.");
+				return submitActionId;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E573B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (value != submitActionId)
+				{
+					submitActionId = value;
+					if (ReInput.isReady)
+					{
+						m_SubmitButton = ((ReInput.mapping.GetAction(value) != null) ? ReInput.mapping.GetAction(value).name : string.Empty);
+					}
+				}
 			}
 		}
 
@@ -348,11 +412,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5896) is corrupt (Return value is missing) and cannot be created as IL.");
+				return cancelActionId;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E58CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (value != cancelActionId)
+				{
+					cancelActionId = value;
+					if (ReInput.isReady)
+					{
+						m_CancelButton = ((ReInput.mapping.GetAction(value) != null) ? ReInput.mapping.GetAction(value).name : string.Empty);
+					}
+				}
 			}
 		}
 
@@ -360,7 +431,19 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E5A24) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (!base.isMouseSupported)
+				{
+					return false;
+				}
+				if (!m_allowMouseInput)
+				{
+					return false;
+				}
+				if (!isTouchSupported)
+				{
+					return true;
+				}
+				return m_allowMouseInputIfTouchSupported;
 			}
 		}
 
@@ -368,7 +451,7 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5A66) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_allowTouchInput;
 			}
 		}
 
@@ -377,10 +460,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5A76) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_ForceModuleActive;
 			}
 			set
 			{
+				m_ForceModuleActive = value;
 			}
 		}
 
@@ -388,10 +472,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5A96) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_ForceModuleActive;
 			}
 			set
 			{
+				m_ForceModuleActive = value;
 			}
 		}
 
@@ -399,10 +484,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5AB8) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_InputActionsPerSecond;
 			}
 			set
 			{
+				m_InputActionsPerSecond = value;
 			}
 		}
 
@@ -410,10 +496,11 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5AD8) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_RepeatDelay;
 			}
 			set
 			{
+				m_RepeatDelay = value;
 			}
 		}
 
@@ -421,11 +508,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5AF7) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_HorizontalAxis;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E5B33) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(m_HorizontalAxis == value))
+				{
+					m_HorizontalAxis = value;
+					if (ReInput.isReady)
+					{
+						horizontalActionId = ReInput.mapping.GetActionId(value);
+					}
+				}
 			}
 		}
 
@@ -433,11 +527,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5C07) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_VerticalAxis;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E5C43) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(m_VerticalAxis == value))
+				{
+					m_VerticalAxis = value;
+					if (ReInput.isReady)
+					{
+						verticalActionId = ReInput.mapping.GetActionId(value);
+					}
+				}
 			}
 		}
 
@@ -445,11 +546,18 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5D17) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_SubmitButton;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E5D53) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(m_SubmitButton == value))
+				{
+					m_SubmitButton = value;
+					if (ReInput.isReady)
+					{
+						submitActionId = ReInput.mapping.GetActionId(value);
+					}
+				}
 			}
 		}
 
@@ -457,27 +565,40 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E5E27) is corrupt (Return value is missing) and cannot be created as IL.");
+				return m_CancelButton;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E5E63) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(m_CancelButton == value))
+				{
+					m_CancelButton = value;
+					if (ReInput.isReady)
+					{
+						cancelActionId = ReInput.mapping.GetActionId(value);
+					}
+				}
 			}
 		}
 
 		private RewiredStandaloneInputModule()
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x21E5FAA) is corrupt (Missing created local or type of array) and cannot be created as IL.");
 		}
 
 		protected override void Awake()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E6125) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			base.Awake();
+			isTouchSupported = base.defaultTouchInputSource.touchSupported;
+			ReInput.InitializedEvent += OnRewiredInitialized;
+			InitializeRewired();
 		}
 
 		public override void UpdateModule()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E6492) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			CheckEditorRecompile();
+			if (!recompiling && ReInput.isReady && !m_HasFocus)
+			{
+				ShouldIgnoreEventsOnNoFocus();
+			}
 		}
 
 		public override bool IsModuleSupported()
@@ -487,12 +608,66 @@ namespace Rewired.Integration.UnityUI
 
 		public override bool ShouldActivateModule()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21E6763) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!base.ShouldActivateModule())
+			{
+				return false;
+			}
+			if (recompiling)
+			{
+				return false;
+			}
+			if (!ReInput.isReady)
+			{
+				return false;
+			}
+			bool flag = m_ForceModuleActive;
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				Player player = ReInput.players.GetPlayer(playerIds[i]);
+				if (player != null && (!usePlayingPlayersOnly || player.isPlaying))
+				{
+					flag |= GetButtonDown(player, submitActionId);
+					flag |= GetButtonDown(player, cancelActionId);
+					if (moveOneElementPerAxisPress)
+					{
+						flag |= GetButtonDown(player, horizontalActionId) || GetNegativeButtonDown(player, horizontalActionId);
+						flag |= GetButtonDown(player, verticalActionId) || GetNegativeButtonDown(player, verticalActionId);
+					}
+					else
+					{
+						flag |= !Mathf.Approximately(GetAxis(player, horizontalActionId), 0f);
+						flag |= !Mathf.Approximately(GetAxis(player, verticalActionId), 0f);
+					}
+				}
+			}
+			if (isMouseSupported)
+			{
+				flag |= DidAnyMouseMove();
+				flag |= GetMouseButtonDownOnAnyMouse(0);
+			}
+			if (isTouchAllowed)
+			{
+				for (int j = 0; j < base.defaultTouchInputSource.touchCount; j++)
+				{
+					Touch touch = base.defaultTouchInputSource.GetTouch(j);
+					flag |= touch.phase == TouchPhase.Began || touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary;
+				}
+			}
+			return flag;
 		}
 
 		public override void ActivateModule()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E723B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (m_HasFocus || !ShouldIgnoreEventsOnNoFocus())
+			{
+				base.ActivateModule();
+				GameObject gameObject = base.eventSystem.currentSelectedGameObject;
+				if (gameObject == null)
+				{
+					gameObject = base.eventSystem.firstSelectedGameObject;
+				}
+				base.eventSystem.SetSelectedGameObject(gameObject, GetBaseEventData());
+			}
 		}
 
 		public override void DeactivateModule()
@@ -503,151 +678,731 @@ namespace Rewired.Integration.UnityUI
 
 		public override void Process()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E7315) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady || (!m_HasFocus && ShouldIgnoreEventsOnNoFocus()) || !base.enabled || !base.gameObject.activeInHierarchy)
+			{
+				return;
+			}
+			bool flag = SendUpdateEventToSelectedObject();
+			if (base.eventSystem.sendNavigationEvents)
+			{
+				if (!flag)
+				{
+					flag |= SendMoveEventToSelectedObject();
+				}
+				if (!flag)
+				{
+					SendSubmitEventToSelectedObject();
+				}
+			}
+			if (!ProcessTouchEvents() && isMouseSupported)
+			{
+				ProcessMouseEvents();
+			}
 		}
 
 		private bool ProcessTouchEvents()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E7CDA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isTouchAllowed)
+			{
+				return false;
+			}
+			for (int i = 0; i < base.defaultTouchInputSource.touchCount; i++)
+			{
+				Touch touch = base.defaultTouchInputSource.GetTouch(i);
+				if (touch.type != TouchType.Indirect)
+				{
+					bool pressed;
+					bool released;
+					PlayerPointerEventData touchPointerEventData = GetTouchPointerEventData(0, 0, touch, out pressed, out released);
+					ProcessTouchPress(touchPointerEventData, pressed, released);
+					if (!released)
+					{
+						ProcessMove(touchPointerEventData);
+						ProcessDrag(touchPointerEventData);
+					}
+					else
+					{
+						RemovePointerData(touchPointerEventData);
+					}
+				}
+			}
+			return base.defaultTouchInputSource.touchCount > 0;
 		}
 
 		private void ProcessTouchPress(PointerEventData pointerEvent, bool pressed, bool released)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E8270) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			GameObject gameObject = pointerEvent.pointerCurrentRaycast.gameObject;
+			if (pressed)
+			{
+				pointerEvent.eligibleForClick = true;
+				pointerEvent.delta = Vector2.zero;
+				pointerEvent.dragging = false;
+				pointerEvent.useDragThreshold = true;
+				pointerEvent.pressPosition = pointerEvent.position;
+				pointerEvent.pointerPressRaycast = pointerEvent.pointerCurrentRaycast;
+				HandleMouseTouchDeselectionOnSelectionChanged(gameObject, pointerEvent);
+				if (pointerEvent.pointerEnter != gameObject)
+				{
+					HandlePointerExitAndEnter(pointerEvent, gameObject);
+					pointerEvent.pointerEnter = gameObject;
+				}
+				GameObject gameObject2 = ExecuteEvents.ExecuteHierarchy(gameObject, pointerEvent, ExecuteEvents.pointerDownHandler);
+				if (gameObject2 == null)
+				{
+					gameObject2 = ExecuteEvents.GetEventHandler<IPointerClickHandler>(gameObject);
+				}
+				double unscaledTime = ReInput.time.unscaledTime;
+				if (gameObject2 == pointerEvent.lastPress)
+				{
+					if (unscaledTime - (double)pointerEvent.clickTime < (double)0.3f)
+					{
+						int clickCount = pointerEvent.clickCount + 1;
+						pointerEvent.clickCount = clickCount;
+					}
+					else
+					{
+						pointerEvent.clickCount = 1;
+					}
+					pointerEvent.clickTime = (float)unscaledTime;
+				}
+				else
+				{
+					pointerEvent.clickCount = 1;
+				}
+				pointerEvent.pointerPress = gameObject2;
+				pointerEvent.rawPointerPress = gameObject;
+				pointerEvent.clickTime = (float)unscaledTime;
+				pointerEvent.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(gameObject);
+				if (pointerEvent.pointerDrag != null)
+				{
+					ExecuteEvents.Execute(pointerEvent.pointerDrag, pointerEvent, ExecuteEvents.initializePotentialDrag);
+				}
+			}
+			if (released)
+			{
+				ExecuteEvents.Execute(pointerEvent.pointerPress, pointerEvent, ExecuteEvents.pointerUpHandler);
+				GameObject eventHandler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(gameObject);
+				if (pointerEvent.pointerPress == eventHandler && pointerEvent.eligibleForClick)
+				{
+					ExecuteEvents.Execute(pointerEvent.pointerPress, pointerEvent, ExecuteEvents.pointerClickHandler);
+				}
+				else if (pointerEvent.pointerDrag != null && pointerEvent.dragging)
+				{
+					ExecuteEvents.ExecuteHierarchy(gameObject, pointerEvent, ExecuteEvents.dropHandler);
+				}
+				pointerEvent.eligibleForClick = false;
+				pointerEvent.pointerPress = null;
+				pointerEvent.rawPointerPress = null;
+				if (pointerEvent.pointerDrag != null && pointerEvent.dragging)
+				{
+					ExecuteEvents.Execute(pointerEvent.pointerDrag, pointerEvent, ExecuteEvents.endDragHandler);
+				}
+				pointerEvent.dragging = false;
+				pointerEvent.pointerDrag = null;
+				if (pointerEvent.pointerDrag != null)
+				{
+					ExecuteEvents.Execute(pointerEvent.pointerDrag, pointerEvent, ExecuteEvents.endDragHandler);
+				}
+				pointerEvent.pointerDrag = null;
+				ExecuteEvents.ExecuteHierarchy(pointerEvent.pointerEnter, pointerEvent, ExecuteEvents.pointerExitHandler);
+				pointerEvent.pointerEnter = null;
+			}
 		}
 
 		private bool SendSubmitEventToSelectedObject()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E79FF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (base.eventSystem.currentSelectedGameObject == null)
+			{
+				return false;
+			}
+			if (recompiling)
+			{
+				return false;
+			}
+			BaseEventData baseEventData = GetBaseEventData();
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				Player player = ReInput.players.GetPlayer(playerIds[i]);
+				if (player != null && (!usePlayingPlayersOnly || player.isPlaying))
+				{
+					if (GetButtonDown(player, submitActionId))
+					{
+						ExecuteEvents.Execute(base.eventSystem.currentSelectedGameObject, baseEventData, ExecuteEvents.submitHandler);
+						break;
+					}
+					if (GetButtonDown(player, cancelActionId))
+					{
+						ExecuteEvents.Execute(base.eventSystem.currentSelectedGameObject, baseEventData, ExecuteEvents.cancelHandler);
+						break;
+					}
+				}
+			}
+			return baseEventData.used;
 		}
 
 		private Vector2 GetRawMoveVector()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21E8DCA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector2 zero = Vector2.zero;
+			if (recompiling)
+			{
+				return zero;
+			}
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				Player player = ReInput.players.GetPlayer(playerIds[i]);
+				if (player == null || (usePlayingPlayersOnly && !player.isPlaying))
+				{
+					continue;
+				}
+				float axis = GetAxis(player, horizontalActionId);
+				float axis2 = GetAxis(player, verticalActionId);
+				if (Mathf.Approximately(axis, 0f))
+				{
+					axis = 0f;
+				}
+				if (Mathf.Approximately(axis2, 0f))
+				{
+					axis2 = 0f;
+				}
+				if (moveOneElementPerAxisPress)
+				{
+					if (GetButtonDown(player, horizontalActionId) && axis > 0f)
+					{
+						zero.x += 1f;
+					}
+					if (GetNegativeButtonDown(player, horizontalActionId) && axis < 0f)
+					{
+						zero.x -= 1f;
+					}
+					if (GetButtonDown(player, verticalActionId) && axis2 > 0f)
+					{
+						zero.y += 1f;
+					}
+					if (GetNegativeButtonDown(player, verticalActionId) && axis2 < 0f)
+					{
+						zero.y -= 1f;
+					}
+				}
+				else
+				{
+					if (GetButton(player, horizontalActionId) && axis > 0f)
+					{
+						zero.x += 1f;
+					}
+					if (GetNegativeButton(player, horizontalActionId) && axis < 0f)
+					{
+						zero.x -= 1f;
+					}
+					if (GetButton(player, verticalActionId) && axis2 > 0f)
+					{
+						zero.y += 1f;
+					}
+					if (GetNegativeButton(player, verticalActionId) && axis2 < 0f)
+					{
+						zero.y -= 1f;
+					}
+				}
+			}
+			return zero;
 		}
 
 		private bool SendMoveEventToSelectedObject()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E7634) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (recompiling)
+			{
+				return false;
+			}
+			double unscaledTime = ReInput.time.unscaledTime;
+			Vector2 rawMoveVector = GetRawMoveVector();
+			if (Mathf.Approximately(rawMoveVector.x, 0f) && Mathf.Approximately(rawMoveVector.y, 0f))
+			{
+				m_ConsecutiveMoveCount = 0;
+				return false;
+			}
+			bool flag = Vector2.Dot(rawMoveVector, m_LastMoveVector) > 0f;
+			bool downHorizontal;
+			bool downVertical;
+			CheckButtonOrKeyMovement(out downHorizontal, out downVertical);
+			AxisEventData axisEventData = null;
+			bool flag2 = downHorizontal || downVertical;
+			if (flag2)
+			{
+				axisEventData = GetAxisEventData(rawMoveVector.x, rawMoveVector.y, 0f);
+				MoveDirection moveDir = axisEventData.moveDir;
+				flag2 = ((moveDir == MoveDirection.Up || moveDir == MoveDirection.Down) && downVertical) || ((moveDir == MoveDirection.Left || moveDir == MoveDirection.Right) && downHorizontal);
+			}
+			if (!flag2)
+			{
+				flag2 = ((!(m_RepeatDelay > 0f)) ? (unscaledTime > m_PrevActionTime + (double)(1f / m_InputActionsPerSecond)) : ((flag && m_ConsecutiveMoveCount == 1) ? (unscaledTime > m_PrevActionTime + (double)m_RepeatDelay) : (unscaledTime > m_PrevActionTime + (double)(1f / m_InputActionsPerSecond))));
+			}
+			if (!flag2)
+			{
+				return false;
+			}
+			if (axisEventData == null)
+			{
+				axisEventData = GetAxisEventData(rawMoveVector.x, rawMoveVector.y, 0f);
+			}
+			if (axisEventData.moveDir != MoveDirection.None)
+			{
+				ExecuteEvents.Execute(base.eventSystem.currentSelectedGameObject, axisEventData, ExecuteEvents.moveHandler);
+				if (!flag)
+				{
+					m_ConsecutiveMoveCount = 0;
+				}
+				if (m_ConsecutiveMoveCount == 0 || !(downHorizontal || downVertical))
+				{
+					m_ConsecutiveMoveCount++;
+				}
+				m_PrevActionTime = unscaledTime;
+				m_LastMoveVector = rawMoveVector;
+			}
+			else
+			{
+				m_ConsecutiveMoveCount = 0;
+			}
+			return axisEventData.used;
 		}
 
 		private void CheckButtonOrKeyMovement(out bool downHorizontal, out bool downVertical)
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21E9236) is corrupt (FieldRead is null) and cannot be created as IL.");
+			downHorizontal = false;
+			downVertical = false;
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				Player player = ReInput.players.GetPlayer(playerIds[i]);
+				if (player != null && (!usePlayingPlayersOnly || player.isPlaying))
+				{
+					downHorizontal |= GetButtonDown(player, horizontalActionId) || GetNegativeButtonDown(player, horizontalActionId);
+					downVertical |= GetButtonDown(player, verticalActionId) || GetNegativeButtonDown(player, verticalActionId);
+				}
+			}
 		}
 
 		private void ProcessMouseEvents()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E8081) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				Player player = ReInput.players.GetPlayer(playerIds[i]);
+				if (player != null && (!usePlayingPlayersOnly || player.isPlaying))
+				{
+					int mouseInputSourceCount = GetMouseInputSourceCount(playerIds[i]);
+					for (int j = 0; j < mouseInputSourceCount; j++)
+					{
+						ProcessMouseEvent(playerIds[i], j);
+					}
+				}
+			}
 		}
 
 		private void ProcessMouseEvent(int playerId, int pointerIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E9412) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			MouseState mousePointerEventData = GetMousePointerEventData(playerId, pointerIndex);
+			if (mousePointerEventData == null)
+			{
+				return;
+			}
+			MouseButtonEventData eventData = mousePointerEventData.GetButtonState(0).eventData;
+			ProcessMousePress(eventData);
+			ProcessMove(eventData.buttonData);
+			ProcessDrag(eventData.buttonData);
+			ProcessMousePress(mousePointerEventData.GetButtonState(1).eventData);
+			ProcessDrag(mousePointerEventData.GetButtonState(1).eventData.buttonData);
+			ProcessMousePress(mousePointerEventData.GetButtonState(2).eventData);
+			ProcessDrag(mousePointerEventData.GetButtonState(2).eventData.buttonData);
+			IMouseInputSource mouseInputSource = GetMouseInputSource(playerId, pointerIndex);
+			if (mouseInputSource != null)
+			{
+				for (int i = 3; i < mouseInputSource.buttonCount; i++)
+				{
+					ProcessMousePress(mousePointerEventData.GetButtonState(i).eventData);
+					ProcessDrag(mousePointerEventData.GetButtonState(i).eventData.buttonData);
+				}
+				if (!Mathf.Approximately(eventData.buttonData.scrollDelta.sqrMagnitude, 0f))
+				{
+					ExecuteEvents.ExecuteHierarchy(ExecuteEvents.GetEventHandler<IScrollHandler>(eventData.buttonData.pointerCurrentRaycast.gameObject), eventData.buttonData, ExecuteEvents.scrollHandler);
+				}
+			}
 		}
 
 		private bool SendUpdateEventToSelectedObject()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E74D3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (base.eventSystem.currentSelectedGameObject == null)
+			{
+				return false;
+			}
+			BaseEventData baseEventData = GetBaseEventData();
+			ExecuteEvents.Execute(base.eventSystem.currentSelectedGameObject, baseEventData, ExecuteEvents.updateSelectedHandler);
+			return baseEventData.used;
 		}
 
 		private void ProcessMousePress(MouseButtonEventData data)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E984C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			PlayerPointerEventData buttonData = data.buttonData;
+			if (GetMouseInputSource(buttonData.playerId, buttonData.inputSourceIndex) == null)
+			{
+				return;
+			}
+			GameObject gameObject = buttonData.pointerCurrentRaycast.gameObject;
+			if (data.PressedThisFrame())
+			{
+				buttonData.eligibleForClick = true;
+				buttonData.delta = Vector2.zero;
+				buttonData.dragging = false;
+				buttonData.useDragThreshold = true;
+				buttonData.pressPosition = buttonData.position;
+				buttonData.pointerPressRaycast = buttonData.pointerCurrentRaycast;
+				HandleMouseTouchDeselectionOnSelectionChanged(gameObject, buttonData);
+				GameObject gameObject2 = ExecuteEvents.ExecuteHierarchy(gameObject, buttonData, ExecuteEvents.pointerDownHandler);
+				if (gameObject2 == null)
+				{
+					gameObject2 = ExecuteEvents.GetEventHandler<IPointerClickHandler>(gameObject);
+				}
+				double unscaledTime = ReInput.time.unscaledTime;
+				if (gameObject2 == buttonData.lastPress)
+				{
+					if (unscaledTime - (double)buttonData.clickTime < (double)0.3f)
+					{
+						int clickCount = buttonData.clickCount + 1;
+						buttonData.clickCount = clickCount;
+					}
+					else
+					{
+						buttonData.clickCount = 1;
+					}
+					buttonData.clickTime = (float)unscaledTime;
+				}
+				else
+				{
+					buttonData.clickCount = 1;
+				}
+				buttonData.pointerPress = gameObject2;
+				buttonData.rawPointerPress = gameObject;
+				buttonData.clickTime = (float)unscaledTime;
+				buttonData.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(gameObject);
+				if (buttonData.pointerDrag != null)
+				{
+					ExecuteEvents.Execute(buttonData.pointerDrag, buttonData, ExecuteEvents.initializePotentialDrag);
+				}
+			}
+			if (data.ReleasedThisFrame())
+			{
+				ExecuteEvents.Execute(buttonData.pointerPress, buttonData, ExecuteEvents.pointerUpHandler);
+				GameObject eventHandler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(gameObject);
+				if (buttonData.pointerPress == eventHandler && buttonData.eligibleForClick)
+				{
+					ExecuteEvents.Execute(buttonData.pointerPress, buttonData, ExecuteEvents.pointerClickHandler);
+				}
+				else if (buttonData.pointerDrag != null && buttonData.dragging)
+				{
+					ExecuteEvents.ExecuteHierarchy(gameObject, buttonData, ExecuteEvents.dropHandler);
+				}
+				buttonData.eligibleForClick = false;
+				buttonData.pointerPress = null;
+				buttonData.rawPointerPress = null;
+				if (buttonData.pointerDrag != null && buttonData.dragging)
+				{
+					ExecuteEvents.Execute(buttonData.pointerDrag, buttonData, ExecuteEvents.endDragHandler);
+				}
+				buttonData.dragging = false;
+				buttonData.pointerDrag = null;
+				if (gameObject != buttonData.pointerEnter)
+				{
+					HandlePointerExitAndEnter(buttonData, null);
+					HandlePointerExitAndEnter(buttonData, gameObject);
+				}
+			}
 		}
 
 		private void HandleMouseTouchDeselectionOnSelectionChanged(GameObject currentOverGo, BaseEventData pointerEvent)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E8BFF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (m_deselectIfBackgroundClicked && m_deselectBeforeSelecting)
+			{
+				DeselectIfSelectionChanged(currentOverGo, pointerEvent);
+				return;
+			}
+			GameObject eventHandler = ExecuteEvents.GetEventHandler<ISelectHandler>(currentOverGo);
+			if (m_deselectIfBackgroundClicked)
+			{
+				if (eventHandler != base.eventSystem.currentSelectedGameObject && eventHandler != null)
+				{
+					base.eventSystem.SetSelectedGameObject(null, pointerEvent);
+				}
+			}
+			else if (m_deselectBeforeSelecting && eventHandler != null && eventHandler != base.eventSystem.currentSelectedGameObject)
+			{
+				base.eventSystem.SetSelectedGameObject(null, pointerEvent);
+			}
 		}
 
 		private void OnApplicationFocus(bool hasFocus)
 		{
+			m_HasFocus = hasFocus;
 		}
 
 		private bool ShouldIgnoreEventsOnNoFocus()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E661B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady)
+			{
+				return true;
+			}
+			return ReInput.configuration.ignoreInputWhenAppNotInFocus;
 		}
 
 		protected override void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EA0C8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			base.OnDestroy();
+			ReInput.InitializedEvent -= OnRewiredInitialized;
+			ReInput.ShutDownEvent -= OnRewiredShutDown;
+			ReInput.EditorRecompileEvent -= OnEditorRecompile;
 		}
 
 		protected override bool IsDefaultPlayer(int playerId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EA1A3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (playerIds == null)
+			{
+				return false;
+			}
+			if (!ReInput.isReady)
+			{
+				return false;
+			}
+			for (int i = 0; i < 3; i++)
+			{
+				for (int j = 0; j < playerIds.Length; j++)
+				{
+					Player player = ReInput.players.GetPlayer(playerIds[j]);
+					if (player != null && (i >= 1 || !usePlayingPlayersOnly || player.isPlaying) && (i >= 2 || player.controllers.hasMouse))
+					{
+						return playerIds[j] == playerId;
+					}
+				}
+			}
+			return false;
 		}
 
 		private void InitializeRewired()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E626B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady)
+			{
+				Debug.LogError("Rewired is not initialized! Are you missing a Rewired Input Manager in your scene?");
+				return;
+			}
+			ReInput.ShutDownEvent -= OnRewiredShutDown;
+			ReInput.ShutDownEvent += OnRewiredShutDown;
+			ReInput.EditorRecompileEvent -= OnEditorRecompile;
+			ReInput.EditorRecompileEvent += OnEditorRecompile;
+			SetupRewiredVars();
 		}
 
 		private void SetupRewiredVars()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E49FD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady)
+			{
+				return;
+			}
+			SetUpRewiredActions();
+			if (useAllRewiredGamePlayers)
+			{
+				IList<Player> list = (useRewiredSystemPlayer ? ReInput.players.AllPlayers : ReInput.players.Players);
+				playerIds = new int[list.Count];
+				for (int i = 0; i < list.Count; i++)
+				{
+					playerIds[i] = list[i].id;
+				}
+			}
+			else
+			{
+				bool flag = false;
+				List<int> list2 = new List<int>(rewiredPlayerIds.Length + 1);
+				for (int j = 0; j < rewiredPlayerIds.Length; j++)
+				{
+					Player player = ReInput.players.GetPlayer(rewiredPlayerIds[j]);
+					if (player != null && !list2.Contains(player.id))
+					{
+						list2.Add(player.id);
+						if (player.id == 9999999)
+						{
+							flag = true;
+						}
+					}
+				}
+				if (useRewiredSystemPlayer && !flag)
+				{
+					list2.Insert(0, ReInput.players.GetSystemPlayer().id);
+				}
+				playerIds = list2.ToArray();
+			}
+			SetUpRewiredPlayerMice();
 		}
 
 		private void SetUpRewiredPlayerMice()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EA88C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady)
+			{
+				return;
+			}
+			ClearMouseInputSources();
+			for (int i = 0; i < playerMice.Count; i++)
+			{
+				Rewired.Components.PlayerMouse playerMouse = playerMice[i];
+				if (!UnityTools.IsNullOrDestroyed(playerMouse))
+				{
+					AddMouseInputSource(playerMouse);
+				}
+			}
 		}
 
 		private void SetUpRewiredActions()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EA496) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ReInput.isReady)
+			{
+				return;
+			}
+			if (!setActionsById)
+			{
+				horizontalActionId = ReInput.mapping.GetActionId(m_HorizontalAxis);
+				verticalActionId = ReInput.mapping.GetActionId(m_VerticalAxis);
+				submitActionId = ReInput.mapping.GetActionId(m_SubmitButton);
+				cancelActionId = ReInput.mapping.GetActionId(m_CancelButton);
+				return;
+			}
+			InputAction action = ReInput.mapping.GetAction(horizontalActionId);
+			m_HorizontalAxis = ((action != null) ? action.name : string.Empty);
+			if (action == null)
+			{
+				horizontalActionId = -1;
+			}
+			action = ReInput.mapping.GetAction(verticalActionId);
+			m_VerticalAxis = ((action != null) ? action.name : string.Empty);
+			if (action == null)
+			{
+				verticalActionId = -1;
+			}
+			action = ReInput.mapping.GetAction(submitActionId);
+			m_SubmitButton = ((action != null) ? action.name : string.Empty);
+			if (action == null)
+			{
+				submitActionId = -1;
+			}
+			action = ReInput.mapping.GetAction(cancelActionId);
+			m_CancelButton = ((action != null) ? action.name : string.Empty);
+			if (action == null)
+			{
+				cancelActionId = -1;
+			}
 		}
 
 		private bool GetButton(Player player, int actionId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E91A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionId < 0)
+			{
+				return false;
+			}
+			return player.GetButton(actionId);
 		}
 
 		private bool GetButtonDown(Player player, int actionId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E6DF8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionId < 0)
+			{
+				return false;
+			}
+			return player.GetButtonDown(actionId);
 		}
 
 		private bool GetNegativeButton(Player player, int actionId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E91C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionId < 0)
+			{
+				return false;
+			}
+			return player.GetNegativeButton(actionId);
 		}
 
 		private bool GetNegativeButtonDown(Player player, int actionId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E6E18) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionId < 0)
+			{
+				return false;
+			}
+			return player.GetNegativeButtonDown(actionId);
 		}
 
 		private float GetAxis(Player player, int actionId)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E6E38) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionId < 0)
+			{
+				return 0f;
+			}
+			return player.GetAxis(actionId);
 		}
 
 		private void CheckEditorRecompile()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E655A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (recompiling && ReInput.isReady)
+			{
+				recompiling = false;
+				InitializeRewired();
+			}
 		}
 
 		private void OnEditorRecompile()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21EAA64) is corrupt (Instance or field is null) and cannot be created as IL.");
+			recompiling = true;
+			ClearRewiredVars();
 		}
 
 		private void ClearRewiredVars()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EAADE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Array.Clear(playerIds, 0, playerIds.Length);
+			ClearMouseInputSources();
 		}
 
 		private bool DidAnyMouseMove()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E6EA0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				int playerId = playerIds[i];
+				Player player = ReInput.players.GetPlayer(playerId);
+				if (player == null || (usePlayingPlayersOnly && !player.isPlaying))
+				{
+					continue;
+				}
+				int mouseInputSourceCount = GetMouseInputSourceCount(playerId);
+				for (int j = 0; j < mouseInputSourceCount; j++)
+				{
+					IMouseInputSource mouseInputSource = GetMouseInputSource(playerId, j);
+					if (mouseInputSource != null && mouseInputSource.screenPositionDelta.sqrMagnitude > 0f)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
 		}
 
 		private bool GetMouseButtonDownOnAnyMouse(int buttonIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E7084) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < playerIds.Length; i++)
+			{
+				int playerId = playerIds[i];
+				Player player = ReInput.players.GetPlayer(playerId);
+				if (player == null || (usePlayingPlayersOnly && !player.isPlaying))
+				{
+					continue;
+				}
+				int mouseInputSourceCount = GetMouseInputSourceCount(playerId);
+				for (int j = 0; j < mouseInputSourceCount; j++)
+				{
+					IMouseInputSource mouseInputSource = GetMouseInputSource(playerId, j);
+					if (mouseInputSource != null && mouseInputSource.GetButtonDown(buttonIndex))
+					{
+						return true;
+					}
+				}
+			}
+			return false;
 		}
 
 		private void OnRewiredInitialized()
@@ -657,7 +1412,7 @@ namespace Rewired.Integration.UnityUI
 
 		private void OnRewiredShutDown()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EAB5E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			ClearRewiredVars();
 		}
 	}
 }

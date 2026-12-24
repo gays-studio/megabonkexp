@@ -1,47 +1,80 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGlovesPower : ItemBase
 	{
-		private float knockbackForce;
+		private float knockbackForce = 9999f;
 
-		public float procChancePerAmount;
+		public float procChancePerAmount = 0.08f;
 
 		private float procChance;
 
-		private float baseDamageMultiplier;
+		private float baseDamageMultiplier = 1.25f;
 
-		private float radiusPerAmount;
+		private float radiusPerAmount = 5f;
 
-		private float radius;
+		private float radius = 9f;
 
 		private static string damageSource;
 
-		private DamageContainer reuseDc;
+		private DamageContainer reuseDc = new DamageContainer(0f, damageSource);
 
 		private EffectPlayer fx;
 
 		private float readyAtTime;
 
-		private float cooldown;
+		private float cooldown = 1f;
 
-		public ItemGlovesPower(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGlovesPower(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2291EA4) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2291F89) is corrupt (FieldRead was null) and cannot be created as IL.");
+			cooldown = Mathf.Clamp(3.2f - (float)amount * 0.2f, 0.2f, 1.5f);
+			radius = 10f + (float)amount * radiusPerAmount;
+			procChance = StatScaling.HyperbolicScaling((float)amount * procChancePerAmount);
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229208E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time < readyAtTime || !ItemUtility.TryProc(dc.procCoefficient, procChance))
+			{
+				return;
+			}
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, dc.enemy.transform.position, radius, out var buffer);
+			if (enemiesInRadiusSafe <= 0)
+			{
+				return;
+			}
+			readyAtTime = MyTime.time + cooldown;
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					Vector3 direction = enemy.transform.position - MyPlayer.Instance.transform.position;
+					reuseDc = WeaponUtility.GetDamageContainer(reuseDc, GetDamage(), 0f, damageSource, direction, enemy);
+					reuseDc.knockback = knockbackForce;
+					enemy.DamageFromPlayerOther(reuseDc);
+				}
+			}
+			if (fx == null)
+			{
+				fx = UnityEngine.Object.Instantiate(EffectManager.Instance.glovePower).GetComponent<EffectPlayer>();
+				fx.transform.SetParent(MyPlayer.Instance.feet);
+				fx.transform.localPosition = Vector3.up * 0.01f;
+			}
+			fx.transform.localScale = Vector3.one * radius;
+			fx.Play();
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -51,12 +84,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2292670) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return baseDamageMultiplier * (float)amount * MyPlayer.Instance.GetBaseDamage();
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22926FD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object> { 
+			{
+				"chance",
+				$"{procChancePerAmount * 100f}%"
+			} };
 		}
 
 		public override void Init()
@@ -77,12 +114,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		static ItemGlovesPower()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2292830) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.GlovePower.ToString();
 		}
 	}
 }

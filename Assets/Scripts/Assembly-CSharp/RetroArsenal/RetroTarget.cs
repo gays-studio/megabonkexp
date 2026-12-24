@@ -1,131 +1,10 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace RetroArsenal
 {
 	public class RetroTarget : MonoBehaviour
 	{
-		[CompilerGenerated]
-		private sealed class _003CRespawn_003Ed__14 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public RetroTarget _003C_003E4__this;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F9604) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F9654) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CRespawn_003Ed__14(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F957D) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F9620) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
-		[CompilerGenerated]
-		private sealed class _003CSquashAndStretch_003Ed__16 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public RetroTarget _003C_003E4__this;
-
-			private float _003CtimeElapsed_003E5__2;
-
-			private Vector3 _003CstartScale_003E5__3;
-
-			private Vector3 _003CendScale_003E5__4;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F99D4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F9A24) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CSquashAndStretch_003Ed__16(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x22F967B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F99F0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
 		public TargetEffects effects;
 
 		[Header("General Settings")]
@@ -154,39 +33,106 @@ namespace RetroArsenal
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8ED5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			targetRenderer = GetComponent<Renderer>();
+			targetCollider = GetComponent<Collider>();
+			audioSource = GetComponent<AudioSource>();
+			originalScale = base.transform.localScale;
 		}
 
 		private void SpawnTarget()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8FAA) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Renderer, actually {'this' (function parameter, type RetroArsenal.RetroTarget)}) and cannot be created as IL.");
+			targetRenderer.enabled = true;
+			targetCollider.enabled = true;
+			if ((bool)effects.respawnParticle)
+			{
+				UnityEngine.Object.Destroy(UnityEngine.Object.Instantiate(effects.respawnParticle, base.transform.position, base.transform.rotation), 3.5f);
+			}
+			if ((bool)effects.respawnSound && (bool)audioSource)
+			{
+				audioSource.PlayOneShot(effects.respawnSound);
+			}
+			currentHits = 0;
 		}
 
-		[IteratorStateMachine(typeof(_003CRespawn_003Ed__14))]
 		private IEnumerator Respawn()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F916D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			yield return new WaitForSeconds(respawnTime);
+			SpawnTarget();
 		}
 
 		public void OnHit()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22F7F0A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			currentHits++;
+			if (currentHits >= hitsToDestroy)
+			{
+				DestroyTarget();
+				return;
+			}
+			if ((bool)effects.hitParticle)
+			{
+				UnityEngine.Object.Destroy(UnityEngine.Object.Instantiate(effects.hitParticle, base.transform.position, base.transform.rotation), 2f);
+			}
+			if (enableSquashAndStretch)
+			{
+				StartCoroutine(SquashAndStretch());
+			}
 		}
 
-		[IteratorStateMachine(typeof(_003CSquashAndStretch_003Ed__16))]
 		private IEnumerator SquashAndStretch()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F949D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			float timeElapsed = 0f;
+			Vector3 startScale = base.transform.localScale;
+			Vector3 endScale = squashScale;
+			while (timeElapsed < duration)
+			{
+				base.transform.localScale = Vector3.Lerp(startScale, endScale, timeElapsed / duration);
+				timeElapsed += Time.deltaTime;
+				yield return null;
+			}
+			timeElapsed = 0f;
+			startScale = endScale;
+			endScale = stretchScale;
+			while (timeElapsed < duration)
+			{
+				base.transform.localScale = Vector3.Lerp(startScale, endScale, timeElapsed / duration);
+				timeElapsed += Time.deltaTime;
+				yield return null;
+			}
+			timeElapsed = 0f;
+			startScale = endScale;
+			endScale = originalScale;
+			while (timeElapsed < duration)
+			{
+				base.transform.localScale = Vector3.Lerp(startScale, endScale, timeElapsed / duration);
+				timeElapsed += Time.deltaTime;
+				yield return null;
+			}
 		}
 
 		private void DestroyTarget()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F9223) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (effects.deathParticles.Count > 0)
+			{
+				GameObject original = ((effects.deathParticles.Count == 1) ? effects.deathParticles[0] : effects.deathParticles[UnityEngine.Random.Range(0, effects.deathParticles.Count)]);
+				UnityEngine.Object.Destroy(UnityEngine.Object.Instantiate(original, base.transform.position, base.transform.rotation), 2f);
+			}
+			targetRenderer.enabled = false;
+			targetCollider.enabled = false;
+			if ((bool)effects.destroySound && (bool)audioSource)
+			{
+				audioSource.PlayOneShot(effects.destroySound);
+			}
+			StartCoroutine(Respawn());
 		}
 
 		public RetroTarget()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F950E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			hitsToDestroy = 5;
+			respawnTime = 3f;
+			enableSquashAndStretch = true;
+			duration = 0.07f;
+			squashScale = new Vector3(0.8f, 1.2f, 1f);
+			stretchScale = new Vector3(1.2f, 0.8f, 1f);
 		}
 	}
 }

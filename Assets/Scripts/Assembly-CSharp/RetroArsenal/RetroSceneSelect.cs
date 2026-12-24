@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace RetroArsenal
 {
@@ -13,37 +13,37 @@ namespace RetroArsenal
 
 		public void CBLoadSceneBeams()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8B5E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Beams");
 		}
 
 		public void CBLoadSceneEmojis()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8BBE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Emojis");
 		}
 
 		public void CBLoadSceneExplosions()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8C1E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Explosions");
 		}
 
 		public void CBLoadSceneLibrary()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8C7E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Library");
 		}
 
 		public void CBLoadSceneLoot()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8CDE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Loot");
 		}
 
 		public void CBLoadSceneMissiles()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8D3E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Missiles");
 		}
 
 		public void CBLoadScenePowerups()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F8D9E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SceneManager.LoadScene("R_Powerups");
 		}
 
 		private void Update()

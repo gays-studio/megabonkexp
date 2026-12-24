@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Assets.Scripts.UI
 {
@@ -7,7 +7,14 @@ namespace Assets.Scripts.UI
 	{
 		public static void RebuildUi(Transform root)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2210141) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			LayoutGroup[] componentsInChildren = root.GetComponentsInChildren<LayoutGroup>();
+			for (int num = componentsInChildren.Length - 1; num >= 0; num--)
+			{
+				componentsInChildren[num].CalculateLayoutInputHorizontal();
+				componentsInChildren[num].CalculateLayoutInputVertical();
+				LayoutRebuilder.ForceRebuildLayoutImmediate(componentsInChildren[num].transform as RectTransform);
+			}
+			LayoutRebuilder.ForceRebuildLayoutImmediate(root.GetComponent<RectTransform>());
 		}
 	}
 }

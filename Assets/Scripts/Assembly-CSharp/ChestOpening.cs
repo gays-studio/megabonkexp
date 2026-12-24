@@ -1,133 +1,18 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using System.Linq;
+using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.UI;
+using Utility;
 
 public class ChestOpening : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CAnimateEffects_003Ed__54 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public ChestOpening _003C_003E4__this;
-
-		public ItemData itemData;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2187B84) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2187BD4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CAnimateEffects_003Ed__54(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x2187659) is corrupt (Local il2cppMethodInfo is a function parameter but is missing its parameter definition) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2187BA0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CAnimateOpening_003Ed__48 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public ChestOpening _003C_003E4__this;
-
-		public ItemData itemData;
-
-		private float _003Ctimer_003E5__2;
-
-		private float _003CwaitTime_003E5__3;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21883B4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2188404) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CAnimateOpening_003Ed__48(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x2187C6D) is corrupt (Local il2cppMethodInfo is a function parameter but is missing its parameter definition) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21883D0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public SkinnedMeshRenderer chestRenderer;
 
 	public Animator chestAnimator;
@@ -184,7 +69,7 @@ public class ChestOpening : MonoBehaviour
 
 	public Material matGhost;
 
-	public Camera cam;
+	public UnityEngine.Camera cam;
 
 	public static Action<ItemData> A_ChestFinished;
 
@@ -200,7 +85,7 @@ public class ChestOpening : MonoBehaviour
 
 	private float nextIconUpdate;
 
-	private Vector3 desiredPosition;
+	private Vector3 desiredPosition = new Vector3(0f, 2.5f, 0f);
 
 	public GameObject fxCommon;
 
@@ -220,46 +105,264 @@ public class ChestOpening : MonoBehaviour
 
 	private bool skipped;
 
-	private float desiredFov;
+	private float desiredFov = 40f;
 
-	private float defaultFov;
+	private float defaultFov = 40f;
 
-	private float timeBetweenTiers;
+	private float timeBetweenTiers = 0.32f;
 
 	public void SetChest(EChest chestType)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x218684A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.gameObject.SetActive(value: true);
+		SetRender(chestType);
+		spinning = false;
+		opened = false;
+		itemIcon.transform.localPosition = Vector3.zero;
+		itemIcon.transform.localScale = Vector3.zero;
+		fxFinal.SetActive(value: false);
+		backgroundParticles.SetActive(value: false);
+		itemShine.gameObject.SetActive(value: false);
+		chestAnimator.Play("Intro", 0, 0f);
 	}
 
 	private void SetRender(EChest chest)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x21869B4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (chest)
+		{
+		case EChest.Normal:
+			chestRenderer.sharedMesh = meshNormal;
+			chestRenderer.sharedMaterial = matNormal;
+			break;
+		case EChest.Corrupt:
+			chestRenderer.sharedMesh = meshEvil;
+			chestRenderer.sharedMaterial = matEvil;
+			break;
+		case EChest.Free:
+			chestRenderer.sharedMesh = meshFree;
+			chestRenderer.sharedMaterial = matFree;
+			break;
+		case EChest.FreeCrypt:
+			chestRenderer.sharedMesh = meshFree;
+			chestRenderer.sharedMaterial = matFreeCrypt;
+			break;
+		case EChest.Ghost:
+			chestRenderer.sharedMesh = meshNormal;
+			chestRenderer.sharedMaterial = matGhost;
+			break;
+		}
 	}
 
 	public void OpenChest(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2186B89) is corrupt (Instance or field is null) and cannot be created as IL.");
+		canSkip = false;
+		skipped = false;
+		this.itemData = itemData;
+		chestAnimator.Play("Open");
+		StartCoroutine(AnimateOpening(itemData));
+		rollingItems = RunUnlockables.availableItems[itemData.rarity].ToList();
+		if (rollingItems.Count >= 3)
+		{
+			rollingItems.Remove(itemData);
+		}
+		rollingItems = rollingItems.OrderBy((ItemData x) => MyRandom.random.Next()).ToList();
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2186ED4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (canSkip && SaveManager.Instance?.config != null && (MyInputManager.GetButtonDown(MyInputManager.Interact) || Input.GetMouseButtonDown(0)))
+		{
+			skipped = true;
+		}
+		if (opened)
+		{
+			float num = 1f;
+			if (itemData.rarity == EItemRarity.Common)
+			{
+				num = 2f;
+			}
+			else if (itemData.rarity == EItemRarity.Rare)
+			{
+				num = 1.4f;
+			}
+			itemIcon.transform.localPosition = Vector3.Lerp(itemIcon.transform.localPosition, desiredPosition, Time.deltaTime * num);
+			itemIcon.transform.localScale = Vector3.Lerp(itemIcon.transform.localScale, Vector3.one, Time.deltaTime * num);
+		}
+		if (spinning && Time.time > nextIconUpdate)
+		{
+			if (rollingItems.Count == 1)
+			{
+				itemIcon.texture = rollingItems[0].GetIcon();
+			}
+			else
+			{
+				nextIconUpdate = Time.time + 0.06f;
+				itemIcon.texture = rollingItems[index++ % rollingItems.Count].GetIcon();
+			}
+		}
+		desiredFov = Mathf.Lerp(desiredFov, defaultFov, Time.deltaTime * 14f);
+		cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, desiredFov, Time.deltaTime * 15f);
 	}
 
-	[IteratorStateMachine(typeof(_003CAnimateOpening_003Ed__48))]
 	private IEnumerator AnimateOpening(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2186E31) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return AnimateEffects(itemData);
+		particlesCoinsParent.SetActive(value: true);
+		ParticleSystem[] array = psChestEmission;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].enableEmission = true;
+		}
+		if (SaveManager.Instance?.progression != null && MyStats.GetStat(EMyStat.chestsOpened.ToString()) > 10f)
+		{
+			canSkip = true;
+		}
+		float timer = 0f;
+		float waitTime = 1.5f;
+		switch (itemData.rarity)
+		{
+		case EItemRarity.Common:
+			waitTime = 1.5f;
+			break;
+		case EItemRarity.Rare:
+			waitTime = 2.26f;
+			break;
+		case EItemRarity.Epic:
+			waitTime = 3.005f;
+			break;
+		case EItemRarity.Legendary:
+			waitTime = 3.005f;
+			break;
+		case EItemRarity.Corrupted:
+			waitTime = 3.005f;
+			break;
+		}
+		ControllerShaker.Shake(1, 0.15f, waitTime);
+		while (timer < waitTime)
+		{
+			if (skipped)
+			{
+				sfxBuildup.Stop();
+				switch (itemData.rarity)
+				{
+				case EItemRarity.Common:
+					sfxBuildup.clip = skipCommon;
+					break;
+				case EItemRarity.Rare:
+					sfxBuildup.clip = skipRare;
+					break;
+				case EItemRarity.Epic:
+					sfxBuildup.clip = skipEpic;
+					break;
+				case EItemRarity.Legendary:
+					sfxBuildup.clip = skipLegendary;
+					break;
+				}
+				sfxBuildup.Play();
+				break;
+			}
+			timer += Time.deltaTime;
+			yield return null;
+		}
+		canSkip = false;
+		fxFinal.SetActive(value: true);
+		spinning = false;
+		itemShine.startColor = MyColorUtility.GetItemRarityColor(itemData.rarity);
+		itemShine.gameObject.SetActive(value: true);
+		fxCommon.SetActive(value: false);
+		itemIcon.texture = itemData.icon;
+		array = psChestEmission;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].enableEmission = false;
+		}
+		yield return new WaitForSeconds(0.1f);
+		itemIcon.transform.localScale = Vector3.one * 1.75f;
+		fxCommon.SetActive(value: false);
+		fxRare.SetActive(value: false);
+		fxEpic.SetActive(value: false);
+		fxLegendary.SetActive(value: false);
+		fxCorrupted.SetActive(value: false);
+		chestAnimator.Play("OpenedBounce", 0, 0f);
+		backgroundGlow.enableEmission = false;
+		desiredFov = 10f;
+		A_ChestFinished?.Invoke(itemData);
+		yield return new WaitForSeconds(1f);
 	}
 
-	[IteratorStateMachine(typeof(_003CAnimateEffects_003Ed__54))]
 	private IEnumerator AnimateEffects(ItemData itemData)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2187451) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-	}
-
-	public ChestOpening()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21874D1) is corrupt (Instance or field is null) and cannot be created as IL.");
+		sfxOpen.Play();
+		yield return new WaitForSeconds(0.4f);
+		if (itemData.rarity == EItemRarity.Corrupted)
+		{
+			fxCorrupted.SetActive(value: true);
+			chestAnimator.Play("OpenedBounce", 0, 0f);
+			desiredFov = 35f;
+		}
+		else
+		{
+			fxCommon.SetActive(value: true);
+			chestAnimator.Play("OpenedBounce", 0, 0f);
+			desiredFov = 35f;
+			if (itemData.rarity != EItemRarity.Common)
+			{
+				yield return new WaitForSeconds(timeBetweenTiers);
+			}
+			if (itemData.rarity >= EItemRarity.Rare)
+			{
+				fxCommon.SetActive(value: false);
+				fxRare.SetActive(value: true);
+				chestAnimator.Play("OpenedBounce", 0, 0f);
+				desiredFov = 35f;
+				if (itemData.rarity != EItemRarity.Rare)
+				{
+					yield return new WaitForSeconds(timeBetweenTiers);
+				}
+			}
+			if (itemData.rarity >= EItemRarity.Epic)
+			{
+				fxRare.SetActive(value: false);
+				fxEpic.SetActive(value: true);
+				chestAnimator.Play("OpenedBounce", 0, 0f);
+				desiredFov = 35f;
+				if (itemData.rarity != EItemRarity.Epic)
+				{
+					yield return new WaitForSeconds(timeBetweenTiers);
+				}
+			}
+			if (itemData.rarity >= EItemRarity.Legendary)
+			{
+				fxEpic.SetActive(value: false);
+				fxLegendary.SetActive(value: true);
+				desiredFov = 35f;
+				chestAnimator.Play("OpenedBounce", 0, 0f);
+			}
+		}
+		if (itemData.rarity == EItemRarity.Common)
+		{
+			sfxBuildup.clip = buildupCommon;
+		}
+		else if (itemData.rarity == EItemRarity.Rare)
+		{
+			sfxBuildup.clip = buildupRare;
+		}
+		else if (itemData.rarity == EItemRarity.Epic)
+		{
+			sfxBuildup.clip = buildupEpic;
+		}
+		else
+		{
+			sfxBuildup.clip = buildupLegendary;
+		}
+		if (itemData.rarity == EItemRarity.Corrupted)
+		{
+			sfxBuildup.clip = buildupLegendary;
+		}
+		sfxBuildup.Play();
+		spinning = true;
+		opened = true;
+		backgroundParticles.SetActive(value: true);
+		backgroundGlow.enableEmission = true;
+		yield return null;
 	}
 }

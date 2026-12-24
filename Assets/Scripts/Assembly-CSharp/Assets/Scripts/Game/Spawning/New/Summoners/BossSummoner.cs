@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Actors.Enemies;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
@@ -8,7 +7,6 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 	{
 		public BossSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BEC10) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}
 
 		protected override void Init()
@@ -17,7 +15,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override List<EEnemy> GetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BEC32) is corrupt (Return value has a type of System.Int32, expecting an object of type System.Collections.Generic.List`1<Actors.Enemies.EEnemy>) and cannot be created as IL.");
+			return null;
 		}
 
 		public override float GetSummonInterval()
@@ -42,7 +40,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override bool UseDirectionBias()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override bool ForceSpawn()

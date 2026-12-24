@@ -1,6 +1,6 @@
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Game.Combat;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Actors
@@ -37,22 +37,64 @@ namespace Assets.Scripts.Actors
 
 		public DamageContainer(float procCoefficient, string damageSource)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E3452) is corrupt (Instance or field is null) and cannot be created as IL.");
+			this.procCoefficient = procCoefficient;
+			this.damageSource = damageSource;
+			knockback = 0f;
+			enemy = null;
+			direction = Vector3.zero;
+			damage = 0f;
+			crit = false;
+			damageEffect = EDamageEffect.None;
+			element = EElement.Neutral;
+			damageBlockedByArmor = 0;
+			isExecute = false;
+			canProcJoe = false;
 		}
 
 		public void Reuse(float procCoefficient, string damageSource)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22E2F19) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			this.procCoefficient = procCoefficient;
+			this.damageSource = damageSource;
+			direction = Vector3.zero;
+			crit = false;
+			knockback = 0f;
+			enemy = null;
+			damageEffect = EDamageEffect.None;
+			element = EElement.Neutral;
+			isExecute = false;
+			damageBlockedByArmor = 0;
+			flags = DcFlags.None;
+			canProcJoe = false;
 		}
 
 		public void Copy(DamageContainer dcOther)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E9B87) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			direction = dcOther.direction;
+			damage = dcOther.damage;
+			crit = dcOther.crit;
+			knockback = dcOther.knockback;
+			enemy = dcOther.enemy;
+			damageEffect = dcOther.damageEffect;
+			element = dcOther.element;
+			procCoefficient = dcOther.procCoefficient;
+			damageSource = dcOther.damageSource;
+			damageBlockedByArmor = dcOther.damageBlockedByArmor;
+			flags = dcOther.flags;
+			isExecute = dcOther.isExecute;
+			canProcJoe = dcOther.canProcJoe;
 		}
 
 		public Color GetColor()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E9C49) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (damageEffect != EDamageEffect.None)
+			{
+				return MyColorUtility.GetDamageEffectColor(damageEffect);
+			}
+			if (crit)
+			{
+				return Color.yellow;
+			}
+			return Color.white;
 		}
 	}
 }

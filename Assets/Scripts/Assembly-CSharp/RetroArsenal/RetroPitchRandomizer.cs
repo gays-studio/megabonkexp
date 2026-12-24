@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace RetroArsenal
@@ -9,12 +8,13 @@ namespace RetroArsenal
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22FA4F8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			AudioSource component = base.transform.GetComponent<AudioSource>();
+			component.pitch *= 1f + UnityEngine.Random.Range(randomPercent / -100f, randomPercent / 100f);
 		}
 
 		public RetroPitchRandomizer()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22FA570) is corrupt (Instance or field is null) and cannot be created as IL.");
+			randomPercent = 10f;
 		}
 	}
 }

@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Linq;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using Utility;
 
 public class FinalFightController : MonoBehaviour
 {
@@ -14,7 +19,7 @@ public class FinalFightController : MonoBehaviour
 
 	public BossPylon[] pylons;
 
-	private List<BossPylon> activePylons;
+	private List<BossPylon> activePylons = new List<BossPylon>();
 
 	public GameObject orbFollowing;
 
@@ -38,13 +43,13 @@ public class FinalFightController : MonoBehaviour
 
 	private float takeWeaponAtTime;
 
-	private float weaponTakeInterval;
+	private float weaponTakeInterval = 3f;
 
-	private float healInterval;
+	private float healInterval = 0.5f;
 
 	private float nextHealTime;
 
-	private float bossDeadGracePeriod;
+	private float bossDeadGracePeriod = 10f;
 
 	private float nextOrbsFollowingTime;
 
@@ -56,150 +61,331 @@ public class FinalFightController : MonoBehaviour
 
 	private float goonsDeadAtTime;
 
-	private float goonSpawnInterval;
+	private float goonSpawnInterval = 60f;
 
-	private List<Enemy> goons;
+	private List<Enemy> goons = new List<Enemy>();
 
 	public static Action A_PylonsStarted;
 
-	public bool isBossDefeated
-	{
-		get
-		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D1FB4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-		}
-	}
+	public bool isBossDefeated => boss == null;
 
-	public int currentPhase
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D3D36) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public int currentPhase { get; private set; }
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D2083) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFightingFinalBoss = true;
+		BossPylon.A_Charged = (Action<BossPylon>)Delegate.Combine(BossPylon.A_Charged, new Action<BossPylon>(OnPylonCharged));
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamage));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
+		PlayerHealth.A_Died = (Action)Delegate.Combine(PlayerHealth.A_Died, new Action(OnPlayerDied));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22D2453) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isFightingFinalBoss = false;
+		BossPylon.A_Charged = (Action<BossPylon>)Delegate.Remove(BossPylon.A_Charged, new Action<BossPylon>(OnPylonCharged));
+		Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamage));
+		Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(OnEnemyReleasedFromPool));
+		PlayerHealth.A_Died = (Action)Delegate.Remove(PlayerHealth.A_Died, new Action(OnPlayerDied));
 	}
 
 	public void SpawnBoss()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D1CAE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		boss = EnemyManager.Instance.SpawnBoss(MapController.currentStage.stageTimeline.boss.enemyName, 0, EEnemyFlag.StageBoss | EEnemyFlag.FinalBoss, RaycastUtility.RayToGround(bossSpawnPoint.position + Vector3.up, 10f));
+		boss.teleportTime = 3.5f;
+		numWeaponsToTake = MyPlayer.Instance.inventory.weaponInventory.GetNumWeapons();
+		takeWeaponAtTime = MyTime.time + 4f;
+		nextOrbsFollowingTime = MyTime.time + 30f;
+		nextOrbsShootyTime = MyTime.time + 15f;
+		nextOrbsBleedTime = MyTime.time + 45f;
+		goonsDeadAtTime = MyTime.time;
+		isFightingFinalBoss = true;
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D27A6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(boss == null) && !(boss.hp <= 0f))
+		{
+			PylonHealing();
+			SpecialAttacks();
+			TakeWeapons();
+		}
 	}
 
 	private void TakeWeapons()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x22D2E09) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (numWeaponsTaken < numWeaponsToTake && MyTime.time >= takeWeaponAtTime)
+		{
+			takeWeaponAtTime = MyTime.time + weaponTakeInterval;
+			TakeWeapon();
+			numWeaponsTaken++;
+		}
 	}
 
 	private void OnEnemyReleasedFromPool(Enemy enemy)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D32F5) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (goons.Contains(enemy))
+		{
+			goons.Remove(enemy);
+			if (goons.Count <= 0)
+			{
+				goonsDeadAtTime = MyTime.time;
+			}
+		}
+		if (enemy != boss)
+		{
+			return;
+		}
+		isFightingFinalBoss = false;
+		foreach (BossPylon activePylon in activePylons)
+		{
+			activePylon.Despawn();
+		}
+		activePylons.Clear();
+		foreach (Enemy item in goons.ToList())
+		{
+			item.Kill();
+		}
+		foreach (WeaponBase value in MyPlayer.Instance.inventory.weaponInventory.weapons.Values)
+		{
+			MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(value.weaponData.eWeapon, enable: true);
+		}
+		boss = null;
+		float stageTimer = MyTime.stageTimer;
+		if (stageTimer < MapController.currentStage.stageTimeline.GetStageTime() - bossDeadGracePeriod)
+		{
+			MyTime.stageTimer = MapController.currentStage.stageTimeline.GetStageTime() - bossDeadGracePeriod;
+		}
+		A_BossDefeated?.Invoke(obj: false);
+		A_BossDefeatedTime?.Invoke(stageTimer);
 	}
 
 	private void OnPlayerDied()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D3B4C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		foreach (WeaponBase value in MyPlayer.Instance.inventory.weaponInventory.weapons.Values)
+		{
+			MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(value.weaponData.eWeapon, enable: true);
+		}
 	}
 
 	private void StartPhase(int phase)
 	{
+		currentPhase = phase;
 		StartPylons();
 	}
 
 	public void TakeWeapon()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D2EAD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		List<WeaponBase> list = MyPlayer.Instance.inventory.weaponInventory.weapons.Values.ToList();
+		for (int num = list.Count - 1; num > 0; num--)
+		{
+			if (list[num].enabled)
+			{
+				MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(list[num].weaponData.eWeapon, enable: false);
+				EffectManager.Instance.TakeItem(list[num].weaponData, boss.transform, boss.GetCenterPosition() - boss.transform.position, 3f, 1f, 1.5f);
+				break;
+			}
+		}
 	}
 
 	private void GiveWeaponBack()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D42A5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		List<WeaponBase> list = MyPlayer.Instance.inventory.weaponInventory.weapons.Values.ToList();
+		for (int i = 0; i < list.Count; i++)
+		{
+			if (!list[i].enabled)
+			{
+				MyPlayer.Instance.inventory.weaponInventory.ToggleWeapon(list[i].weaponData.eWeapon, enable: true);
+				EffectManager.Instance.GiveItem(list[i].weaponData);
+				break;
+			}
+		}
 	}
 
 	private void SpecialAttacks()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D2AB5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.time > nextOrbsFollowingTime)
+		{
+			SpawnOrbsFollowing();
+			float num = 45f - (float)currentPhase * 6f;
+			nextOrbsFollowingTime = MyTime.time + UnityEngine.Random.Range(num * 0.6f, num * 1.4f);
+		}
+		if (MyTime.time > nextOrbsShootyTime)
+		{
+			SpawnOrbsShooty();
+			float num2 = 45f - (float)currentPhase * 6f;
+			nextOrbsShootyTime = MyTime.time + UnityEngine.Random.Range(num2 * 0.6f, num2 * 1.4f);
+		}
+		if (MyTime.time > nextOrbsBleedTime)
+		{
+			SpawnOrbsBleed();
+			float num3 = 45f - (float)currentPhase * 6f;
+			nextOrbsBleedTime = MyTime.time + UnityEngine.Random.Range(num3 * 0.6f, num3 * 1.4f);
+		}
+		if (MyTime.time > goonsDeadAtTime + goonSpawnInterval && goons.Count <= 0)
+		{
+			SpawnGoons();
+		}
 	}
 
 	private void SpawnOrbsFollowing()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D4533) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<GameObject> list = new List<GameObject>();
+		for (int i = 0; i < GetNumOrbs(); i++)
+		{
+			GameObject gameObject = UnityEngine.Object.Instantiate(orbFollowing, boss.transform.position, Quaternion.identity);
+			gameObject.GetComponent<BossOrb>().Set((float)i * 0.5f, currentPhase, boss, currentPhase + 1, i);
+			list.Add(gameObject);
+		}
+		IgnoreCollisions(list);
 	}
 
 	private void SpawnOrbsShooty()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D48B3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<GameObject> list = new List<GameObject>();
+		for (int i = 0; i < GetNumOrbs(); i++)
+		{
+			GameObject gameObject = UnityEngine.Object.Instantiate(orbShooty, boss.GetCenterPosition(), Quaternion.identity);
+			gameObject.GetComponent<BossOrbShooty>().Set(boss, currentPhase, currentPhase + 1, i);
+			list.Add(gameObject);
+		}
+		IgnoreCollisions(list);
 	}
 
 	private void SpawnOrbsBleed()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D4BF3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<GameObject> list = new List<GameObject>();
+		for (int i = 0; i < GetNumOrbs(); i++)
+		{
+			GameObject gameObject = UnityEngine.Object.Instantiate(orbBleed, boss.transform.position, Quaternion.identity);
+			gameObject.GetComponent<BossOrbBleed>().Set(boss, currentPhase, currentPhase + 1, i);
+			list.Add(gameObject);
+		}
+		IgnoreCollisions(list);
 	}
 
 	private int GetNumOrbs()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22D5264) is corrupt (Return value has a type of FinalFightController, expecting an object of type System.Int32) and cannot be created as IL.");
+		return Mathf.Min(currentPhase + 1, 3);
 	}
 
 	private void IgnoreCollisions(List<GameObject> orbs)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D52CD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		for (int i = 0; i < orbs.Count; i++)
+		{
+			Collider component = orbs[i].GetComponent<Collider>();
+			if (component == null)
+			{
+				continue;
+			}
+			for (int j = i + 1; j < orbs.Count; j++)
+			{
+				Collider component2 = orbs[j].GetComponent<Collider>();
+				if (!(component2 == null))
+				{
+					Physics.IgnoreCollision(component, component2);
+				}
+			}
+		}
 	}
 
 	private void SpawnGoons()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D4F71) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		goons = new List<Enemy>();
+		int num = currentPhase + 2;
+		for (int i = 0; i < num; i++)
+		{
+			EnemyData enemyData = DataManager.Instance.GetEnemyData(MapController.currentMap.stages[0].stageTimeline.boss.enemyName);
+			Enemy enemy = EnemyManager.Instance.SpawnEnemy(enemyData, 0, forceSpawn: true);
+			if (!(enemy == null))
+			{
+				enemy.DisableSpecialAttacks();
+				enemy.SetSpeedMultiplier(0.6f);
+				enemy.maxHp = boss.maxHp * 0.06f;
+				enemy.SetMinibossGoon(enemy.maxHp);
+				goons.Add(enemy);
+			}
+		}
 	}
 
 	private bool ArePylonsActive()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D5433) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (activePylons != null && activePylons.Count > 0)
+		{
+			return boss != null;
+		}
+		return false;
 	}
 
 	private void OnPylonCharged(BossPylon pylon)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D54B8) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		activePylons.Remove(pylon);
+		if (activePylons.Count <= 0)
+		{
+			PylonsDone();
+		}
 	}
 
 	private void PylonsDone()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D5508) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		boss.MakeInvulnerable(invulnerable: false);
+		GiveWeaponBack();
 	}
 
 	private void StartPylons()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D3E51) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.Actors.Enemies.Enemy, actually {'this' (function parameter, type FinalFightController)}) and cannot be created as IL.");
+		boss.MakeInvulnerable(invulnerable: true);
+		activePylons = new List<BossPylon>();
+		List<int> list = new List<int>();
+		for (int i = 0; i < pylons.Length; i++)
+		{
+			list.Add(i);
+		}
+		for (int j = 0; j < 3; j++)
+		{
+			int index = UnityEngine.Random.Range(0, list.Count);
+			int num = list[index];
+			list.RemoveAt(index);
+			activePylons.Add(pylons[num]);
+		}
+		foreach (BossPylon activePylon in activePylons)
+		{
+			activePylon.Set(boss);
+		}
+		audioPylonsSpawn.Play();
+		A_PylonsStarted?.Invoke();
 	}
 
 	private void PylonHealing()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22D2876) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!(MyTime.time < nextHealTime))
+		{
+			nextHealTime = MyTime.time + healInterval;
+			if (ArePylonsActive() && !(boss.hp >= boss.maxHp))
+			{
+				int amount = Mathf.RoundToInt(boss.maxHp * 0.023f / 60f * healInterval * (float)pylons.Length);
+				boss.Heal(amount);
+			}
+		}
 	}
 
 	private void OnEnemyDamage(Enemy enemy, DamageContainer dc)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22D556F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public FinalFightController()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22D56A1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (!(enemy != boss) && !(boss == null) && !(boss.hp <= 0f))
+		{
+			float num = boss.hp / boss.maxHp;
+			if (currentPhase <= 2 && num <= 0.25f)
+			{
+				StartPhase(3);
+			}
+			else if (currentPhase <= 1 && num <= 0.5f)
+			{
+				StartPhase(2);
+			}
+			else if (currentPhase <= 0 && num <= 0.75f)
+			{
+				StartPhase(1);
+			}
+		}
 	}
 }

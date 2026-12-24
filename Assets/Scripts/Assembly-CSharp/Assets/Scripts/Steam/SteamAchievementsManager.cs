@@ -1,10 +1,14 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Utility;
+using Steamworks;
+using UnityEngine;
 
 namespace Assets.Scripts.Steam
 {
 	public static class SteamAchievementsManager
 	{
-		public static bool ENABLED;
+		public static bool ENABLED = true;
 
 		private static bool hasQueuedUpload;
 
@@ -12,37 +16,61 @@ namespace Assets.Scripts.Steam
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2220C31) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MyAchievements.A_TryUnlock += TryUnlockAchievement;
+			SteamManager.A_UpdateComponents += Update;
 		}
 
 		public static void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2220E21) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MyAchievements.A_TryUnlock -= TryUnlockAchievement;
+			SteamManager.A_UpdateComponents -= Update;
 		}
 
 		private static void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2220F9F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ENABLED && hasQueuedUpload && Time.time > uploadAtTime)
+			{
+				hasQueuedUpload = false;
+				TryUploadAchievements();
+			}
 		}
 
 		public static void TryUnlockAchievement(string achievementKey)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22210F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ENABLED)
+			{
+				return;
+			}
+			if (!SteamUserStats.GetAchievement(achievementKey, out var pbAchieved))
+			{
+				MyLogger.LogError("Bad result for achievement unlock for Steam...");
+			}
+			else if (!pbAchieved && SteamUserStats.SetAchievement(achievementKey))
+			{
+				QueueUpload();
+			}
 		}
 
 		private static void QueueUpload()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22211D3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			uploadAtTime = Time.time + 5f;
+			hasQueuedUpload = true;
 		}
 
 		private static void TryUploadAchievements()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2221092) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			SteamUserStats.StoreStats();
 		}
 
 		public static void CheckAchievements()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22212C6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (MyAchievement unsortedAchievement in DataManager.Instance.unsortedAchievements)
+			{
+				if (MyAchievements.IsUnlocked(unsortedAchievement))
+				{
+					TryUnlockAchievement(unsortedAchievement.internalName);
+				}
+			}
 		}
 	}
 }

@@ -1,6 +1,7 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -18,19 +19,27 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private int numProcsThisTick;
 
-		public ItemWeebHeadset(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemWeebHeadset(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A179E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			charmChancePerAmount = 0.02f;
+			durationPerAmount = 1.5f;
+			maxProcsPerTick = 100;
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A17CF) is corrupt (FieldRead was null) and cannot be created as IL.");
+			charmDuration = durationPerAmount * (float)amount + 5f;
+			charmChance = Mathf.Max(0.02f, StatScaling.HyperbolicScaling((float)amount * charmChancePerAmount, 0.1f, 4f));
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A1807) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!dc.enemy.IsDead() && !dc.enemy.HasDebuff(EDebuff.Charm) && numProcsThisTick < maxProcsPerTick && ItemUtility.TryProc(dc.procCoefficient, charmChance))
+			{
+				dc.enemy.Charm(dc, charmDuration);
+				numProcsThisTick++;
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -40,7 +49,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A18A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			numProcsThisTick = 0;
 		}
 
 		public override void Init()
@@ -57,7 +66,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

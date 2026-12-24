@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -30,27 +29,53 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Achievements
 
 		public virtual string GetName()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2248CAB) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Localization.LocalizedReference, actually {'this' (function parameter, type Assets.Scripts.Saves___Serialization.Progression.Achievements.UnlockableBase)}) and cannot be created as IL.");
+			if (localizedName.IsEmpty)
+			{
+				return "";
+			}
+			if (GetKeysName() != null && GetKeysName().Count > 0)
+			{
+				return localizedName.GetLocalizedString(GetKeysName());
+			}
+			return localizedName.GetLocalizedString();
 		}
 
 		public virtual string GetDescription()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x224901B) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Localization.LocalizedReference, actually {'this' (function parameter, type Assets.Scripts.Saves___Serialization.Progression.Achievements.UnlockableBase)}) and cannot be created as IL.");
+			if (localizedDescription.IsEmpty)
+			{
+				return "";
+			}
+			if (GetKeysDesc() != null && GetKeysDesc().Count > 0)
+			{
+				return localizedDescription.GetLocalizedString(GetKeysDesc());
+			}
+			return localizedDescription.GetLocalizedString();
 		}
 
 		private Dictionary<string, string> GetKeysDesc()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x224918E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, string> dictionary = new Dictionary<string, string>();
+			foreach (LocalizationKey serializedLocalizationKey in serializedLocalizationKeys)
+			{
+				dictionary.Add(serializedLocalizationKey.key, serializedLocalizationKey.localizedValue.GetLocalizedString());
+			}
+			return dictionary;
 		}
 
 		private Dictionary<string, string> GetKeysName()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2248E1E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, string> dictionary = new Dictionary<string, string>();
+			foreach (LocalizationKey item in serializedLocalizationKeysName)
+			{
+				dictionary.Add(item.key, item.localizedValue.GetLocalizedString());
+			}
+			return dictionary;
 		}
 
 		public virtual int GetPrice()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x2249371) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+			return Mathf.RoundToInt((float)price * 1.75f);
 		}
 
 		public abstract Texture GetIcon();
@@ -65,17 +90,23 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Achievements
 
 		public bool CanBuy()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B411) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return SaveManager.Instance.progression.silver >= GetPrice();
 		}
 
 		public virtual int CompareTo(UnlockableBase other)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2249471) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = GetPrice().CompareTo(other.GetPrice());
+			if (num == 0)
+			{
+				return sortingPriority.CompareTo(other.sortingPriority);
+			}
+			return num;
 		}
 
 		protected UnlockableBase()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22494C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isEnabled = true;
+			showInUnlocks = true;
 		}
 	}
 }

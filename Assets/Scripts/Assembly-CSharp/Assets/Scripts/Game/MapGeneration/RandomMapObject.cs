@@ -1,6 +1,6 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.MapGeneration
 {
@@ -29,12 +29,21 @@ namespace Assets.Scripts.Game.MapGeneration
 
 		public int GetAmount()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C1607) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (maxAmount == 0)
+			{
+				return amount;
+			}
+			return MyRandom.random.Next(amount, maxAmount + 1);
 		}
 
 		public RandomMapObject()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C1670) is corrupt (Instance or field is null) and cannot be created as IL.");
+			amount = 10;
+			checkRadius = 0.5f;
+			scaleMin = 0.75f;
+			scaleMax = 1.25f;
+			maxSlopeAngle = 90f;
+			randomRotationVector = new Vector3(0f, 1f, 0f);
 		}
 	}
 }

@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -21,10 +20,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ECEF3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _useLastActiveController;
 			}
 			set
 			{
+				_useLastActiveController = value;
 			}
 		}
 
@@ -32,11 +32,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ECF14) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _controllerTypeOrder;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ECF24) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_controllerTypeOrder = value;
 			}
 		}
 
@@ -44,22 +44,39 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21ECF98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (s_defaultOptions == null)
+				{
+					s_defaultOptions = new ControllerElementGlyphSelectorOptions();
+				}
+				return s_defaultOptions;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21ED0FA) is corrupt (FieldRead is null) and cannot be created as IL.");
+				s_defaultOptions = value;
 			}
 		}
 
 		public virtual bool TryGetControllerTypeOrder(int index, out ControllerType controllerType)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x21ECF44) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((uint)index >= (uint)_controllerTypeOrder.Length)
+			{
+				controllerType = ControllerType.Keyboard;
+				return false;
+			}
+			controllerType = _controllerTypeOrder[index];
+			return true;
 		}
 
 		public ControllerElementGlyphSelectorOptions()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21ED07F) is corrupt (Instance or field is null) and cannot be created as IL.");
+			_useLastActiveController = true;
+			_controllerTypeOrder = new ControllerType[4]
+			{
+				ControllerType.Joystick,
+				ControllerType.Custom,
+				ControllerType.Mouse,
+				ControllerType.Keyboard
+			};
 		}
 	}
 }

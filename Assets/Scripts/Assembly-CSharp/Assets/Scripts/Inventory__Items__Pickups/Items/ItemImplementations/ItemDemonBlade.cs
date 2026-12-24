@@ -1,27 +1,51 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 using UnityEngine.Localization;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemDemonBlade : ItemBase
 	{
-		private float critChance;
+		private float critChance = 0.01f;
 
-		private float healChancePerStack;
+		private float healChancePerStack = 0.25f;
 
 		private float totalHealChance;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228A949) is corrupt (FieldRead was null) and cannot be created as IL.");
+			totalHealChance = (float)amount * healChancePerStack;
+			SetStat(new StatModifier
+			{
+				stat = EStat.CritChance,
+				modifyType = EStatModifyType.Flat,
+				modification = critChance
+			});
 		}
 
 		private void OnEnemyDamaged(Enemy e, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228AA21) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!dc.crit || !MyPlayer.Instance.inventory.playerHealth.CanLifesteal())
+			{
+				return;
+			}
+			float num = totalHealChance * dc.procCoefficient;
+			int num2 = Mathf.FloorToInt(num);
+			float num3 = num - (float)num2;
+			if (MyRandom.random.NextDouble() < (double)num3)
+			{
+				num2++;
+			}
+			if (num2 > 0)
+			{
+				MyPlayer.Instance.inventory.playerHealth.Heal(num2);
+			}
 		}
 
 		public ItemDemonBlade(ItemInventory itemInventoryRef)
@@ -31,12 +55,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228AC23) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage += OnEnemyDamaged;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228AD53) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Enemy.A_Damage -= OnEnemyDamaged;
 		}
 
 		public override void Tick()
@@ -49,7 +73,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -58,12 +82,19 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228AED0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>
+			{
+				{
+					"value1",
+					$"+{healChancePerStack * 100f}%"
+				}
+			};
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

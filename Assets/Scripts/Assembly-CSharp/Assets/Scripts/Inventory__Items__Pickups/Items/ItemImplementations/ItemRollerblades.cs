@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -17,12 +20,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229BFB5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			cap = (float)amount * maxAttackSpeedPerAmount;
 		}
 
-		public ItemRollerblades(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemRollerblades(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
+			maxAttackSpeedPerAmount = 0.4f;
+			updateStatsInterval = 0.25f;
 		}
 
 		public override void Init()
@@ -35,7 +40,18 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229C0C7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + updateStatsInterval;
+				float num = MyPlayer.Instance.playerMovement.GetSpeedHorizontal() / MyPlayer.Instance.baseMovementSpeed;
+				StatModifier statModifier = new StatModifier
+				{
+					modification = Mathf.Clamp(num - 1f, 0f, cap) * (float)amount,
+					stat = EStat.AttackSpeed,
+					modifyType = EStatModifyType.Flat
+				};
+				SetStat(statModifier);
+			}
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -44,7 +60,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -53,12 +69,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229C25A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.AttackSpeed) ?? "");
+			dictionary.Add("value1", $"{maxAttackSpeedPerAmount * 100f}%");
+			return dictionary;
 		}
 	}
 }

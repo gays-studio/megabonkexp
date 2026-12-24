@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Enemies;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
@@ -9,17 +9,37 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		protected override bool TryInit(int projectileIndex)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226D4B5) is corrupt (Instance or field is null) and cannot be created as IL.");
+			currentTarget = null;
+			Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+			if (enemy == null)
+			{
+				return false;
+			}
+			direction = (enemy.GetCenterPosition() - base.transform.position).normalized;
+			if (direction != Vector3.zero)
+			{
+				base.transform.rotation = Quaternion.LookRotation(direction);
+			}
+			base.transform.position += base.transform.forward * weaponBase.weaponData.spawnOffset.z;
+			return true;
 		}
 
 		protected override void FindMovementDirection()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226D893) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), 1, weaponBase.weaponData.useVision, null);
+			if (enemy == null)
+			{
+				direction = Vector3.zero;
+			}
+			else
+			{
+				direction = (enemy.GetCenterPosition() - base.transform.position).normalized;
+			}
 		}
 
 		protected override Vector3 GetMovementDirection()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226DB47) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return direction.normalized;
 		}
 
 		protected override void MyFixedUpdate()
@@ -32,17 +52,23 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		private void OnCollisionEnter(Collision collision)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226DC6A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (collision.contactCount > 0)
+			{
+				CheckCollision(collision.collider, collision.contacts[0].normal);
+			}
+			else
+			{
+				CheckCollision(collision.collider, Vector3.zero);
+			}
 		}
 
 		private void OnTriggerEnter(Collider collider)
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			CheckCollision(collider, Vector3.zero);
 		}
 
 		public ProjectileBasic()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226DD9E) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 	}
 }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace MilkShake
@@ -16,62 +15,130 @@ namespace MilkShake
 
 		public static ShakeInstance ShakeAll(IShakeParameters shakeData, int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220247D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ShakeInstance shakeInstance = new ShakeInstance(shakeData, seed);
+			AddShakeAll(shakeInstance);
+			return shakeInstance;
 		}
 
 		public static void ShakeAllSeparate(IShakeParameters shakeData, List<ShakeInstance> shakeInstances = null, int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220266A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (shakeInstances != null)
+			{
+				shakeInstances.Clear();
+			}
+			for (int i = 0; i < GlobalShakers.Count; i++)
+			{
+				if (GlobalShakers[i].gameObject.activeInHierarchy)
+				{
+					ShakeInstance shakeInstance = GlobalShakers[i].Shake(shakeData, seed);
+					if (shakeInstances != null && shakeInstance != null)
+					{
+						shakeInstances.Add(shakeInstance);
+					}
+				}
+			}
 		}
 
 		public static void ShakeAllFromPoint(Vector3 point, float maxDistance, IShakeParameters shakeData, List<ShakeInstance> shakeInstances = null, int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2202968) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (shakeInstances != null)
+			{
+				shakeInstances.Clear();
+			}
+			for (int i = 0; i < GlobalShakers.Count; i++)
+			{
+				if (GlobalShakers[i].gameObject.activeInHierarchy)
+				{
+					ShakeInstance shakeInstance = GlobalShakers[i].ShakeFromPoint(point, maxDistance, shakeData, seed);
+					if (shakeInstances != null && shakeInstance != null)
+					{
+						shakeInstances.Add(shakeInstance);
+					}
+				}
+			}
 		}
 
 		public static void AddShakeAll(ShakeInstance shakeInstance)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2202544) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < GlobalShakers.Count; i++)
+			{
+				if (GlobalShakers[i].gameObject.activeInHierarchy)
+				{
+					GlobalShakers[i].AddShake(shakeInstance);
+				}
+			}
 		}
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2202DE3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (addToGlobalShakers)
+			{
+				GlobalShakers.Add(this);
+			}
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2202EB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (addToGlobalShakers)
+			{
+				GlobalShakers.Remove(this);
+			}
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2202FB6) is corrupt (Mismatched instance parameter. Expecting an instance of MilkShake.ShakeInstance, actually {'this' (function parameter, type MilkShake.Shaker)}) and cannot be created as IL.");
+			ShakeResult shakeResult = default(ShakeResult);
+			for (int i = 0; i < activeShakes.Count; i++)
+			{
+				if (activeShakes[i].IsFinished)
+				{
+					activeShakes.RemoveAt(i);
+					i--;
+				}
+				else
+				{
+					shakeResult += activeShakes[i].UpdateShake(Time.deltaTime);
+				}
+			}
+			base.transform.localPosition = shakeResult.PositionShake;
+			base.transform.localEulerAngles = shakeResult.RotationShake;
 		}
 
 		public ShakeInstance Shake(IShakeParameters shakeData, int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22028B7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ShakeInstance shakeInstance = new ShakeInstance(shakeData, seed);
+			AddShake(shakeInstance);
+			return shakeInstance;
 		}
 
 		public ShakeInstance ShakeFromPoint(Vector3 point, float maxDistance, IShakeParameters shakeData, int? seed = null)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2202BA5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			float num = Vector3.Distance(base.transform.position, point);
+			if (num < maxDistance)
+			{
+				ShakeInstance shakeInstance = new ShakeInstance(shakeData, seed);
+				float num2 = 1f - Mathf.Clamp01(num / maxDistance);
+				shakeInstance.StrengthScale = num2;
+				shakeInstance.RoughnessScale = num2;
+				AddShake(shakeInstance);
+				return shakeInstance;
+			}
+			return null;
 		}
 
 		public void AddShake(ShakeInstance shakeInstance)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2202D69) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			activeShakes.Add(shakeInstance);
 		}
 
 		public Shaker()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2203189) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			activeShakes = new List<ShakeInstance>();
 		}
 
 		static Shaker()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220320F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GlobalShakers = new List<Shaker>();
 		}
 	}
 }

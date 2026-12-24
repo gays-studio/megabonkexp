@@ -1,19 +1,30 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemBeer : ItemBase
 	{
-		private float damagePerStack;
+		private float damagePerStack = 0.2f;
 
-		private float maxHealthPerStack;
+		private float maxHealthPerStack = -0.05f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22839BE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.DamageMultiplier,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)amount * damagePerStack
+			});
+			SetStat(new StatModifier
+			{
+				stat = EStat.MaxHealth,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)amount * maxHealthPerStack
+			});
 		}
 
 		public ItemBeer(ItemInventory itemInventoryRef)
@@ -39,7 +50,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -48,12 +59,30 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2283B62) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+				},
+				{
+					"value1",
+					$"+{damagePerStack * 100f}%"
+				},
+				{
+					"stat2",
+					EnumUtility.EnumToReadable(EStat.MaxHealth) ?? ""
+				},
+				{
+					"value2",
+					$"{100f * maxHealthPerStack}%"
+				}
+			};
 		}
 	}
 }

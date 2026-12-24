@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using Steamworks;
 
 namespace Assets.Scripts.Steam.LeaderboardsNew
@@ -15,9 +15,9 @@ namespace Assets.Scripts.Steam.LeaderboardsNew
 
 		public SteamLeaderboard_t lbHandleFriends;
 
-		public List<LeaderboardEntry> globalEntries;
+		public List<LeaderboardEntry> globalEntries = new List<LeaderboardEntry>();
 
-		public List<LeaderboardEntry> friendsEntries;
+		public List<LeaderboardEntry> friendsEntries = new List<LeaderboardEntry>();
 
 		public LeaderboardEntry localEntry;
 
@@ -45,67 +45,169 @@ namespace Assets.Scripts.Steam.LeaderboardsNew
 
 		public SteamLeaderboardNew(string name, bool singleBoard = false, int entriesPerRequest = 200, int desiredNumEntries = 150, bool scanForLegit = true)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2225240) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			isSingleBoard = singleBoard;
+			leaderboardEntriesPerRequest = entriesPerRequest;
+			numDesiredGlobalEntries = desiredNumEntries;
+			this.scanForLegit = scanForLegit;
+			if (singleBoard)
+			{
+				lbName = name;
+				return;
+			}
+			lbName = "v2_" + name;
+			lbNameFriends = "v2_" + name + "_friends";
 		}
 
 		public void SetHandle(SteamLeaderboard_t handle, string lb)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222536E) is corrupt (Mismatched instance parameter. Expecting an instance of System.String, actually {'this' (function parameter, type Assets.Scripts.Steam.LeaderboardsNew.SteamLeaderboardNew)}) and cannot be created as IL.");
+			if (IsFriendsLb(lb))
+			{
+				lbHandleFriends = handle;
+			}
+			else
+			{
+				lbHandle = handle;
+			}
 		}
 
 		private bool IsFriendsLb(string lb)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22253B3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return lb.Contains("friends");
 		}
 
 		public bool IsReadyToDownloadEntries()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22253D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isSingleBoard)
+			{
+				return lbHandle.m_SteamLeaderboard != 0;
+			}
+			if (lbHandle.m_SteamLeaderboard != 0L)
+			{
+				return lbHandleFriends.m_SteamLeaderboard != 0;
+			}
+			return false;
 		}
 
 		public bool IsReadyToDisplay()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2225404) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hasGlobal)
+			{
+				return hasFriends;
+			}
+			return false;
 		}
 
 		public int GetTotalEntries(string lb)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2225449) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsFriendsLb(lb))
+			{
+				return numEntriesFriends;
+			}
+			return numEntriesGlobal;
 		}
 
 		public void Refresh()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22254CC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			friendsEntries = new List<LeaderboardEntry>();
+			globalEntries = new List<LeaderboardEntry>();
+			currentIndex = 0;
+			hasFriends = false;
+			hasGlobal = false;
+			localEntry = null;
+			localEntryRankFriends = 0;
+			numEntriesGlobal = 0;
+			numEntriesFriends = 0;
+			RequestGlobalEntries();
+			if (!isSingleBoard)
+			{
+				SteamLeaderboardsManagerNew.DownloadLeaderboardEntries(lbNameFriends, lbHandleFriends, ELeaderboardDataRequest.k_ELeaderboardDataRequestFriends, 0, 500);
+			}
 		}
 
 		private void RequestGlobalEntries()
 		{
-			throw new AnalysisFailedException("An action of type AddRegToRegAction at (0x222565E) is corrupt (Missing an argument) and cannot be created as IL.");
+			SteamLeaderboardsManagerNew.DownloadLeaderboardEntries(lbName, lbHandle, ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobal, currentIndex, currentIndex + leaderboardEntriesPerRequest);
+			currentIndex += leaderboardEntriesPerRequest + 1;
 		}
 
 		public void OnDownloadResults(string lbNameDownloaded, LeaderboardScoresDownloaded_t param)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22256BF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (lbNameDownloaded == lbName)
+			{
+				OnDownloadResultsGlobal(param);
+			}
+			else if (lbNameDownloaded == lbNameFriends)
+			{
+				OnDownloadResultsFriends(param);
+			}
+			else
+			{
+				MyLogger.LogError("OnDownloadResults called with unknown lbName: " + lbNameDownloaded);
+			}
 		}
 
 		private void OnDownloadResultsGlobal(LeaderboardScoresDownloaded_t param)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22257B7) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			numEntriesGlobal = SteamUserStats.GetLeaderboardEntryCount(lbHandle);
+			MyLogger.Log($"[{lbName}] OnDownloadResults, total entries: {numEntriesGlobal}");
+			for (int i = 0; i < param.m_cEntryCount; i++)
+			{
+				int[] array = new int[Leaderboards.numMaxDeatils];
+				SteamUserStats.GetDownloadedLeaderboardEntry(param.m_hSteamLeaderboardEntries, i, out var pLeaderboardEntry, array, array.Length);
+				if (!scanForLegit || Leaderboards.CanShowScore(pLeaderboardEntry.m_steamIDUser.m_SteamID, pLeaderboardEntry.m_nScore, array, out var _))
+				{
+					globalEntries.Add(new LeaderboardEntry(pLeaderboardEntry, array));
+				}
+			}
+			if (param.m_cEntryCount >= leaderboardEntriesPerRequest && globalEntries.Count < numDesiredGlobalEntries)
+			{
+				RequestGlobalEntries();
+				return;
+			}
+			MyLogger.Log("[" + lbName + "] No more entries to request");
+			hasGlobal = true;
+			CheckIfLeaderboardsAreReady();
 		}
 
 		private void OnDownloadResultsFriends(LeaderboardScoresDownloaded_t param)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2225B6A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			MyLogger.Log("Processing friends entries");
+			numEntriesFriends = SteamUserStats.GetLeaderboardEntryCount(lbHandleFriends);
+			for (int i = 0; i < param.m_cEntryCount; i++)
+			{
+				int[] array = new int[Leaderboards.numMaxDeatils];
+				SteamUserStats.GetDownloadedLeaderboardEntry(param.m_hSteamLeaderboardEntries, i, out var pLeaderboardEntry, array, array.Length);
+				if (pLeaderboardEntry.m_steamIDUser.m_SteamID == SteamManager.steamId)
+				{
+					localEntry = new LeaderboardEntry(pLeaderboardEntry, array);
+					localEntryRankFriends = i + 1;
+					friendsEntries.Add(localEntry);
+				}
+				else
+				{
+					friendsEntries.Add(new LeaderboardEntry(pLeaderboardEntry, array));
+				}
+			}
+			hasFriends = true;
+			CheckIfLeaderboardsAreReady();
 		}
 
 		private void CheckIfLeaderboardsAreReady()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2225EF4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if ((isSingleBoard && hasGlobal) || (hasFriends && hasGlobal))
+			{
+				A_LeaderboardReady?.Invoke(this);
+			}
 		}
 
 		public void OnDownloadResultsLocal(string lbNameDownloaded, LeaderboardScoresDownloaded_t param)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x2225FA0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < param.m_cEntryCount; i++)
+			{
+				int[] array = new int[Leaderboards.numMaxDeatils];
+				SteamUserStats.GetDownloadedLeaderboardEntry(param.m_hSteamLeaderboardEntries, i, out var pLeaderboardEntry, array, array.Length);
+				localEntry = new LeaderboardEntry(pLeaderboardEntry, array);
+			}
 		}
 	}
 }

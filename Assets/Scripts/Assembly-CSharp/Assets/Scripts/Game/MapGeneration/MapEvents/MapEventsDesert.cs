@@ -1,5 +1,8 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
+using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.MapGeneration.MapEvents
 {
@@ -29,56 +32,116 @@ namespace Assets.Scripts.Game.MapGeneration.MapEvents
 
 		private float lastSpawnedTumbleweedTime;
 
-		private float minGapBetweenStorms
-		{
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22C16CD) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
+		private float minGapBetweenStorms => maxDuration + 5f;
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C17DF) is corrupt (Mismatched instance parameter. Expecting an instance of EffectManager, actually {'this' (function parameter, type Assets.Scripts.Game.MapGeneration.MapEvents.MapEventsDesert)}) and cannot be created as IL.");
+			isActiveStorm = false;
+			if (MapController.IsFinalBossStage())
+			{
+				return;
+			}
+			EffectManager.Instance.SpawnTornadoes(25);
+			numStorms = MyRandom.random.Next(1, 4);
+			float num = 30f;
+			float num2 = MapController.currentStage.stageTimeline.GetStageTime() - 90f;
+			float num3 = num2 - num - (float)numStorms * minGapBetweenStorms;
+			if (!(num3 < 0f))
+			{
+				float[] array = new float[numStorms + 1];
+				float num4 = 0f;
+				for (int i = 0; i < array.Length; i++)
+				{
+					array[i] = 0f - Mathf.Log(UnityEngine.Random.value);
+					num4 += array[i];
+				}
+				float[] array2 = new float[array.Length];
+				for (int j = 0; j < array2.Length; j++)
+				{
+					array2[j] = array[j] / num4 * num3;
+				}
+				float num5 = array2[0];
+				for (int k = 0; k < numStorms; k++)
+				{
+					stormTimes.Add(num + num5);
+					num5 += minGapBetweenStorms + array2[k + 1];
+				}
+				stormTimes.Sort();
+				nextStormTime = stormTimes[0];
+			}
 		}
 
 		public override void Cleanup()
 		{
+			isActiveStorm = false;
 		}
 
 		public static bool IsActiveStorm()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22C1CE1) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+			return isActiveStorm;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C1D11) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!MapController.IsFinalBossStage())
+			{
+				TickStorms();
+				SpawnTumbleWeeds();
+			}
 		}
 
 		private void TickStorms()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C1E04) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isActiveStorm && MyTime.stageTimer > nextStormTime)
+			{
+				StartStorm();
+			}
+			else if (isActiveStorm && MyTime.stageTimer > stormOverAtTime)
+			{
+				StopStorm();
+			}
 		}
 
 		private void SpawnTumbleWeeds()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C1F7F) is corrupt (Mismatched instance parameter. Expecting an instance of EffectManager, actually {'this' (function parameter, type Assets.Scripts.Game.MapGeneration.MapEvents.MapEventsDesert)}) and cannot be created as IL.");
+			if (!(MyTime.time < lastSpawnedTumbleweedTime + tumbleweedSpawnInterval))
+			{
+				lastSpawnedTumbleweedTime = MyTime.time;
+				EffectManager.Instance.SpawnTumbleWeeds(1);
+			}
 		}
 
 		private void StartStorm()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C1FF0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			isActiveStorm = true;
+			float num = UnityEngine.Random.Range(minDuration, maxDuration);
+			stormOverAtTime = MyTime.stageTimer + num;
+			currentStormStartedAtTime = MyTime.stageTimer;
+			EffectManager.Instance.GetDesertStorm().FadeIn();
 		}
 
 		private void StopStorm()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22C20EB) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			isActiveStorm = false;
+			stormIndex++;
+			if (stormIndex < stormTimes.Count)
+			{
+				nextStormTime = stormTimes[stormIndex];
+			}
+			else
+			{
+				nextStormTime = float.MaxValue;
+			}
+			EffectManager.Instance.GetDesertStorm().FadeOut();
 		}
 
 		public MapEventsDesert()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C219F) is corrupt (Instance or field is null) and cannot be created as IL.");
+			ENABLE_SANDSTORM = true;
+			stormTimes = new List<float>();
+			minDuration = 8f;
+			maxDuration = 18f;
+			tumbleweedSpawnInterval = 2.2f;
 		}
 	}
 }

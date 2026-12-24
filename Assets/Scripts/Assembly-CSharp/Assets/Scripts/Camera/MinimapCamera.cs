@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Camera
@@ -38,92 +39,215 @@ namespace Assets.Scripts.Camera
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6145) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			TryFindBossSpawner();
+			Invoke("TryFindBossSpawner", 2f);
+			Invoke("TryFindBossSpawner", 5f);
+			InteractableBossSpawner.A_BossSpawned += OnBossSpawnerInteract;
+			InteractableBossSpawner.A_BossDefeated += OnBossSpawnerCompleted;
+			Enemy.A_TargetOfInterestSpawn += OnEnemySpawn;
+			Enemy.A_EnemyReleasedFromPool += OnEnemyDied;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E666A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			InteractableBossSpawner.A_BossSpawned -= OnBossSpawnerInteract;
+			InteractableBossSpawner.A_BossDefeated -= OnBossSpawnerCompleted;
+			Enemy.A_TargetOfInterestSpawn -= OnEnemySpawn;
+			Enemy.A_EnemyReleasedFromPool -= OnEnemyDied;
 		}
 
 		private void OnEnemySpawn(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E6954) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			AddArrow(enemy.transform, bossColor);
 		}
 
 		private void OnEnemyDied(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E6AE6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (arrowDict.ContainsKey(enemy.transform))
+			{
+				RemoveArrow(enemy.transform);
+			}
+			if (enemyIconDictionary.ContainsKey(enemy))
+			{
+				RemoveEnemyMinimapIcon(enemy);
+			}
 		}
 
 		private void TryFindBossSpawner()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E64DB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (bossSpawner != null)
+			{
+				return;
+			}
+			InteractableBossSpawner interactableBossSpawner = UnityEngine.Object.FindAnyObjectByType<InteractableBossSpawner>();
+			if (interactableBossSpawner != null)
+			{
+				bossSpawner = interactableBossSpawner.transform;
+				return;
+			}
+			InteractableBossSpawnerFinal interactableBossSpawnerFinal = UnityEngine.Object.FindAnyObjectByType<InteractableBossSpawnerFinal>();
+			if (interactableBossSpawnerFinal != null)
+			{
+				bossSpawner = interactableBossSpawnerFinal.transform;
+				return;
+			}
+			InteractableCrypt interactableCrypt = UnityEngine.Object.FindAnyObjectByType<InteractableCrypt>();
+			if (interactableCrypt != null)
+			{
+				bossSpawner = interactableCrypt.transform;
+			}
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6E1B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!GameManager.Instance.IsPlaying() || MyPlayer.Instance == null)
+			{
+				return;
+			}
+			if (MyPlayer.Instance != null && MyPlayer.Instance.inventory.playerHealth.IsDead())
+			{
+				if (base.transform.parent != null)
+				{
+					base.transform.parent = null;
+				}
+				return;
+			}
+			playerIcon.transform.rotation = Quaternion.Euler(90f, MyPlayer.Instance.playerInput.cameraRotation.y, 0f);
+			if (SaveManager.Instance.config.cfGameSettings.minimap_rotation == 0)
+			{
+				StaticOrientation();
+			}
+			else
+			{
+				DynamicOrientation();
+			}
+			TrySpotBossSpawner();
+			UpdateArrows();
+			UpdateEnemyMinimapIcons();
+			lastRotation = base.transform.rotation;
 		}
 
 		private void StaticOrientation()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E7188) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.transform.rotation = Quaternion.Euler(staticRotation);
+			A_RotationUpdated?.Invoke(staticRotation.y);
 		}
 
 		private void DynamicOrientation()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E7244) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.transform.rotation = Quaternion.Euler(90f, MyPlayer.Instance.playerInput.cameraRotation.y, 0f);
+			A_RotationUpdated?.Invoke(MyPlayer.Instance.playerMovement.orientation.transform.rotation.eulerAngles.y);
 		}
 
 		private void UpdateArrows()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E7627) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			foreach (MinimapArrow value in arrowDict.Values)
+			{
+				float num = Vector3.Distance(VectorExtensions.XZVector(MyPlayer.Instance.transform.position), VectorExtensions.XZVector(value.target.transform.position));
+				if (!value.gameObject.activeInHierarchy)
+				{
+					if (num > minimapCamera.orthographicSize * 0.95f)
+					{
+						value.gameObject.SetActive(true);
+					}
+					continue;
+				}
+				if (num < minimapCamera.orthographicSize * 0.95f)
+				{
+					value.gameObject.SetActive(false);
+					break;
+				}
+				Vector3 vector = VectorExtensions.XZVector(value.target.transform.position - base.transform.position);
+				float y = 0f - Mathf.Atan2(vector.z, vector.x) * 57.29578f + 90f;
+				value.transform.rotation = Quaternion.Euler(90f, y, 0f);
+				value.transform.position = base.transform.position + vector.normalized * minimapCamera.orthographicSize * 0.8f + Vector3.down * 20f;
+			}
 		}
 
 		private void UpdateEnemyMinimapIcons()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E7FB4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (KeyValuePair<Enemy, GameObject> item in enemyIconDictionary)
+			{
+				Enemy key = item.Key;
+				GameObject value = item.Value;
+				if (!(value == null) && !(key == null))
+				{
+					value.transform.position = key.renderer.transform.position;
+				}
+			}
 		}
 
 		private void TrySpotBossSpawner()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E73C5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(bossSpawner == null))
+			{
+				float num = Vector3.Distance(VectorExtensions.XZVector(MyPlayer.Instance.transform.position), VectorExtensions.XZVector(bossSpawner.transform.position));
+				if (!bossSpotted && num < minimapCamera.orthographicSize)
+				{
+					AddArrow(bossSpawner.transform, bossColor);
+					bossSpotted = true;
+				}
+			}
 		}
 
 		public void AddArrow(Transform target, Color color)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6A01) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			MinimapArrow component = UnityEngine.Object.Instantiate(arrowPrefab).GetComponent<MinimapArrow>();
+			component.Set(target, color);
+			component.transform.SetParent(null);
+			component.gameObject.SetActive(true);
+			arrowDict.Add(target, component);
 		}
 
 		public void RemoveArrow(Transform transform)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6BD8) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (arrowDict.ContainsKey(transform))
+			{
+				UnityEngine.Object.Destroy(arrowDict[transform].gameObject);
+				arrowDict.Remove(transform);
+			}
 		}
 
 		public void AddEnemyMinimapIcon(Enemy enemy, Material iconMaterial, float sizeMultiplier)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E82B3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			GameObject gameObject = UnityEngine.Object.Instantiate(enemyIconPrefab);
+			gameObject.GetComponent<MeshRenderer>().material = iconMaterial;
+			gameObject.transform.SetParent(null);
+			gameObject.SetActive(true);
+			gameObject.transform.localScale *= sizeMultiplier;
+			enemyIconDictionary.Add(enemy, gameObject);
 		}
 
 		public void RemoveEnemyMinimapIcon(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E6CD8) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (enemyIconDictionary.ContainsKey(enemy))
+			{
+				UnityEngine.Object.Destroy(enemyIconDictionary[enemy]);
+				enemyIconDictionary.Remove(enemy);
+			}
 		}
 
 		private void OnBossSpawnerInteract()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E838B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			RemoveArrow(bossSpawner.transform);
 		}
 
 		private void OnBossSpawnerCompleted(bool openedPortal)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E83B4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (openedPortal)
+			{
+				AddArrow(bossSpawner.transform, portalColor);
+			}
 		}
 
 		public MinimapCamera()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E845B) is corrupt (Instance or field is null) and cannot be created as IL.");
+			staticOrientation = true;
+			staticRotation = new Vector3(90f, 0f, 0f);
+			bossColor = MyColorUtility.GetHexToColor("#ff0000");
+			portalColor = MyColorUtility.GetHexToColor("#00a2ff");
+			arrowDict = new Dictionary<Transform, MinimapArrow>();
+			enemyIconDictionary = new Dictionary<Enemy, GameObject>();
 		}
 	}
 }

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -15,7 +17,11 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229C35A) is corrupt (FieldRead was null) and cannot be created as IL.");
+			damageAdd = (float)amount * damageAddPerAmount;
+			if (!((UnityEngine.Object)MyPlayer.Instance == (UnityEngine.Object)null))
+			{
+				UpdateDamage(MyPlayer.Instance.playerMovement.grounded);
+			}
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -24,32 +30,44 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		private void OnGroundedChange(bool grounded)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229C587) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			UpdateDamage(grounded);
 		}
 
 		private void UpdateDamage(bool grounded)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x229C4B7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float num = (grounded ? 0f : damageAdd);
+			if (num != lastValueSet)
+			{
+				lastValueSet = num;
+				StatModifier statModifier = new StatModifier
+				{
+					modification = num,
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Addition
+				};
+				SetStat(statModifier);
+			}
 		}
 
-		public ItemScarf(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemScarf(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229C620) is corrupt (Instance or field is null) and cannot be created as IL.");
+			damageAddPerAmount = 0.5f;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229C691) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerMovement.A_Grounded += OnGroundedChange;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229C7B1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerMovement.A_Grounded -= OnGroundedChange;
 		}
 
 		public override void Tick()
@@ -62,12 +80,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229C91A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? "");
+			dictionary.Add("value1", $"{damageAddPerAmount * 100f}%");
+			return dictionary;
 		}
 	}
 }

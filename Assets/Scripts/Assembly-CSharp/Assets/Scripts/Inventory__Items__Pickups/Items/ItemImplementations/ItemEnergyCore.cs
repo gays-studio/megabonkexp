@@ -1,20 +1,23 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemEnergyCore : ItemBase
 	{
-		private int orbsPerAmount;
+		private int orbsPerAmount = 2;
 
-		private int numOrbs;
+		private int numOrbs = 4;
 
-		private float range;
+		private float range = 70f;
 
-		private float cooldown;
+		private float cooldown = 4f;
 
-		private float cooldownPerOrb;
+		private float cooldownPerOrb = 0.2f;
 
 		private float nextSpawnTime;
 
@@ -22,31 +25,48 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float nextOrbTime;
 
-		private string damageSource;
+		private string damageSource = EItem.EnergyCore.ToString();
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x228D6C7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			numOrbs = 5 + orbsPerAmount * amount;
+			cooldownPerOrb = Mathf.Min(0.3f * (float)numOrbs, 1.5f) / (float)numOrbs;
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228D70B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 2f + 8f;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228D827) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (orbsLeftToShoot <= 0 && MyTime.time >= nextSpawnTime)
+			{
+				nextSpawnTime = MyTime.time + cooldown;
+				orbsLeftToShoot = numOrbs;
+				nextOrbTime = MyTime.time;
+			}
+			if (orbsLeftToShoot > 0 && MyTime.time >= nextOrbTime)
+			{
+				FireOrb(numOrbs - orbsLeftToShoot);
+				orbsLeftToShoot--;
+				nextOrbTime = MyTime.time + cooldownPerOrb;
+			}
 		}
 
 		private void FireOrb(int index)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228D8F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			GameObject gameObject = PoolManager.Instance.orbPool.Get();
+			if (!(gameObject == null))
+			{
+				gameObject.SetActive(value: true);
+				gameObject.GetComponent<ItemProjectile>().Set(MyPlayer.Instance.transform.position, GetDamage(), 1f, damageSource, PoolManager.Instance.orbPool, index, numOrbs, 5f, range);
+			}
 		}
 
-		public ItemEnergyCore(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemEnergyCore(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228DBB5) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -63,7 +83,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -72,7 +92,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

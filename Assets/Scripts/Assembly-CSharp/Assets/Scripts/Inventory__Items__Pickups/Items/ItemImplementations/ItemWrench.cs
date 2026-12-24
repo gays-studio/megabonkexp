@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -13,21 +14,23 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public float GetChargeSpeedIncrease()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A1BD5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return (float)amount * chargeSpeedIncrease;
 		}
 
 		public float GetChargeRewardMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A1BE5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return (float)amount * chargeRewardIncrease + 1f;
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
 		}
 
-		public ItemWrench(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemWrench(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
+			chargeSpeedIncrease = 0.04f;
+			chargeRewardIncrease = 0.075f;
 		}
 
 		public override void Init()
@@ -48,7 +51,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -57,12 +60,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A1D55) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("charge_shrine", LocalizationUtility.GetLocalizedString("Game_Interactables", "CHARGE_SHRINE_NAME"));
+			dictionary.Add("value1", $"{chargeSpeedIncrease * 100f}");
+			dictionary.Add("value2", $"{chargeRewardIncrease * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

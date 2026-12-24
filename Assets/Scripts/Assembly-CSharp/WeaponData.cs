@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
@@ -7,8 +6,8 @@ using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Menu.Shop;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts._Data;
-using Cpp2IlInjected;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Me/Weapon", order = 1)]
@@ -22,53 +21,53 @@ public class WeaponData : UnlockableBase, IUpgradable
 
 	public Dictionary<EStat, float> baseStats;
 
-	public float damage;
+	public float damage = 10f;
 
-	public float knockback;
+	public float knockback = 0.1f;
 
 	public float critChance;
 
 	public EElement element;
 
-	public int projectiles;
+	public int projectiles = 1;
 
 	public int projectileBounces;
 
-	public float attackDuration;
+	public float attackDuration = 1.5f;
 
-	public float maxDuration;
+	public float maxDuration = -1f;
 
-	public float maxSizeMultiplier;
+	public float maxSizeMultiplier = -1f;
 
-	public float effectDuration;
+	public float effectDuration = 1.5f;
 
-	public float projectileSpeed;
+	public float projectileSpeed = 1f;
 
 	[Header("New Quantity and cooldown")]
-	public float endCooldown;
+	public float endCooldown = 1f;
 
-	public float burstTime;
+	public float burstTime = 0.5f;
 
-	public float minBurstInterval;
+	public float minBurstInterval = 0.1f;
 
 	[Header("Behaviour")]
 	public bool canBounce;
 
 	public EAmplificationMode amplificationMode;
 
-	public float procCoefficient;
+	public float procCoefficient = 1f;
 
-	public bool useVision;
+	public bool useVision = true;
 
-	public bool canMultiHit;
+	public bool canMultiHit = true;
 
 	public bool hasCrosshair;
 
-	public float spawnProjectileRange;
+	public float spawnProjectileRange = 50f;
 
 	public bool isAura;
 
-	public Vector3 spawnOffset;
+	public Vector3 spawnOffset = new Vector3(0f, 1f, 1f);
 
 	public GameObject attack;
 
@@ -77,92 +76,96 @@ public class WeaponData : UnlockableBase, IUpgradable
 	[Header("Unlocks")]
 	public MyAchievement AchievementRequirement;
 
-	public string damageSourceName
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BEA17) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21BEA27) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-	}
+	public string damageSourceName { get; private set; }
 
 	public void Init()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BEAB3) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type WeaponData)}) and cannot be created as IL.");
+		damageSourceName = eWeapon.ToString();
+		baseStats = new Dictionary<EStat, float>();
+		baseStats.Add(EStat.AttackSpeed, 1f);
+		baseStats.Add(EStat.DamageMultiplier, damage);
+		baseStats.Add(EStat.KnockbackMultiplier, knockback);
+		baseStats.Add(EStat.Projectiles, projectiles);
+		baseStats.Add(EStat.ProjectileBounces, projectileBounces);
+		baseStats.Add(EStat.DurationMultiplier, attackDuration);
+		baseStats.Add(EStat.ProjectileSpeedMultiplier, projectileSpeed);
+		baseStats.Add(EStat.SizeMultiplier, 1f);
+		baseStats.Add(EStat.CritChance, critChance);
+		baseStats.Add(EStat.CritDamage, 0f);
 	}
 
 	public string GetUpgradeDescription(int level, List<StatModifier> upgradeOffer, ERarity rarity)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BEC65) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (level == 0)
+		{
+			return GetDescription();
+		}
+		return StatUtility.GetUpgradeDescriptionWeapon(upgradeOffer, this);
 	}
 
 	public override Texture GetIcon()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BEC94) is corrupt (Return value is missing) and cannot be created as IL.");
+		return icon;
 	}
 
 	public override MyAchievement GetUnlockRequirement()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BECA7) is corrupt (Return value is missing) and cannot be created as IL.");
+		return AchievementRequirement;
 	}
 
 	public override UnlockableBase GetUnlockableRequirement()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BECB2) is corrupt (Return value has a type of System.Int32, expecting an object of type Assets.Scripts.Saves___Serialization.Progression.Achievements.UnlockableBase) and cannot be created as IL.");
+		return null;
 	}
 
 	public override string GetUnlockableTypeDisplayString()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BED1C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Unlockables", "WEAPON", "Weapon");
 	}
 
 	public override string GetInternalName()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BED7A) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type WeaponData)}) and cannot be created as IL.");
+		return eWeapon.ToString();
 	}
 
 	public int GetLevel()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BEDCB) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type WeaponData)}) and cannot be created as IL.");
+		return GameManager.Instance.GetPlayerInventory().weaponInventory.GetWeaponLevel(eWeapon);
 	}
 
 	public int GetMaxLevel()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BEDF2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		return InventoryUtility.GetWeaponMaxLevel();
 	}
 
 	public List<StatModifier> GetUpgradeOffer(ERarity rarity)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21BEE0E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return upgradeData.GetUpgradeOffer(rarity, eWeapon);
 	}
 
 	public float GetBaseStat(EStat eStat)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BEE5F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		return baseStats[eStat];
 	}
 
 	public float CalculateTotalDistance(float initialSpeed, float reduction)
 	{
-		return 0f;
+		float num = 0f;
+		while (initialSpeed > 0f)
+		{
+			num += initialSpeed;
+			initialSpeed = Mathf.Clamp(initialSpeed - reduction, 0f, 99f);
+		}
+		return num;
 	}
 
 	public float GetSpawnProjectileRange()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BEEB8) is corrupt (Return value is missing) and cannot be created as IL.");
+		return spawnProjectileRange;
 	}
 
 	public override string ToString()
 	{
-		throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x21BEF7F) is corrupt (Missing created local or type of array) and cannot be created as IL.");
-	}
-
-	public WeaponData()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BF27E) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return $"Cooldown: {burstTime}\n" + $"Damage: {damage}\n" + $"Knockback: {knockback}\n" + $"Crit Chance: {critChance}\n" + $"Element: {element}\n" + $"Projectile count: {projectiles}\n" + $"Bounces: {projectileBounces}\n" + $"Duration: {attackDuration}\n" + $"Projecttile Speed: {projectileSpeed}\n" + $"Proc Coeffcient: {procCoefficient}\n";
 	}
 }

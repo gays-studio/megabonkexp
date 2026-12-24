@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,11 +9,18 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0D52) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (!(textComponent != null))
+				{
+					return string.Empty;
+				}
+				return textComponent.text;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0E06) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (!(textComponent == null))
+				{
+					textComponent.text = value;
+				}
 			}
 		}
 
@@ -22,17 +28,23 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0E95) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (!(glyphComponent != null))
+				{
+					return null;
+				}
+				return glyphComponent.sprite;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0F16) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (!(glyphComponent == null))
+				{
+					glyphComponent.sprite = value;
+				}
 			}
 		}
 
 		public UnityUIGlyphOrText()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0F7E) is corrupt (Mismatched instance parameter. Expecting an instance of Rewired.Glyphs.GlyphOrTextBase`3, actually {'this' (function parameter, type Rewired.Glyphs.UnityUI.UnityUIGlyphOrText)}) and cannot be created as IL.");
 		}
 	}
 }

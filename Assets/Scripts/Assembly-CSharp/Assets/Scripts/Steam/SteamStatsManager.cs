@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Assets.Scripts.Saves___Serialization.Progression.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using Steamworks;
+using UnityEngine;
 
 namespace Assets.Scripts.Steam
 {
@@ -27,52 +28,120 @@ namespace Assets.Scripts.Steam
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2222C08) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (SteamManager.IsInitialized())
+			{
+				RequestStats();
+			}
+			SteamManager.A_UpdateComponents += Update;
+			SteamManager.A_Initialized += RequestStats;
+			GameManager.A_GameOver += QueueUpload;
+			MainMenu.A_MenuOpened += QueueUpload;
+			MyStats.A_StatUpdated += OnStatUpdated;
+			m_UserStatsReceived = Callback<UserStatsReceived_t>.Create(OnUserStatsReceived);
 		}
 
 		public static void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22231E3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SteamManager.A_UpdateComponents -= Update;
+			SteamManager.A_Initialized -= RequestStats;
+			GameManager.A_GameOver -= QueueUpload;
+			MainMenu.A_MenuOpened -= QueueUpload;
+			MyStats.A_StatUpdated -= OnStatUpdated;
 		}
 
 		public static void RequestStats()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2223112) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			SteamUserStats.RequestCurrentStats();
 		}
 
 		private static void QueueUpload()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22234EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hasChanges)
+			{
+				hasQueuedUpload = true;
+			}
 		}
 
 		private static void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2223583) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Time.time > nextSetCachedStatsTime)
+			{
+				SetCachedStats();
+				nextSetCachedStatsTime = Time.time + setCachedStatsInterval;
+			}
+			if (hasQueuedUpload && Time.time > uploadReadyAtTime)
+			{
+				TryUploadStats();
+			}
 		}
 
 		private static void TryUploadStats()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222393E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!hasChanges || Time.time < uploadReadyAtTime || (GameManager.Instance != null && !MyTime.paused))
+			{
+				return;
+			}
+			uploadReadyAtTime = Time.time + uploadCooldown;
+			if (!areStatsReady)
+			{
+				RequestStats();
+				return;
+			}
+			hasChanges = false;
+			hasQueuedUpload = false;
+			SteamUserStats.StoreStats();
 		}
 
 		private static void OnStatUpdated(string arg1, MyStat arg2)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2223B48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (arg2 != null)
+			{
+				cachedStatUpdates[arg1] = Mathf.RoundToInt(arg2.value);
+			}
 		}
 
 		private static void SetCachedStats()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222375D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!areStatsReady || cachedStatUpdates.Count <= 0)
+			{
+				return;
+			}
+			foreach (KeyValuePair<string, int> cachedStatUpdate in cachedStatUpdates)
+			{
+				SteamUserStats.SetStat(cachedStatUpdate.Key, cachedStatUpdate.Value);
+			}
+			cachedStatUpdates.Clear();
+			hasChanges = true;
 		}
 
 		private static void OnUserStatsReceived(UserStatsReceived_t param)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2223DA8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (param.m_steamIDUser.m_SteamID != SteamManager.steamId)
+			{
+				MyLogger.LogError("Got steam stats for another user");
+			}
+			else if (param.m_nGameID != SteamManager.APP_ID.m_AppId)
+			{
+				MyLogger.LogError("Got steam stats from another app");
+			}
+			else if (param.m_eResult == EResult.k_EResultOK)
+			{
+				areStatsReady = true;
+				SteamAchievementsManager.CheckAchievements();
+			}
+			else
+			{
+				MyLogger.LogError("Failed to get steam stats: " + param.m_eResult);
+			}
 		}
 
 		static SteamStatsManager()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2223EEC) is corrupt (Instance or field is null) and cannot be created as IL.");
+			areStatsReady = false;
+			uploadCooldown = 60f;
+			cachedStatUpdates = new Dictionary<string, int>();
+			setCachedStatsInterval = 1f;
+			hasChanges = false;
 		}
 	}
 }

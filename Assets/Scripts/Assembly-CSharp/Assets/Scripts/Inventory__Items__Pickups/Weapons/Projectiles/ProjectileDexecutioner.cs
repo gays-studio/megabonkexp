@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Managers;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 {
@@ -13,41 +17,55 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 			public Vector3 dir;
 
-			public MeleeHit(Vector3 pos, Vector3 dir) : this()
+			public MeleeHit(Vector3 pos, Vector3 dir)
 			{
+				this.pos = pos;
+				this.dir = dir;
 			}
 		}
 
-		public Vector3 colliderOffset;
+		public Vector3 colliderOffset = new Vector3(0f, 0f, 0.5f);
 
-		public float testMultiplier;
+		public float testMultiplier = 1f;
 
-		public float projectileDistance;
+		public float projectileDistance = 5f;
 
 		private float forwardOffset;
 
 		private float upOffset;
 
-		public Vector3 attackDir;
+		public Vector3 attackDir = Vector3.forward;
 
-		public float executionChance;
+		public float executionChance = 0.1f;
 
 		private static readonly RaycastHit[] sphereHits;
 
-		private DamageContainer dcExecute;
+		private DamageContainer dcExecute = new DamageContainer(0f, string.Empty);
 
-		private List<MeleeHit> effectHits;
+		private List<MeleeHit> effectHits = new List<MeleeHit>();
 
-		private bool useAudio;
+		private bool useAudio = true;
 
 		protected override bool TryInit(int projectileIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226DE47) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			forwardOffset = weaponBase.weaponData.spawnOffset.z * WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+			float range = forwardOffset + projectileDistance;
+			Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, range, projectileIndex, weaponBase.weaponData.useVision, null);
+			attackDir = MyPlayer.Instance.playerRenderer.transform.forward;
+			if (enemy != null)
+			{
+				attackDir = (enemy.GetFeetPosition() + Vector3.up * (MyPlayer.Instance.height * 0.5f) - MyPlayer.Instance.transform.position).normalized;
+			}
+			base.transform.position = MyPlayer.Instance.transform.position + attackDir * forwardOffset + Vector3.up * weaponBase.weaponData.spawnOffset.y;
+			base.transform.rotation = Quaternion.LookRotation(attackDir);
+			CheckZone(weaponBase, projectileRadius, weaponAttack.prefabHit);
+			useAudio = true;
+			return true;
 		}
 
 		protected override Vector3 GetMovementDirection()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x226EC50) is corrupt (Return value is missing) and cannot be created as IL.");
+			return attackDir;
 		}
 
 		protected override void MyFixedUpdate()
@@ -56,7 +74,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		protected override void MyUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226EC9D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.transform.position = MyPlayer.Instance.transform.position + attackDir * forwardOffset + Vector3.up * weaponBase.weaponData.spawnOffset.y;
 		}
 
 		protected override void FindMovementDirection()
@@ -65,22 +83,63 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		public void CheckZone(WeaponBase weaponBase, float radius, GameObject hitEffect = null)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226E478) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float attackSizeMultiplier = WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+			Vector3 origin = base.transform.position + base.transform.forward * colliderOffset.z * attackSizeMultiplier - base.transform.forward * (radius * 2f);
+			effectHits.Clear();
+			bool flag = hitEffect == null;
+			int num = Physics.SphereCastNonAlloc(origin, radius, base.transform.forward, sphereHits, projectileDistance * attackSizeMultiplier, GameManager.Instance.whatIsEnemy, QueryTriggerInteraction.Collide);
+			for (int i = 0; i < num; i++)
+			{
+				RaycastHit raycastHit = sphereHits[i];
+				if (!EnemyManager.Instance.GetEnemy(raycastHit.collider, out Enemy enemy))
+				{
+					continue;
+				}
+				Vector3 dir = base.transform.forward;
+				if (MyRandom.random.NextDouble() < (double)executionChance)
+				{
+					dcExecute.Reuse(0f, weaponBase.weaponData.damageSourceName);
+					dcExecute.enemy = enemy;
+					DamageUtility.ApplyExecute(dcExecute);
+					enemy.DamageFromPlayerWeapon(dcExecute);
+				}
+				else
+				{
+					Vector3 normalized = (enemy.GetCenterPosition() - MyPlayer.Instance.transform.position).normalized;
+					DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, this, enemy, normalized);
+					enemy.DamageFromPlayerWeapon(damageContainer);
+					dir = damageContainer.direction;
+				}
+				if (effectHits.Count < 10)
+				{
+					Vector3 pos = raycastHit.collider.ClosestPoint(base.transform.position);
+					effectHits.Add(new MeleeHit(pos, dir));
+				}
+				if (!flag)
+				{
+					Invoke("SpawnEffect", 0.1f);
+					flag = true;
+				}
+			}
 		}
 
 		private void SpawnEffect()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226EE6B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (MeleeHit effectHit in effectHits)
+			{
+				weaponAttack.ProjectileHit(effectHit.pos, effectHit.dir, true, useAudio);
+				useAudio = false;
+			}
 		}
 
 		private float GetRadius()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x226F0C5) is corrupt (Return value is missing) and cannot be created as IL.");
+			return projectileRadius;
 		}
 
 		protected override bool CheckCollision(Collider collider, Vector3 normal)
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override void StepMovement()
@@ -93,12 +152,11 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		public ProjectileDexecutioner()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226F154) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		static ProjectileDexecutioner()
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x226F2D4) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+			sphereHits = new RaycastHit[EnemyManager.maxNumEnemiesPooled];
 		}
 	}
 }

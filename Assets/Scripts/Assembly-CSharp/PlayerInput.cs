@@ -1,6 +1,10 @@
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using Assets.Scripts.Player.Movement;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.UI.Debug;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class PlayerInput : MonoBehaviour
@@ -27,48 +31,61 @@ public class PlayerInput : MonoBehaviour
 
 	private Vector3 desiredCameraRotation;
 
-	private float cameraSmoothingMin;
+	private float cameraSmoothingMin = 0.25f;
 
-	private float cameraSmoothingMax;
+	private float cameraSmoothingMax = 0.75f;
 
 	private bool hasWallrunActionBound;
 
-	private string stringMouseX;
+	private string stringMouseX = "Mouse X";
 
-	private string stringMouseY;
+	private string stringMouseY = "Mouse Y";
 
-	private int jumpBufferTicks;
+	private int jumpBufferTicks = 4;
 
 	private int currentJumpBufferTick;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2173B4B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_Died += OnPlayerDied;
+		KeyListener.A_MapChanged += OnInputMappingChanged;
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2173CEB) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		PlayerHealth.A_Died -= OnPlayerDied;
+		KeyListener.A_MapChanged -= OnInputMappingChanged;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2173E4B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		hasWallrunActionBound = MyInputManager.IsActionBound(MyInputManager.Wallrun);
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2173E83) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (CanInput() && !MyTime.paused && MyTime.tick > MyTime.unpauseTick && !IsConsoleOpen())
+		{
+			MovementInput();
+			RotationInput();
+		}
 	}
 
 	public static bool IsConsoleOpen()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217406F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (DebugConsole.Instance != null)
+		{
+			return DebugConsole.Instance.IsActive();
+		}
+		return false;
 	}
 
 	public Vector3 GetWishDir()
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x217469F) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		Quaternion quaternion = Quaternion.Euler(0f, cameraRotation.y, 0f);
+		Vector3 vector = quaternion * Vector3.forward;
+		Vector3 vector2 = quaternion * Vector3.right;
+		return (vector * moveVertical + vector2 * moveHorizontal).normalized;
 	}
 
 	private void TestInput()
@@ -77,7 +94,69 @@ public class PlayerInput : MonoBehaviour
 
 	private void MovementInput()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2174106) is corrupt (Instance or field is null) and cannot be created as IL.");
+		moveHorizontal = 0f;
+		moveVertical = 0f;
+		moveHorizontal = MyInputManager.GetAxis(MyInputManager.MoveHorizontal);
+		moveVertical = MyInputManager.GetAxis(MyInputManager.MoveVertical);
+		if (ChallengesTracker.HasChallengeModifier("inverted_controls"))
+		{
+			moveHorizontal = 0f - moveHorizontal;
+			moveVertical = 0f - moveVertical;
+		}
+		if (MyInputManager.GetButtonDown(MyInputManager.Jump))
+		{
+			jumping = true;
+			currentJumpBufferTick = 0;
+		}
+		else if (MyInputManager.GetButtonDown(MyInputManager.JumpBhop) && MyPlayer.Instance.playerMovement.CanBhopJump())
+		{
+			jumping = true;
+			currentJumpBufferTick = 0;
+		}
+		holdingJump = MyInputManager.GetButton(MyInputManager.Jump);
+		if (SaveManager.Instance.config.cfControlSettings.hold_crouch == 1)
+		{
+			if (MyInputManager.GetButton(MyInputManager.Slide))
+			{
+				sliding = true;
+			}
+			else
+			{
+				sliding = false;
+			}
+		}
+		else if (MyInputManager.GetButtonDown(MyInputManager.Slide))
+		{
+			sliding = !sliding;
+		}
+		if (MyInputManager.GetButtonDown(MyInputManager.Interact))
+		{
+			interacting = true;
+		}
+		if (!MyPlayer.Instance.inventory.weaponInventory.HasAimableWeapon())
+		{
+			aiming = false;
+		}
+		else if (SaveManager.Instance.config.cfControlSettings.hold_aim == 1)
+		{
+			aiming = false;
+			if (MyInputManager.GetButton(MyInputManager.Aim))
+			{
+				aiming = true;
+			}
+		}
+		else if (MyInputManager.GetButtonDown(MyInputManager.Aim))
+		{
+			aiming = !aiming;
+		}
+		if (!hasWallrunActionBound)
+		{
+			holdingWallrun = true;
+		}
+		else
+		{
+			holdingWallrun = MyInputManager.GetButton(MyInputManager.Wallrun);
+		}
 	}
 
 	private void AbilityInput()
@@ -86,17 +165,27 @@ public class PlayerInput : MonoBehaviour
 
 	public void SetSpawnDirection(Vector3 direction, float pitch = 0f)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21748C0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Vector3 eulerAngles = Quaternion.LookRotation(direction).eulerAngles;
+		desiredCameraRotation = new Vector3(pitch, eulerAngles.y, 0f);
+		cameraRotation = new Vector3(pitch, eulerAngles.y, 0f);
 	}
 
 	public bool IsHoldingJump()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2174966) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return MyInputManager.GetButton(MyInputManager.Jump);
 	}
 
 	public void RotationInput()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2174602) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Cursor.lockState != CursorLockMode.None)
+		{
+			ManualRotation();
+			PlayerCamera.Instance.CameraInput(cameraRotation);
+		}
+		else
+		{
+			PlayerCamera.Instance.MovePositionOnly();
+		}
 	}
 
 	private void AutoRotation()
@@ -105,51 +194,114 @@ public class PlayerInput : MonoBehaviour
 
 	private void ManualRotation()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217499A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		float sensitivity = SaveManager.Instance.config.cfControlSettings.sensitivity;
+		float controller_sensitivity = SaveManager.Instance.config.cfControlSettings.controller_sensitivity;
+		float num = Input.GetAxis(stringMouseX) * sensitivity;
+		float num2 = Input.GetAxis(stringMouseY) * sensitivity;
+		float num3 = MyInputManager.GetPlayer().GetAxis(MyInputManager.LookHorizontal) * controller_sensitivity * Time.deltaTime * 50f;
+		float num4 = MyInputManager.GetPlayer().GetAxis(MyInputManager.LookVertical) * controller_sensitivity * Time.deltaTime * 50f;
+		float num5 = 0f;
+		float num6 = 0f;
+		if (SaveManager.Instance.config.cfControlSettings.rotate_camera_with_arrow_keys == 1)
+		{
+			num5 = (Input.GetKey(KeyCode.LeftArrow) ? (-3f) : (Input.GetKey(KeyCode.RightArrow) ? 3f : 0f));
+			num6 = (Input.GetKey(KeyCode.UpArrow) ? 3f : (Input.GetKey(KeyCode.DownArrow) ? (-3f) : 0f));
+		}
+		float num7 = num3 + num + num5;
+		if (SaveManager.Instance.config.cfControlSettings.inverted_horizontal_axis == 1)
+		{
+			num7 = 0f - num7;
+		}
+		float num8 = num4 - num2 + num6;
+		if (SaveManager.Instance.config.cfControlSettings.inverted_vertical_axis == 1)
+		{
+			num8 = 0f - num8;
+		}
+		if (ChallengesTracker.HasChallengeModifier("inverted_controls"))
+		{
+			num7 = 0f - num7;
+			num8 = 0f - num8;
+		}
+		float y = desiredCameraRotation.y + num7;
+		float x = Mathf.Clamp(desiredCameraRotation.x + num8, -40f, 75f);
+		desiredCameraRotation = new Vector3(x, y, 0f);
+		float num9 = cameraSmoothingMin + (cameraSmoothingMax - cameraSmoothingMin) * (1f - GetCameraSmoothing());
+		if (GetCameraSmoothing() <= 0f)
+		{
+			cameraRotation = desiredCameraRotation;
+		}
+		else
+		{
+			cameraRotation = Vector3.Lerp(cameraRotation, desiredCameraRotation, Time.deltaTime * num9 * 20f);
+		}
 	}
 
 	private float GetCameraSmoothing()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x217511B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return SaveManager.Instance.config.cfControlSettings.look_smoothing;
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217529E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!GameManager.Instance.IsPlaying() || MyPlayer.Instance == null || MyPlayer.Instance.playerMovement == null || MyTime.paused)
+		{
+			return;
+		}
+		if (!MyPlayer.Instance.IsDead() && !IsMovementDisabled())
+		{
+			MyPlayer.Instance.playerMovement.SetBetterInput(GetInputState());
+		}
+		MyPlayer.Instance.playerMovement.MovementTick();
+		if (interacting)
+		{
+			detectInteractables.TryInteract();
+		}
+		if (currentJumpBufferTick < jumpBufferTicks)
+		{
+			currentJumpBufferTick++;
+			if (currentJumpBufferTick >= jumpBufferTicks)
+			{
+				jumping = false;
+			}
+		}
+		interacting = false;
 	}
 
 	private void OnPlayerDied()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21755FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyPlayer.Instance.playerMovement.SetBetterInput(default(InputState));
 	}
 
 	private InputState GetInputState()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21755BF) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return new InputState(moveHorizontal, moveVertical, cameraRotation.y, cameraRotation.x, jumping, sliding, holdingJump, holdingWallrun);
 	}
 
 	private bool CanInput()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2173F78) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type PlayerInput)}) and cannot be created as IL.");
+		if (GameManager.Instance.GetPlayer() == null)
+		{
+			return false;
+		}
+		if (PlayerCamera.Instance == null)
+		{
+			return false;
+		}
+		return PlayerCamera.Instance.GetCameraState() == PlayerCamera.ECameraState.Player3rd;
 	}
 
 	private bool IsMovementDisabled()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217557E) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		return ChallengesTracker.HasChallengeModifier("no_movement");
 	}
 
 	public bool IsAiming()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2175693) is corrupt (Return value is missing) and cannot be created as IL.");
+		return aiming;
 	}
 
 	private void OnInputMappingChanged()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21756EB) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
-	}
-
-	public PlayerInput()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2175768) is corrupt (Instance or field is null) and cannot be created as IL.");
+		hasWallrunActionBound = MyInputManager.IsActionBound(MyInputManager.Wallrun);
 	}
 }

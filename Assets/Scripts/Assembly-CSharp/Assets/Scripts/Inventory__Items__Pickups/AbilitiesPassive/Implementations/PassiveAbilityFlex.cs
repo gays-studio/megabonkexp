@@ -1,6 +1,17 @@
 using System;
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -33,47 +44,101 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AB9BF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_CheckStopDamage += OnCheckStopDamage;
+			PlayerXp.A_LevelUp += OnLevelup;
+			cooldown = maxCooldown;
+			stacks = 0;
+			flexReadyAtTime = MyTime.time + 4f;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22ABC63) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_CheckStopDamage -= OnCheckStopDamage;
+			PlayerXp.A_LevelUp -= OnLevelup;
+			A_FlexReady?.Invoke(false);
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22ABEB0) is corrupt (FieldRead was null) and cannot be created as IL.");
+			cooldown = Mathf.Clamp(maxCooldown - (float)level * cooldownReductionPerLevel, minCooldown, maxCooldown);
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22ABF90) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (GameManager.Instance.isCrypt && (MyTime.cryptTimer <= 0f || MyTime.cryptTimer >= 600f))
+			{
+				return;
+			}
+			if (!canFlex && HasFlex())
+			{
+				canFlex = true;
+				A_FlexReady?.Invoke(true);
+			}
 		}
 
 		private void OnCheckStopDamage(DamageContainer dc, bool shieldDamage)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AC0B9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!HasFlex())
+			{
+				return;
+			}
+			if (!dc.damageSource.Equals(ItemKevin.damageSource) && !dc.damageSource.Equals("HealthRegen") && (dc.flags & DcFlags.BypassAll) == DcFlags.BypassAll)
+			{
+				return;
+			}
+			if ((dc.flags & DcFlags.BossDamage) != DcFlags.None)
+			{
+				dc.damage *= 0.25f;
+			}
+			else
+			{
+				dc.damage = 0f;
+			}
+			UseFlex();
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AC9EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage();
 		}
 
 		private float GetKnockback()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22ACA58) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return PlayerStats.GetStat(EStat.KnockbackMultiplier) * 2f;
 		}
 
 		private void UseFlex()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AC3F9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			flexReadyAtTime = MyTime.time + cooldown;
+			stacks++;
+			StatModifier statModifier = new StatModifier
+			{
+				stat = EStat.DamageMultiplier,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)stacks * damagePerFlex
+			};
+			SetStat(statModifier);
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, MyPlayer.Instance.transform.position, radius, out var buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					Vector3 normalized = (enemy.transform.position - MyPlayer.Instance.transform.position).normalized;
+					reuseDc = WeaponUtility.GetDamageContainer(reuseDc, GetDamage(), 1f, damageSource, normalized, enemy);
+					reuseDc.knockback = GetKnockback();
+					enemy.DamageFromPlayerOther(reuseDc);
+					enemy.AddDebuff(EDebuff.Stun, reuseDc, 3f);
+				}
+			}
+			EffectManager.Instance.PopupText("FLEX", MyColorUtility.aegisColor, MyPlayer.Instance.transform.position, 22);
+			MyPlayer.Instance.playerSfxs.Flex();
+			canFlex = false;
+			A_FlexReady?.Invoke(false);
 		}
 
 		private bool HasFlex()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22AC2DE) is corrupt (Return value is missing) and cannot be created as IL.");
+			return MyTime.time > flexReadyAtTime;
 		}
 
 		public override EPassive GetPassiveType()
@@ -83,17 +148,27 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22ACB25) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{cooldownReductionPerLevel}");
+			dictionary.Add("statDamage", EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? "");
+			dictionary.Add("valueDamage", $"{damagePerFlex * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityFlex()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A85AE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			cooldownReductionPerLevel = 0.2f;
+			radius = 10f;
+			damagePerFlex = 0.025f;
+			reuseDc = new DamageContainer(1f, "Flex");
+			damageSource = "Flex";
 		}
 
 		static PassiveAbilityFlex()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22ACCDC) is corrupt (Instance or field is null) and cannot be created as IL.");
+			cooldown = 12f;
+			minCooldown = 4f;
+			maxCooldown = 12f;
 		}
 	}
 }

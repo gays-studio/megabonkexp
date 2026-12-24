@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.IO;
+using System.Text;
 using Rewired.Utils.Libraries.CLZF2;
+using Rewired.Utils.Libraries.TinyJson;
 using UnityEngine;
 
 namespace Rewired.Data
@@ -18,32 +20,80 @@ namespace Rewired.Data
 
 			public DataStore(string fileName, string absDirectory, IDataHandler dataHandler)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C76B3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				_absFilePath = Path.Combine(absDirectory, fileName);
+				if (dataHandler == null)
+				{
+					throw new ArgumentNullException("dataHandler");
+				}
+				_dataHandler = dataHandler;
+				_data = new Dictionary<string, object>();
+				Load();
 			}
 
 			public bool TryGetValue(string key, out object value)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C7B1F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				if (string.IsNullOrEmpty(key))
+				{
+					value = null;
+					return false;
+				}
+				return _data.TryGetValue(key, out value);
 			}
 
 			public bool SetValue(string key, object value)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C7BA4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				if (string.IsNullOrEmpty(key))
+				{
+					return false;
+				}
+				_data[key] = value;
+				return true;
 			}
 
 			public bool Save()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C7C15) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				try
+				{
+					return _dataHandler.Save(_absFilePath, JsonWriter.ToJson(_data));
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					return false;
+				}
 			}
 
 			public bool Load()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C78F6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				try
+				{
+					if (!_dataHandler.Load(_absFilePath, out var data))
+					{
+						return false;
+					}
+					_data = JsonParser.FromJson<Dictionary<string, object>>(data) ?? new Dictionary<string, object>();
+					return true;
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					return false;
+				}
 			}
 
 			public bool Clear()
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C7D97) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				bool result = false;
+				try
+				{
+					result = _dataHandler.Clear(_absFilePath);
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+				}
+				_data.Clear();
+				return result;
 			}
 		}
 
@@ -55,22 +105,105 @@ namespace Rewired.Data
 
 			public LocalFileDataHandler(Func<DataFormat> dataFormatDelegate, Codec codec)
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C7487) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (dataFormatDelegate == null)
+				{
+					throw new ArgumentNullException("dataFormatDelegate");
+				}
+				_dataFormatDelegate = dataFormatDelegate;
+				if (codec == null)
+				{
+					codec = new UTF8Text();
+				}
+				_codec = codec;
 			}
 
 			public bool Load(string absoluteFilePath, out string data)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C7F39) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				data = null;
+				if (string.IsNullOrEmpty(absoluteFilePath))
+				{
+					return false;
+				}
+				if (!File.Exists(absoluteFilePath))
+				{
+					return false;
+				}
+				try
+				{
+					switch (_dataFormatDelegate())
+					{
+					case DataFormat.Binary:
+					{
+						byte[] array = File.ReadAllBytes(absoluteFilePath);
+						data = _codec.Decode(array);
+						return array != null && array.Length != 0;
+					}
+					case DataFormat.Text:
+						data = File.ReadAllText(absoluteFilePath);
+						return !string.IsNullOrEmpty(data);
+					default:
+						throw new NotImplementedException();
+					}
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					return false;
+				}
 			}
 
 			public bool Save(string absoluteFilePath, string data)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C8184) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				if (string.IsNullOrEmpty(absoluteFilePath))
+				{
+					return false;
+				}
+				try
+				{
+					string directoryName = Path.GetDirectoryName(absoluteFilePath);
+					if (!string.IsNullOrEmpty(directoryName) && !Directory.Exists(directoryName))
+					{
+						Directory.CreateDirectory(directoryName);
+					}
+					switch (_dataFormatDelegate())
+					{
+					case DataFormat.Binary:
+						File.WriteAllBytes(absoluteFilePath, _codec.Encode(data));
+						break;
+					case DataFormat.Text:
+						File.WriteAllText(absoluteFilePath, data);
+						break;
+					default:
+						throw new NotImplementedException();
+					}
+					return true;
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+					return false;
+				}
 			}
 
 			public bool Clear(string absoluteFilePath)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C83BF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+				if (string.IsNullOrEmpty(absoluteFilePath))
+				{
+					return false;
+				}
+				try
+				{
+					if (File.Exists(absoluteFilePath))
+					{
+						File.Delete(absoluteFilePath);
+						return true;
+					}
+				}
+				catch (Exception ex)
+				{
+					Debug.LogError(ex);
+				}
+				return false;
 			}
 		}
 
@@ -85,12 +218,12 @@ namespace Rewired.Data
 		{
 			public override byte[] Encode(string @string)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C84C6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				return Encoding.UTF8.GetBytes(@string);
 			}
 
 			public override string Decode(byte[] data)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C84F6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				return Encoding.UTF8.GetString(data);
 			}
 		}
 
@@ -100,17 +233,17 @@ namespace Rewired.Data
 
 			public CLZF2()
 			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C7417) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+				_cLZF2 = new Rewired.Utils.Libraries.CLZF2.CLZF2();
 			}
 
 			public override byte[] Encode(string @string)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C852D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				return _cLZF2.Compress(Encoding.UTF8.GetBytes(@string));
 			}
 
 			public override string Decode(byte[] data)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C857D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				return Encoding.UTF8.GetString(_cLZF2.Decompress(data));
 			}
 		}
 
@@ -141,7 +274,7 @@ namespace Rewired.Data
 
 		[Tooltip("The data file name. Changing this will make saved data already stored with the old file name no longer accessible.")]
 		[SerializeField]
-		private string _fileName;
+		private string _fileName = "RewiredSaveData.json";
 
 		[Tooltip("Determines if the file should be stored as binary or text. Changing this will make saved data already stored no longer accessible.")]
 		[SerializeField]
@@ -163,11 +296,19 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21C1CE7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				if (string.IsNullOrEmpty(__directory))
+				{
+					__directory = Application.persistentDataPath;
+				}
+				return __directory;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21C1C44) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				__directory = value;
+				if (_initialized)
+				{
+					OnDataSourceChanged();
+				}
 			}
 		}
 
@@ -175,11 +316,15 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21C7294) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _fileName;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21C1C74) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_fileName = value;
+				if (_initialized)
+				{
+					OnDataSourceChanged();
+				}
 			}
 		}
 
@@ -187,11 +332,15 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21C72A3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _dataFormat;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C1CAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				_dataFormat = value;
+				if (_initialized)
+				{
+					OnDataSourceChanged();
+				}
 			}
 		}
 
@@ -199,11 +348,19 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21C7303) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (__dataHandler == null)
+				{
+					__dataHandler = new LocalFileDataHandler(() => _dataFormat, new CLZF2());
+				}
+				return __dataHandler;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21C7524) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				__dataHandler = value;
+				if (_initialized)
+				{
+					OnDataSourceChanged();
+				}
 			}
 		}
 
@@ -211,7 +368,7 @@ namespace Rewired.Data
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21C7554) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _dataStore;
 			}
 		}
 
@@ -221,22 +378,24 @@ namespace Rewired.Data
 
 		protected override void OnInitialize()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21C7584) is corrupt (Instance or field is null) and cannot be created as IL.");
+			SetInitialValues();
+			_initialized = true;
+			OnDataSourceChanged();
+			base.OnInitialize();
 		}
 
 		private void OnDataSourceChanged()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C71BA) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			_dataStore = new DataStore((!string.IsNullOrEmpty(_fileName)) ? _fileName : "RewiredSaveData.json", directory, dataHandler);
 		}
 
 		public UserDataStore_File()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21C1E35) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		static UserDataStore_File()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C7834) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			thisScriptName = typeof(UserDataStore_File).Name;
 		}
 	}
 }

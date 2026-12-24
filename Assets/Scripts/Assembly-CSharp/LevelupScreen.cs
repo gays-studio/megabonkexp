@@ -1,6 +1,9 @@
 using System;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
 using Assets.Scripts.UI.InGame.Rewards;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 
@@ -58,32 +61,107 @@ public class LevelupScreen : BaseEncounterWindow
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2380642) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!hasInitedThisStage && MapController.IsFirstStage())
+		{
+			hasBanishes = MyPlayer.Instance.inventory.banishes > 0;
+			hasRefreshes = MyPlayer.Instance.inventory.refreshes > 0;
+			hasSkips = MyPlayer.Instance.inventory.skips > 0;
+			hasInitedThisStage = true;
+		}
 	}
 
 	public void ShowLevelupScreen()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23807B3) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type LevelupScreen)}) and cannot be created as IL.");
+		TryInit();
+		window.SetActive(value: true);
+		level++;
+		if (encounterType == EEncounter.Levelup || encounterType == EEncounter.Moai)
+		{
+			audioLevel.Play();
+			effects.SetActive(value: true);
+		}
+		else
+		{
+			audioShadyGuy.Play();
+			effects.SetActive(value: false);
+		}
+		b_refresh.gameObject.SetActive(value: true);
+		b_skip.gameObject.SetActive(value: true);
+		b_banish.gameObject.SetActive(value: false);
+		b_leave.gameObject.SetActive(value: false);
+		switch (encounterType)
+		{
+		case EEncounter.Levelup:
+			t_title.text = LocalizationUtility.GetLocalizedString("Game_Ui", "HEADER_LEVELUP");
+			t_description.gameObject.SetActive(value: false);
+			b_banish.gameObject.SetActive(value: true);
+			break;
+		case EEncounter.Moai:
+		{
+			t_title.text = LocalizationUtility.GetLocalizedString("Game_Ui", "HEADER_MOAI");
+			int num = UnityEngine.Random.Range(0, 3);
+			if (UnityEngine.Random.Range(0f, 1f) <= 0.01f)
+			{
+				num = 3;
+			}
+			t_description.gameObject.SetActive(value: true);
+			t_description.text = GetMoaiText(num);
+			upgradePicker.SetMoaiLuck(num);
+			break;
+		}
+		case EEncounter.ShadyGuy:
+			t_title.text = LocalizationUtility.GetLocalizedString("Game_Ui", "HEADER_SHADY");
+			t_description.gameObject.SetActive(value: true);
+			t_description.text = GetShadyGuyText();
+			b_refresh.gameObject.SetActive(value: false);
+			b_skip.gameObject.SetActive(value: false);
+			b_leave.gameObject.SetActive(value: true);
+			break;
+		}
+		RefreshUtilityButtons();
+		upgradePicker.ShuffleUpgrades(encounterType);
+		isLevelingUp = false;
+		if (encounterType == EEncounter.Levelup)
+		{
+			isLevelingUp = true;
+			A_LevelupEnabled?.Invoke();
+		}
+		if (upgradePicker.GetNumUpgrades() <= 0 && encounterType != EEncounter.ShadyGuy)
+		{
+			CloseLevelupScreen();
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2381422) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type LevelupScreen)}) and cannot be created as IL.");
+		if (window.activeInHierarchy && encounterType == EEncounter.ShadyGuy && MyInputManager.GetButtonDown(MyInputManager.UICancel))
+		{
+			CloseLevelupScreen();
+		}
 	}
 
 	public void CloseLevelupScreen()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23813D4) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.UI.InGame.Levelup.EncounterWindows, actually {'this' (function parameter, type LevelupScreen)}) and cannot be created as IL.");
+		UiManager.Instance.encounterWindows.RewardFinished();
+		upgradePicker.StopBanishMode();
 	}
 
 	public override void Open(EEncounter encounterType)
 	{
+		this.encounterType = encounterType;
 		ShowLevelupScreen();
 	}
 
 	public override void OnClose()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2381544) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type LevelupScreen)}) and cannot be created as IL.");
+		isLevelingUp = false;
+		window.SetActive(value: false);
+		effects.SetActive(value: false);
+		MyTime.Unpause();
+		if (encounterType == EEncounter.Levelup)
+		{
+			A_LevelUpClose?.Invoke();
+		}
 	}
 
 	public override void ChooseOffer(int index)
@@ -92,81 +170,134 @@ public class LevelupScreen : BaseEncounterWindow
 
 	public void Leave()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2381624) is corrupt (Mismatched instance parameter. Expecting an instance of Assets.Scripts.UI.InGame.Levelup.EncounterWindows, actually {'this' (function parameter, type LevelupScreen)}) and cannot be created as IL.");
+		CloseLevelupScreen();
 	}
 
 	public void Skip()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381677) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetSkips() > 0 && !(MyPlayer.Instance.inventory.gold < (float)GetShopToolPrice(GetSkipsUsed())))
+		{
+			MyPlayer.Instance.inventory.ChangeGold(-GetShopToolPrice(GetSkipsUsed()));
+			MyPlayer.Instance.inventory.skips--;
+			MyPlayer.Instance.inventory.skipsUsed++;
+			CloseLevelupScreen();
+		}
 	}
 
 	public void Refresh()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381C17) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetRefreshes() > 0 && !(MyPlayer.Instance.inventory.gold < (float)GetShopToolPrice(GetRefreshesUsed())))
+		{
+			MyPlayer.Instance.inventory.ChangeGold(-GetShopToolPrice(GetRefreshesUsed()));
+			MyPlayer.Instance.inventory.refreshes--;
+			MyPlayer.Instance.inventory.refreshesUsed++;
+			RefreshUtilityButtons();
+			upgradePicker.ShuffleUpgrades(encounterType);
+		}
 	}
 
 	public void StartBanish()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2382012) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetBanishes() > 0 && !(MyPlayer.Instance.inventory.gold < (float)GetShopToolPrice(GetBanishesUsed())))
+		{
+			upgradePicker.StartBanishMode();
+		}
 	}
 
 	public void Banish()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2382307) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (GetBanishes() > 0 && !(MyPlayer.Instance.inventory.gold < (float)GetShopToolPrice(GetBanishesUsed())))
+		{
+			MyPlayer.Instance.inventory.ChangeGold(-GetShopToolPrice(GetBanishesUsed()));
+			DecrementBanishes();
+			upgradePicker.StopBanishMode();
+			CloseLevelupScreen();
+		}
 	}
 
 	private int GetSkips()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238197B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.skips;
 	}
 
 	private int GetRefreshes()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381EDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.refreshes;
 	}
 
 	public int GetBanishes()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23821CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.banishes;
 	}
 
 	private int GetSkipsUsed()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381A0B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.skipsUsed;
 	}
 
 	private int GetRefreshesUsed()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381F6B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.refreshesUsed;
 	}
 
 	public int GetBanishesUsed()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238225B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return MyPlayer.Instance.inventory.banishesUsed;
 	}
 
 	public void DecrementBanishes()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x238268B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyPlayer.Instance.inventory.banishes--;
+		MyPlayer.Instance.inventory.banishesUsed++;
 	}
 
 	private void RefreshUtilityButtons()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2380DF8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance.inventory.banishes > 0)
+		{
+			hasBanishes = true;
+		}
+		if (MyPlayer.Instance.inventory.skips > 0)
+		{
+			hasSkips = true;
+		}
+		if (MyPlayer.Instance.inventory.refreshes > 0)
+		{
+			hasRefreshes = true;
+		}
+		if (!hasSkips)
+		{
+			b_skip.gameObject.SetActive(value: false);
+		}
+		if (!hasBanishes)
+		{
+			b_banish.gameObject.SetActive(value: false);
+		}
+		if (!hasRefreshes)
+		{
+			b_refresh.gameObject.SetActive(value: false);
+		}
+		b_skip.SetAmount(GetSkips(), GetShopToolPrice(GetSkipsUsed()));
+		b_refresh.SetAmount(GetRefreshes(), GetShopToolPrice(GetRefreshesUsed()));
+		b_banish.SetAmount(GetBanishes(), GetShopToolPrice(GetBanishesUsed()));
 	}
 
 	public int GetShopToolPrice(int numUses)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2381A87) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (numUses == 0)
+		{
+			return 0;
+		}
+		return Mathf.RoundToInt(5f * Mathf.Pow(2f, numUses - 1) + (float)(15 * (numUses - 1)));
 	}
 
 	private string GetMoaiText(int level)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2380D03) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_Moai", $"MOAI_{level}_{UnityEngine.Random.Range(0, 3)}");
 	}
 
 	private string GetShadyGuyText()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2380D82) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		return LocalizationUtility.GetLocalizedString("Game_ShadyGuy", $"SHADY_GUY_{UnityEngine.Random.Range(0, 14)}");
 	}
 }

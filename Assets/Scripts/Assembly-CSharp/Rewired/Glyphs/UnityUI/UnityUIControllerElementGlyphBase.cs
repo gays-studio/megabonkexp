@@ -1,6 +1,6 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Rewired.Glyphs.UnityUI
 {
@@ -14,11 +14,15 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F03AF) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (s_defaultGlyphOrTextPrefab == null)
+				{
+					s_defaultGlyphOrTextPrefab = CreateDefaultGlyphOrTextPrefab();
+				}
+				return s_defaultGlyphOrTextPrefab;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21F07FA) is corrupt (FieldRead is null) and cannot be created as IL.");
+				s_defaultGlyphOrTextPrefab = value;
 			}
 		}
 
@@ -26,22 +30,53 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F0853) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+				return s_defaultGlyphOrTextPrefabProvider;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F0895) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				s_defaultGlyphOrTextPrefabProvider = value;
 			}
 		}
 
 		protected override GameObject GetDefaultGlyphOrTextPrefab()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0410) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return defaultGlyphOrTextPrefab;
 		}
 
 		private static GameObject CreateDefaultGlyphOrTextPrefab()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21F0521) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (s_defaultGlyphOrTextPrefabProvider != null)
+			{
+				return s_defaultGlyphOrTextPrefabProvider();
+			}
+			GameObject gameObject = new GameObject("Glyph or text prefab");
+			gameObject.hideFlags = HideFlags.HideAndDontSave;
+			UnityEngine.Object.DontDestroyOnLoad(gameObject);
+			UnityUIGlyphOrText unityUIGlyphOrText = gameObject.AddComponent<UnityUIGlyphOrText>();
+			VerticalLayoutGroup verticalLayoutGroup = gameObject.AddComponent<VerticalLayoutGroup>();
+			verticalLayoutGroup.childControlHeight = true;
+			verticalLayoutGroup.childControlWidth = true;
+			verticalLayoutGroup.childForceExpandHeight = true;
+			verticalLayoutGroup.childForceExpandWidth = true;
+			GameObject gameObject2 = new GameObject("Glyph");
+			gameObject2.hideFlags = HideFlags.HideAndDontSave;
+			gameObject2.transform.SetParent(gameObject.transform, false);
+			Image image = gameObject2.AddComponent<Image>();
+			image.preserveAspect = true;
+			unityUIGlyphOrText.glyphComponent = image;
+			GameObject gameObject3 = new GameObject("Text");
+			gameObject3.hideFlags = HideFlags.HideAndDontSave;
+			gameObject3.transform.SetParent(gameObject.transform, false);
+			Text text = gameObject3.AddComponent<Text>();
+			text.alignment = TextAnchor.MiddleCenter;
+			text.fontSize = 32;
+			text.resizeTextForBestFit = true;
+			text.resizeTextMinSize = 10;
+			text.resizeTextMaxSize = 32;
+			text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+			text.raycastTarget = false;
+			unityUIGlyphOrText.textComponent = text;
+			return gameObject;
 		}
 	}
 }

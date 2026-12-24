@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.Combat.EnemySpecialAttacks
 {
 	[Serializable]
 	public class EnemySpecialAttack : IComparer<EnemySpecialAttack>
 	{
-		public bool isEnabled;
+		public bool isEnabled = true;
 
 		public int priority;
 
@@ -18,11 +19,11 @@ namespace Assets.Scripts.Game.Combat.EnemySpecialAttacks
 		public GameObject attackPrefab;
 
 		[Header("Attack Settings")]
-		public float attackChargeTime;
+		public float attackChargeTime = 1f;
 
-		public float attackRadius;
+		public float attackRadius = 4f;
 
-		public float attackCooldown;
+		public float attackCooldown = 5f;
 
 		public float attackCooldownMax;
 
@@ -30,27 +31,39 @@ namespace Assets.Scripts.Game.Combat.EnemySpecialAttacks
 
 		public float duration;
 
-		public float nextSpecialAttackCooldown;
+		public float nextSpecialAttackCooldown = 3f;
 
-		public float triggerDistance;
+		public float triggerDistance = 5f;
 
-		public float endLag;
+		public float endLag = 1f;
 
-		public float damageMultiplier;
+		public float damageMultiplier = 1f;
 
 		public float GetDamage(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C48B3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return EnemyStats.GetDamage(enemy) * damageMultiplier;
 		}
 
 		public int Compare(EnemySpecialAttack x, EnemySpecialAttack y)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C4909) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		public EnemySpecialAttack()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C49B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			if (x == y)
+			{
+				return 0;
+			}
+			if (y == null)
+			{
+				return 1;
+			}
+			if (x == null)
+			{
+				return -1;
+			}
+			int num = x.priority.CompareTo(y.priority);
+			if (num == 0)
+			{
+				return MyRandom.random.Next(-1, 2);
+			}
+			return num;
 		}
 	}
 }

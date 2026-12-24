@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 {
@@ -6,12 +6,13 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 	{
 		public static float HyperbolicScaling(float input, float maxValue = 1f, float scaling = 0.5f)
 		{
-			return input;
+			return input / (input + scaling) * maxValue;
 		}
 
 		private static float PowerScaling(float inputValue, float maxInputValue, float maxValue, float diminishingEffect)
 		{
-			throw new AnalysisFailedException("An action of type RegToRegMoveAction at (0x227B412) is corrupt (Local being overwritten, {'maxInputValue' (function parameter, type System.Single)} has been stripped or is a parameter) and cannot be created as IL.");
+			float num = Mathf.Clamp(inputValue, 0f, maxInputValue) / maxInputValue;
+			return (1f - Mathf.Pow(1f - num, diminishingEffect)) * maxValue;
 		}
 	}
 }

@@ -1,7 +1,13 @@
 using System;
+using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.Combat.ConstantAttacks
 {
@@ -23,7 +29,7 @@ namespace Assets.Scripts.Game.Combat.ConstantAttacks
 
 		private int currentAmount;
 
-		private float minAegisCooldown;
+		private float minAegisCooldown = 0.2f;
 
 		private float shieldReadyAtTime;
 
@@ -40,37 +46,88 @@ namespace Assets.Scripts.Game.Combat.ConstantAttacks
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22E3F57) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isActive && MyTime.time > shieldReadyAtTime)
+			{
+				RegenShield();
+			}
+			if (MyTime.time > nextAmountTime)
+			{
+				AmplifyShield();
+			}
 		}
 
 		public void RegenShield()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E3EDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			renderer.gameObject.SetActive(value: true);
+			shieldRegenSfx.Play();
+			isActive = true;
+			currentAmount = 0;
+			AmplifyShield();
 		}
 
 		private void AmplifyShield()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E4035) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			ResetNextAmountTime();
+			if (isActive && currentAmount < GetMaxShields())
+			{
+				currentAmount++;
+				aegisRenderer.SetAmount(currentAmount);
+				shieldRegenSfx.Play();
+				A_Regen?.Invoke(currentAmount);
+			}
 		}
 
 		private void ResetNextAmountTime()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E423D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			nextAmountTime = MyTime.time + WeaponUtility.GetWeaponCooldown(weaponBase) * 1.5f;
 		}
 
 		private int GetMaxShields()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E42AD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return WeaponUtility.GetAttackQuantity(weaponBase);
 		}
 
 		public void UseShield(Vector3 enemyFeetPosition)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E43C9) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float attackSizeMultiplier = WeaponUtility.GetAttackSizeMultiplier(weaponBase);
+			Vector3 vector = enemyFeetPosition + Vector3.up * base.transform.localPosition.y - base.transform.position;
+			Transform[] array = particles;
+			for (int i = 0; i < array.Length; i++)
+			{
+				array[i].transform.localScale = Vector3.one * 5f * attackSizeMultiplier;
+			}
+			rootParticles.gameObject.SetActive(value: true);
+			rootParticles.transform.rotation = Quaternion.LookRotation(vector);
+			rootParticles.Play();
+			List<Collider> list = RaycastUtility.ConeCastAll(base.transform.position, vector, 10f * attackSizeMultiplier, 60f);
+			bool flag = true;
+			foreach (Collider item in list)
+			{
+				if (EnemyManager.Instance.GetEnemy(item, out var enemy))
+				{
+					DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, vector);
+					enemy.DamageFromPlayerWeapon(damageContainer);
+					EffectManager.Instance.EnemyHitEffect(item.ClosestPoint(base.transform.position), vector, enemy, weaponBase.weaponData.eWeapon, null, flag);
+					flag = false;
+				}
+			}
+			currentAmount--;
+			aegisRenderer.SetAmount(currentAmount);
+			if (currentAmount <= 0)
+			{
+				renderer.gameObject.SetActive(value: false);
+				isActive = false;
+			}
+			shieldUseSfx.Play();
+			float num = Mathf.Max(WeaponUtility.GetWeaponCooldown(weaponBase), minAegisCooldown);
+			shieldReadyAtTime = MyTime.time + num;
+			ResetNextAmountTime();
+			A_Used?.Invoke(currentAmount);
 		}
 
 		public bool IsActive()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22E4C63) is corrupt (Return value is missing) and cannot be created as IL.");
+			return isActive;
 		}
 
 		protected override void OnWeaponStatUpdate(EStat stat, EWeapon weapon)
@@ -79,17 +136,23 @@ namespace Assets.Scripts.Game.Combat.ConstantAttacks
 
 		protected override void OnStatUpdate(EStat stat)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22E4CB3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (stat == EStat.AttackSpeed)
+			{
+				float num = MyTime.time + WeaponUtility.GetWeaponCooldown(weaponBase) * 1.5f;
+				if (shieldReadyAtTime > num)
+				{
+					shieldReadyAtTime = num;
+				}
+				if (nextAmountTime > num)
+				{
+					nextAmountTime = num;
+				}
+			}
 		}
 
 		public override float GetAuraRotationSpeed()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22E4D58) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
-		}
-
-		public AegisAttack()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E4D60) is corrupt (Instance or field is null) and cannot be created as IL.");
+			return -3.5f;
 		}
 	}
 }

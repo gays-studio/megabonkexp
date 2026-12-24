@@ -1,6 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 
@@ -22,12 +20,6 @@ namespace Assets.Scripts.UI.Mouse
 
 		private int currentlyActiveLinkedElement;
 
-		[CompilerGenerated]
-		private static HoverOnLinkEvent m_OnHoverOnLinkEvent;
-
-		[CompilerGenerated]
-		private static CloseTooltipEvent m_OnCloseTooltipEvent;
-
 		public static Action<string, Vector2> A_OpenTooltip;
 
 		public static Action<string> A_CloseTooltip;
@@ -38,67 +30,100 @@ namespace Assets.Scripts.UI.Mouse
 
 		private bool hasVisibleMouse;
 
-		public static event HoverOnLinkEvent OnHoverOnLinkEvent
-		{
-			[CompilerGenerated]
-			add
-			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22108A3) is corrupt (FieldRead is null) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			remove
-			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x2210943) is corrupt (FieldRead is null) and cannot be created as IL.");
-			}
-		}
+		public static event HoverOnLinkEvent OnHoverOnLinkEvent;
 
-		public static event CloseTooltipEvent OnCloseTooltipEvent
-		{
-			[CompilerGenerated]
-			add
-			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22109F4) is corrupt (FieldRead is null) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			remove
-			{
-				throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x2210AB4) is corrupt (FieldRead is null) and cannot be created as IL.");
-			}
-		}
+		public static event CloseTooltipEvent OnCloseTooltipEvent;
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210B58) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			tmpTextBox = GetComponent<TMP_Text>();
+			canvas = GetComponentInParent<Canvas>();
+			textBoxRectTransform = GetComponent<RectTransform>();
+			if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+			{
+				camera = null;
+			}
+			else
+			{
+				camera = canvas.worldCamera;
+			}
 		}
 
 		private void OnEnable()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210C26) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			readyTime = Time.time + 1f;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210C4A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Time.time < readyTime)
+			{
+				lastPos = new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0f);
+			}
+			else
+			{
+				CheckForLinkAtMousePosition();
+			}
 		}
 
 		private void CheckForLinkAtMousePosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210CED) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Vector3 vector = new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0f);
+			if ((lastPos - vector).sqrMagnitude < 0.1f)
+			{
+				return;
+			}
+			if (!TMP_TextUtilities.IsIntersectingRectTransform(textBoxRectTransform, vector, camera))
+			{
+				if (currentlyActiveLinkedElement != -1)
+				{
+					A_CloseTooltip?.Invoke(tmpTextBox.textInfo.linkInfo[currentlyActiveLinkedElement].GetLinkID());
+					currentlyActiveLinkedElement = -1;
+				}
+				return;
+			}
+			int num = TMP_TextUtilities.FindIntersectingLink(tmpTextBox, vector, camera);
+			if (currentlyActiveLinkedElement != num)
+			{
+				if (currentlyActiveLinkedElement != -1)
+				{
+					A_CloseTooltip?.Invoke(tmpTextBox.textInfo.linkInfo[currentlyActiveLinkedElement].GetLinkID());
+					currentlyActiveLinkedElement = -1;
+				}
+				if (num != -1)
+				{
+					TMP_LinkInfo linkInfo = tmpTextBox.textInfo.linkInfo[num];
+					currentlyActiveLinkedElement = num;
+					lastPos = vector;
+					A_OpenTooltip?.Invoke(linkInfo.GetLinkID(), GetLinkPosition(linkInfo));
+				}
+			}
 		}
 
 		private Vector3 GetLinkPosition(TMP_LinkInfo linkInfo, float verticalOffset = 10f)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210FFE) is corrupt (Mismatched instance parameter. Expecting an instance of TMPro.TMP_Text, actually {'this' (function parameter, type Assets.Scripts.UI.Mouse.ToolTipsText)}) and cannot be created as IL.");
+			TMP_CharacterInfo tMP_CharacterInfo = tmpTextBox.textInfo.characterInfo[linkInfo.linkTextfirstCharacterIndex];
+			TMP_CharacterInfo tMP_CharacterInfo2 = tmpTextBox.textInfo.characterInfo[linkInfo.linkTextfirstCharacterIndex + linkInfo.linkTextLength - 1];
+			Vector3 vector = tmpTextBox.textInfo.meshInfo[tMP_CharacterInfo.materialReferenceIndex].vertices[tMP_CharacterInfo.vertexIndex + 1];
+			Vector3 vector2 = tmpTextBox.textInfo.meshInfo[tMP_CharacterInfo2.materialReferenceIndex].vertices[tMP_CharacterInfo2.vertexIndex + 2];
+			Vector3 position = (vector + vector2) * 0.5f;
+			position.y += verticalOffset;
+			Vector3 worldPoint = textBoxRectTransform.TransformPoint(position);
+			return RectTransformUtility.WorldToScreenPoint(camera, worldPoint);
 		}
 
 		private void OnDisable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2211217) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (currentlyActiveLinkedElement != -1)
+			{
+				A_CloseTooltip?.Invoke(tmpTextBox.textInfo.linkInfo[currentlyActiveLinkedElement].GetLinkID());
+				currentlyActiveLinkedElement = -1;
+			}
 		}
 
 		public ToolTipsText()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22112A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			currentlyActiveLinkedElement = -1;
 		}
 	}
 }

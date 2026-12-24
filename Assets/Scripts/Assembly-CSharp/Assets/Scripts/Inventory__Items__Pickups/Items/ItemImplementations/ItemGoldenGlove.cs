@@ -1,13 +1,15 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 using UnityEngine.Localization;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGoldenGlove : ItemBase
 	{
-		private float chancePerAmount;
+		private float chancePerAmount = 0.15f;
 
 		private float chance;
 
@@ -15,17 +17,27 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229286A) is corrupt (FieldRead was null) and cannot be created as IL.");
+			chance = (float)amount * chancePerAmount;
+			if (chance > 1f)
+			{
+				extraGoldFromOverload = Mathf.FloorToInt(chance);
+				chance -= extraGoldFromOverload;
+			}
 		}
 
 		public int GetExtraGold()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2292931) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = extraGoldFromOverload;
+			if (MyRandom.random.NextDouble() < (double)chance)
+			{
+				num++;
+			}
+			return num;
 		}
 
-		public ItemGoldenGlove(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGoldenGlove(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22929C0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -46,7 +58,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -55,12 +67,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2292AB0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{chancePerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

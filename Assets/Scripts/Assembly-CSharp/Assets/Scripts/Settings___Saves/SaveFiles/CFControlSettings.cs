@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Settings___Saves.SaveFiles
 {
@@ -71,12 +70,44 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
 
 		public List<SettingHeader> GetHeaders()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2226FCE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new List<SettingHeader>
+			{
+				new SettingHeader(0, "GENERAL"),
+				new SettingHeader(9, "KEYBOARD INPUT"),
+				new SettingHeader(19, "CONTROLLER INPUT"),
+				new SettingHeader(27, "EXTRA"),
+				new SettingHeader(30, "ADVANCED")
+			};
 		}
 
 		public CFControlSettings()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2227314) is corrupt (Instance or field is null) and cannot be created as IL.");
+			sensitivity = 1f;
+			look_smoothing = 0.6f;
+			controller_sensitivity = 3.2f;
+			hold_crouch = 1;
+			select_upgrades_with_number_keys = 1;
+			keyboard_move_forward = "Move Vertical";
+			keyboard_move_backward = "Move Vertical";
+			keyboard_move_left = "Move Horizontal";
+			keyboard_move_right = "Move Horizontal";
+			keyboard_jump = "Jump";
+			keyboard_interact = "Interact";
+			keyboard_slide = "Slide";
+			keyboard_aim = "Aim";
+			keyboard_quick_reset = "QuickReset";
+			map_overlay = "MapOverlay";
+			controller_vibration = 1f;
+			controller_jump = "Jump";
+			controller_interact = "Interact";
+			controller_slide = "Slide";
+			controller_aim = "Aim";
+			controller_quick_reset = "QuickReset";
+			controller_map_overlay = "MapOverlay";
+			pause_on_controller_disconnect = 1;
+			space_navigation = 1;
+			keyboard_jump_ignore_extra_jumps = "Jump Bhop";
+			keyboard_hold_to_wallrun = "Wallrun";
 		}
 	}
 }

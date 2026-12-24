@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -13,22 +14,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public float GetRewardMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229B2D5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return (float)amount * rewardMultiplierPerAmount + 1f;
 		}
 
 		public int GetExtraPotsSmall()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x229B2F7) is corrupt (Return value is missing) and cannot be created as IL.");
+			return extraPotsPerAmount * amount;
 		}
 
 		public int GetExtraPotsBig()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x229B337) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+			return Mathf.RoundToInt((float)GetExtraPotsSmall() * 0.25f);
 		}
 
-		public ItemPumpkin(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemPumpkin(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
+			extraPotsPerAmount = 8;
+			rewardMultiplierPerAmount = 0.18f;
 		}
 
 		public override void Init()
@@ -53,7 +56,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -62,12 +65,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229B54D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value", $"+{extraPotsPerAmount}");
+			dictionary.Add("value2", $"{rewardMultiplierPerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

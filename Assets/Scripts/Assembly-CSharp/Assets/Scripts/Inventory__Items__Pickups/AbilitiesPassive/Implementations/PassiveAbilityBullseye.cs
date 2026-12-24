@@ -1,7 +1,16 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Extra;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -40,17 +49,33 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22A8F25) is corrupt (FieldRead is null) and cannot be created as IL.");
+			Reset();
+			GameManager.A_StageStarted += OnStageStarted;
+			Enemy.A_Damage += OnEnemyDamaged;
+			Enemy.A_EnemySpawned += OnEnemySpawned;
+			Enemy.A_EnemyReleasedFromPool += OnEnemyReleasedFromPool;
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A94A3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted -= OnStageStarted;
+			Enemy.A_Damage -= OnEnemyDamaged;
+			Enemy.A_EnemySpawned -= OnEnemySpawned;
+			Enemy.A_EnemyReleasedFromPool -= OnEnemyReleasedFromPool;
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A98EF) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			markCooldown = Mathf.Clamp(maxCooldown - cooldownReductionPerLevel * (float)level, minCooldown, maxCooldown);
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * critDamagePerLevel,
+				stat = EStat.CritDamage,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		private void OnStageStarted()
@@ -60,27 +85,75 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		private void OnEnemySpawned(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A9980) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (markedEnemies == null || MyTime.time < markReadyAtTime)
+			{
+				return;
+			}
+			GameObject gameObject = PoolManager.Instance.bullseyePool.Get();
+			if (!(gameObject == null))
+			{
+				markedEnemies.Add(enemy, MyTime.time + markDuration);
+				markReadyAtTime = MyTime.time + markCooldown;
+				gameObject.GetComponent<BullseyeMarker>().Set(enemy, markDuration);
+			}
 		}
 
 		private void OnEnemyDamaged(Enemy enemy, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A9D61) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (dc == null || enemy == null || dc.enemy == null || isExplosionDamage || !markedEnemies.ContainsKey(enemy) || !(markedEnemies[enemy] > MyTime.time))
+			{
+				return;
+			}
+			markedEnemies.Remove(enemy);
+			float num = Mathf.Min((1f + (PlayerStats.GetStat(EStat.SizeMultiplier) - 1f) * 0.5f) * explosionRadius, maxExplosionRadius);
+			isExplosionDamage = true;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, dc.enemy.GetCenterPosition(), num, out var buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy2))
+				{
+					reuseDc.Reuse(0f, damageSource);
+					reuseDc.damage = explosionDamage * dc.damage;
+					reuseDc.enemy = enemy2;
+					enemy2.DamageFromPlayerOther(reuseDc);
+				}
+			}
+			isExplosionDamage = false;
+			GameObject gameObject = PoolManager.Instance.explosionPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.SetActive(true);
+				gameObject.transform.position = dc.enemy.GetCenterPosition() + VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere) * 0.4f;
+				gameObject.transform.localScale = Vector3.one * num;
+			}
+			AudioManager.Instance.Bullseye();
 		}
 
 		private void OnEnemyReleasedFromPool(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AA235) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (markedEnemies != null && markedEnemies.ContainsKey(enemy))
+			{
+				markedEnemies.Remove(enemy);
+			}
 		}
 
 		private void Reset()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A9342) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			markedEnemies = new Dictionary<Enemy, float>();
+			markReadyAtTime = MyTime.time + markCooldown;
 		}
 
 		public static bool IsMarkedEnemy(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22AA36A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (markedEnemies == null)
+			{
+				return false;
+			}
+			if (markedEnemies.Count > 0 && markedEnemies.ContainsKey(enemy))
+			{
+				return markedEnemies[enemy] > MyTime.time;
+			}
+			return false;
 		}
 
 		public override void Tick()
@@ -89,22 +162,34 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override EPassive GetPassiveType()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22AA512) is corrupt (Return value has a type of System.Int32, expecting an object of type Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.EPassive) and cannot be created as IL.");
+			return EPassive.Bullseye;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AA5A8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.CritDamage) ?? "");
+			dictionary.Add("value1", $"{critDamagePerLevel * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityBullseye()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A8152) is corrupt (Instance or field is null) and cannot be created as IL.");
+			critDamagePerLevel = 0.01f;
+			markDuration = 30f;
+			markCooldown = 5f;
+			explosionRadius = 10f;
+			maxExplosionRadius = 40f;
+			explosionDamage = 1f;
+			cooldownReductionPerLevel = 0.04f;
+			reuseDc = new DamageContainer(0f, EWeapon.Sniper.ToString());
 		}
 
 		static PassiveAbilityBullseye()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22AA735) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			minCooldown = 0.75f;
+			maxCooldown = 5f;
+			damageSource = "Bullseye";
 		}
 	}
 }

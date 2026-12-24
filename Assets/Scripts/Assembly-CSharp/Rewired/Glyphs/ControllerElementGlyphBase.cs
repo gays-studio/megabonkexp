@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -19,10 +18,11 @@ namespace Rewired.Glyphs
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ECC13) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _isVisible;
 				}
 				protected set
 				{
+					_isVisible = value;
 				}
 			}
 
@@ -30,42 +30,64 @@ namespace Rewired.Glyphs
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ECC34) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _glyphOrText;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ECC44) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_glyphOrText = value;
 				}
 			}
 
 			public GlyphOrTextObject(GlyphOrTextBase glyphOrText)
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ECBE5) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphOrText = glyphOrText;
 			}
 
 			public virtual void ShowGlyph(object glyph)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ECC9A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(_glyphOrText == null))
+				{
+					_glyphOrText.ShowGlyph(glyph);
+					_frame = Time.frameCount;
+					_isVisible = true;
+				}
 			}
 
 			public virtual void ShowText(string text)
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ECD2A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(_glyphOrText == null))
+				{
+					_glyphOrText.ShowText(text);
+					_frame = Time.frameCount;
+					_isVisible = true;
+				}
 			}
 
 			public virtual void Hide()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ECDB6) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(_glyphOrText == null) && _isVisible)
+				{
+					_glyphOrText.Hide();
+					_isVisible = false;
+				}
 			}
 
 			public virtual void HideIfIdle()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ECE0B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				if (_frame != Time.frameCount)
+				{
+					Hide();
+				}
 			}
 
 			public virtual void Destroy()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ECE8B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+				if (!(_glyphOrText == null))
+				{
+					UnityEngine.Object.Destroy(_glyphOrText.gameObject);
+					_glyphOrText = null;
+					_isVisible = false;
+				}
 			}
 		}
 
@@ -97,11 +119,12 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBDA4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphOrTextPrefab;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EBDB4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphOrTextPrefab = value;
+				RequireRebuild();
 			}
 		}
 
@@ -109,10 +132,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBDE3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _allowedTypes;
 			}
 			set
 			{
+				_allowedTypes = value;
 			}
 		}
 
@@ -120,7 +144,7 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EBE04) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _entries;
 			}
 		}
 
@@ -146,84 +170,237 @@ namespace Rewired.Glyphs
 
 		protected virtual void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EBBA2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady && _lastGlyphOrTextPrefab != GetGlyphOrTextPrefabOrDefault())
+			{
+				_lastGlyphOrTextPrefab = GetGlyphOrTextPrefabOrDefault();
+				RequireRebuild();
+			}
 		}
 
 		public virtual void RequireRebuild()
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			ClearObjects();
 		}
 
 		protected virtual void ClearObjects()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21EBEDC) is corrupt (Instance or field is null) and cannot be created as IL.");
+			for (int i = 0; i < _entries.Count; i++)
+			{
+				if (_entries[i] != null)
+				{
+					_entries[i].Destroy();
+				}
+			}
+			_entries.Clear();
+			Hide();
 		}
 
 		protected virtual void EvaluateObjectVisibility()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21EBFC3) is corrupt (FieldRead is null) and cannot be created as IL.");
+			for (int i = 0; i < _entries.Count; i++)
+			{
+				if (_entries[i] != null)
+				{
+					_entries[i].HideIfIdle();
+				}
+			}
 		}
 
 		protected virtual void EvaluateObjectVisibility(Transform transform)
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			EvaluateObjectVisibility(transform, _entries);
 		}
 
 		protected virtual void EvaluateObjectVisibility(Transform transform, List<GlyphOrTextObject> entries)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EC07A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (transform == this.transform)
+			{
+				return;
+			}
+			bool flag = false;
+			for (int i = 0; i < entries.Count; i++)
+			{
+				if (entries[i].isVisible)
+				{
+					flag = true;
+				}
+			}
+			if (transform.gameObject.activeSelf != flag)
+			{
+				transform.gameObject.SetActive(flag);
+			}
 		}
 
 		protected virtual int ShowGlyphsOrText(ActionElementMap actionElementMap, Transform parent, List<GlyphOrTextObject> entries)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EC1CE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_tempGlyphs.Clear();
+			if (IsAllowed(AllowedTypes.Glyphs) && GetGlyphs(actionElementMap, _tempGlyphs) > 0)
+			{
+				if (!CreateObjectsAsNeeded(parent, entries, _tempGlyphs.Count))
+				{
+					return 0;
+				}
+				for (int i = 0; i < _tempGlyphs.Count; i++)
+				{
+					entries[i].ShowGlyph(_tempGlyphs[i]);
+				}
+				return _tempGlyphs.Count;
+			}
+			if (IsAllowed(AllowedTypes.Text) && actionElementMap != null)
+			{
+				if (!CreateObjectsAsNeeded(parent, entries, 1))
+				{
+					return 0;
+				}
+				entries[0].ShowText(actionElementMap.elementIdentifierName);
+				return 1;
+			}
+			return 0;
 		}
 
 		protected virtual int ShowGlyphsOrText(ActionElementMap actionElementMap)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EC46C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return ShowGlyphsOrText(actionElementMap, transform, _entries);
 		}
 
 		protected virtual int ShowGlyphsOrText(ControllerElementIdentifier elementIdentifier, AxisRange axisRange, Transform parent, List<GlyphOrTextObject> entries)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EC4D9) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (elementIdentifier == null)
+			{
+				return 0;
+			}
+			object glyph;
+			if (IsAllowed(AllowedTypes.Glyphs) && (glyph = elementIdentifier.GetGlyph(axisRange)) != null)
+			{
+				if (!CreateObjectsAsNeeded(parent, entries, 1))
+				{
+					return 0;
+				}
+				entries[0].ShowGlyph(glyph);
+				return 1;
+			}
+			if (IsAllowed(AllowedTypes.Text))
+			{
+				if (!CreateObjectsAsNeeded(parent, entries, 1))
+				{
+					return 0;
+				}
+				entries[0].ShowText(elementIdentifier.GetDisplayName(axisRange));
+				return 1;
+			}
+			return 0;
 		}
 
 		protected virtual int ShowGlyphsOrText(ControllerElementIdentifier elementIdentifier, AxisRange axisRange)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EC63F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return ShowGlyphsOrText(elementIdentifier, axisRange, transform, _entries);
 		}
 
 		protected virtual void Hide()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x21EC6C3) is corrupt (FieldRead is null) and cannot be created as IL.");
+			for (int i = 0; i < _entries.Count; i++)
+			{
+				if (_entries[i] != null)
+				{
+					_entries[i].Hide();
+				}
+			}
 		}
 
 		protected virtual GameObject GetGlyphOrTextPrefabOrDefault()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EC756) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(_glyphOrTextPrefab != null))
+			{
+				return GetDefaultGlyphOrTextPrefab();
+			}
+			return _glyphOrTextPrefab;
 		}
 
 		protected abstract GameObject GetDefaultGlyphOrTextPrefab();
 
 		protected virtual bool CreateObjectsAsNeeded(Transform parent, List<GlyphOrTextObject> entries, int count)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EC892) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (count <= 0)
+			{
+				return false;
+			}
+			GameObject glyphOrTextPrefabOrDefault = GetGlyphOrTextPrefabOrDefault();
+			if (glyphOrTextPrefabOrDefault == null)
+			{
+				Debug.LogError("Rewired: Default prefab is null.");
+				return false;
+			}
+			if (entries == null)
+			{
+				return false;
+			}
+			int num = count - entries.Count;
+			for (int i = 0; i < num; i++)
+			{
+				GameObject gameObject = UnityEngine.Object.Instantiate(glyphOrTextPrefabOrDefault);
+				gameObject.name = "Object";
+				gameObject.hideFlags = HideFlags.DontSave;
+				gameObject.transform.SetParent(parent, false);
+				GlyphOrTextBase component = gameObject.GetComponent<GlyphOrTextBase>();
+				if (component == null)
+				{
+					Debug.LogError("Rewired: Prefab does not contain a " + typeof(GlyphOrTextBase) + " component.");
+					UnityEngine.Object.Destroy(gameObject);
+					continue;
+				}
+				GlyphOrTextObject item = new GlyphOrTextObject(component);
+				entries.Add(item);
+				if (entries != _entries)
+				{
+					_entries.Add(item);
+				}
+			}
+			return true;
 		}
 
 		protected virtual bool IsAllowed(AllowedTypes allowedType)
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x21ECC05) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			if (_allowedTypes != AllowedTypes.All)
+			{
+				return _allowedTypes == allowedType;
+			}
+			return true;
 		}
 
 		protected static int GetGlyphs(ActionElementMap actionElementMap, List<object> results)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EC3EA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (actionElementMap == null)
+			{
+				return 0;
+			}
+			int num = 1;
+			if (actionElementMap.hasModifiers)
+			{
+				if (actionElementMap.modifierKey1 != ModifierKey.None)
+				{
+					num++;
+				}
+				if (actionElementMap.modifierKey2 != ModifierKey.None)
+				{
+					num++;
+				}
+				if (actionElementMap.modifierKey3 != ModifierKey.None)
+				{
+					num++;
+				}
+			}
+			if (actionElementMap.elementIdentifierGlyphCount != num)
+			{
+				return 0;
+			}
+			actionElementMap.GetElementIdentifierGlyphs(results);
+			return num;
 		}
 
 		protected ControllerElementGlyphBase()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EBD31) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			_entries = new List<GlyphOrTextObject>();
+			_tempGlyphs = new List<object>();
 		}
 	}
 }

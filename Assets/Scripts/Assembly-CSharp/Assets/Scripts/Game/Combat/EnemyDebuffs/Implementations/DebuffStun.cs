@@ -1,5 +1,3 @@
-using Cpp2IlInjected;
-
 namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 {
 	public class DebuffStun : EnemyDebuff
@@ -20,12 +18,12 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 
 		public override void OnAdded()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E3E58) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemy.enemyMovement.FindNextPosition();
 		}
 
 		public override void OnRemove(bool fromDeath)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E3E78) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemy.enemyMovement.FindNextPosition();
 		}
 
 		public override void OnRefresh()

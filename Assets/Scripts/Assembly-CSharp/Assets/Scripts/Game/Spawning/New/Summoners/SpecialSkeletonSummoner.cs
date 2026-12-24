@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
@@ -9,7 +10,6 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 	{
 		public SpecialSkeletonSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BC2E0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
 		}
 
 		protected override void Init()
@@ -18,17 +18,30 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override List<EEnemy> GetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BF762) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new List<EEnemy>
+			{
+				EEnemy.GoldenSkeleton,
+				EEnemy.XpSkeleton
+			};
 		}
 
 		public override List<Enemy> SpendCredits(bool useWeights = true)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BF87C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			EnemyCard randomCard = GetRandomCard(useWeights: true);
+			if (randomCard != null)
+			{
+				EnemyManager.Instance.SpawnEnemy(randomCard.enemy, id, forceSpawn: true, EEnemyFlag.None, useDirectionBias: true);
+			}
+			else
+			{
+				MyLogger.LogError("Can't spawn special skeleton, no card found");
+			}
+			return null;
 		}
 
 		public override float GetSummonInterval()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BF908) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+			return 100f;
 		}
 
 		public override float GetBaseCreditsPerSecond()
@@ -38,7 +51,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		public override float GetInitialCredits()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BF928) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+			return 1000f;
 		}
 
 		public override int GetNumTargetEnemies()
@@ -48,7 +61,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override bool UseDirectionBias()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override bool ForceSpawn()
@@ -58,7 +71,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override bool UseMultiplier()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

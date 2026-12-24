@@ -1,32 +1,49 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGiantFork : ItemBase
 	{
-		private float critChancePerAmount;
+		private float critChancePerAmount = 0.15f;
 
-		private float megaCritChancePerAmount;
+		private float megaCritChancePerAmount = 0.14f;
 
 		private float megaCritChance;
 
-		private float megaCritDamageMultiplier;
+		private float megaCritDamageMultiplier = 4f;
 
-		private float extraDamageMultiplierPerAmount;
+		private float extraDamageMultiplierPerAmount = 0.15f;
 
-		private float finalMegacritMultiplier;
+		private float finalMegacritMultiplier = 4f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228F4A9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			megaCritChance = (float)amount * megaCritChancePerAmount;
+			SetStat(new StatModifier
+			{
+				stat = EStat.CritChance,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * critChancePerAmount
+			});
+			finalMegacritMultiplier = megaCritDamageMultiplier;
+			if (amount > 1)
+			{
+				finalMegacritMultiplier += (float)(amount - 1) * extraDamageMultiplierPerAmount;
+			}
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228F570) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.crit && !(dc.enemy == null) && ItemUtility.TryProc(megaCritChance, dc.procCoefficient))
+			{
+				dc.damageEffect = EDamageEffect.Megacrit;
+				itemAttackModifier.AddMultiplier(finalMegacritMultiplier);
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -40,12 +57,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
-		public ItemGiantFork(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGiantFork(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228F64C) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -62,7 +79,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228F746) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{megaCritChancePerAmount * 100f}");
+			dictionary.Add("stat2", EnumUtility.EnumToReadable(EStat.CritChance) ?? "");
+			dictionary.Add("value2", $"+{critChancePerAmount * 100f}%");
+			dictionary.Add("value3", $"{extraDamageMultiplierPerAmount * 100f}");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

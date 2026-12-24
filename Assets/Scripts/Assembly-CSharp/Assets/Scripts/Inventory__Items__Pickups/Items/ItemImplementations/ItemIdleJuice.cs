@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -8,17 +11,17 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemIdleJuice : ItemBase
 	{
-		private float damagePerAmount;
+		private float damagePerAmount = 1f;
 
 		private float maxDamage;
 
-		private float damagePerSecond;
+		private float damagePerSecond = 0.04f;
 
 		private Vector3 campfirePos;
 
-		private float setupTime;
+		private float setupTime = 0.6f;
 
-		private float distThreshold;
+		private float distThreshold = 1.75f;
 
 		private float startCampfireTime;
 
@@ -28,31 +31,68 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float nextUpdateDamageTime;
 
-		private float updateDamageInterval;
+		private float updateDamageInterval = 1f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2296245) is corrupt (FieldRead was null) and cannot be created as IL.");
+			maxDamage = (float)amount * damagePerAmount;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22962D4) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemIdleJuice)}) and cannot be created as IL.");
+			if (Vector3.Distance(campfirePos, MyPlayer.Instance.transform.position) > distThreshold)
+			{
+				campfirePos = MyPlayer.Instance.transform.position;
+				startCampfireTime = MyTime.time + setupTime;
+				if (isCampActive)
+				{
+					RemoveCamp();
+				}
+			}
+			if (!isCampActive && MyTime.time > startCampfireTime)
+			{
+				CreateCamp();
+			}
+			if (isCampActive && currentDamage < maxDamage && MyTime.time > nextUpdateDamageTime)
+			{
+				nextUpdateDamageTime = MyTime.time + updateDamageInterval;
+				currentDamage += damagePerSecond;
+				if (currentDamage > maxDamage)
+				{
+					currentDamage = maxDamage;
+				}
+				SetStat(new StatModifier
+				{
+					modification = currentDamage,
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Flat
+				});
+			}
 		}
 
 		private void CreateCamp()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22966DF) is corrupt (Instance or field is null) and cannot be created as IL.");
+			currentDamage = 0f;
+			campfirePos = MyPlayer.Instance.transform.position;
+			startCampfireTime = MyTime.time + setupTime;
+			isCampActive = true;
 		}
 
 		private void RemoveCamp()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2296653) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isCampActive = false;
+			SetStat(new StatModifier
+			{
+				modification = 0f,
+				stat = EStat.DamageMultiplier,
+				modifyType = EStatModifyType.Flat
+			});
+			currentDamage = 0f;
 		}
 
-		public ItemIdleJuice(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemIdleJuice(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2296780) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -69,7 +109,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -78,12 +118,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2296880) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{damagePerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

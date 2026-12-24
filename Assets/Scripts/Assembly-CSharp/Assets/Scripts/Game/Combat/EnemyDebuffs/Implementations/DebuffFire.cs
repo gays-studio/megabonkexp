@@ -1,13 +1,15 @@
 using Assets.Scripts.Actors;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 {
 	public class DebuffFire : EnemyDebuff
 	{
-		private static string damageSource;
+		private static string damageSource = EDebuff.Burn.ToString();
 
-		private DamageContainer dc;
+		private DamageContainer dc = new DamageContainer(0f, damageSource);
 
 		private bool canDamage;
 
@@ -18,17 +20,26 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 
 		public override void MyTick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E3567) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			canDamage = !canDamage;
+			if (canDamage)
+			{
+				dc.Reuse(0f, damageSource);
+				dc.damage = GetDamage();
+				dc.enemy = enemy;
+				dc.damageEffect = EDamageEffect.Fire;
+				dc.element = EElement.Fire;
+				enemy.DamageFromPlayerOther(dc);
+			}
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E374F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 0.85f * PlayerStats.GetStat(EStat.DamageMultiplier);
 		}
 
 		protected override void OnResetState()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E37E0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			canDamage = false;
 		}
 
 		public override EDebuff GetDebuffType()
@@ -50,16 +61,6 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 
 		public override void AddStacks(int numStacks)
 		{
-		}
-
-		public DebuffFire()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E255F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-
-		static DebuffFire()
-		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E3890) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
 		}
 	}
 }

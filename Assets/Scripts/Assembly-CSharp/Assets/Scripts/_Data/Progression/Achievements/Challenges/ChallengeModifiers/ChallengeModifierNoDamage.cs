@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using UnityEngine;
 
 namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModifiers
@@ -12,22 +14,28 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 
 		public override void Init(ChallengeData challengeData)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220AED3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_DamagePlayerCalled += OnDamagePlayer;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220AFC3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_DamagePlayerCalled -= OnDamagePlayer;
 		}
 
 		private void OnDamagePlayer()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x220B067) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!hasBeenCalled && !MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.Shield) && !MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze) && !MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.Invulnerability))
+			{
+				hasBeenCalled = true;
+			}
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220B194) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hasBeenCalled && !hasBeenKilled)
+			{
+				MyPlayer.Instance.inventory.playerHealth.KillPlayer();
+			}
 		}
 	}
 }

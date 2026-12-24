@@ -1,22 +1,28 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemClover : ItemBase
 	{
-		private float luckPerAmount;
+		private float luckPerAmount = 0.1f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22880CD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.Luck,
+				modifyType = EStatModifyType.Flat,
+				modification = (float)amount * luckPerAmount
+			});
 		}
 
-		public ItemClover(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemClover(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F3B0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -37,7 +43,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -46,12 +52,23 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2288218) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.Luck) ?? ""
+				},
+				{
+					"value1",
+					$"+{luckPerAmount * 100f}%"
+				}
+			};
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

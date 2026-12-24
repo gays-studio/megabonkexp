@@ -1,13 +1,18 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 {
 	public class Firefield : MonoBehaviour
 	{
-		private float collisionCooldown;
+		private float collisionCooldown = 0.4f;
 
 		private float spawnTime;
 
@@ -23,7 +28,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		private string damageSource;
 
-		private DamageContainer recycledDx;
+		private DamageContainer recycledDx = new DamageContainer(0f, "");
 
 		private float nextCheckDamageTime;
 
@@ -39,62 +44,140 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		public void Set(Vector3 pos, Vector3 fallbackPos, float radius, float duration, float damage, WeaponBase weaponBase, string damageSource)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2262F00) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			this.damageSource = damageSource;
+			this.weaponBase = weaponBase;
+			spawnRadius = radius;
+			this.damage = Mathf.Clamp(damage, 1f, float.MaxValue);
+			base.transform.position = pos;
+			if (Physics.Raycast(new Ray(base.transform.position + Vector3.up, Vector3.down), out RaycastHit hitInfo, 9999f, GameManager.Instance.whatIsGroundAndObjects))
+			{
+				base.transform.position = hitInfo.point + hitInfo.normal * 0.05f;
+				normal = hitInfo.normal.normalized;
+				Vector3 normalized = Vector3.ProjectOnPlane(Vector3.forward, hitInfo.normal).normalized;
+				base.transform.rotation = Quaternion.LookRotation(normalized, hitInfo.normal);
+			}
+			else
+			{
+				base.transform.position = fallbackPos + Vector3.up * 0.05f;
+			}
+			base.transform.localScale = Vector3.zero;
+			spawnTime = MyTime.time;
+			aliveTime = duration;
 		}
 
 		protected void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22636C0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!IsWeaponAttack() && MyTime.time > spawnTime + aliveTime)
+			{
+				base.gameObject.SetActive(false);
+				PoolManager.Instance.firefieldPool.Release(base.gameObject);
+			}
+			CheckDamage();
 		}
 
 		private bool IsWeaponAttack()
 		{
-			throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x2263785) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return weaponBase != null;
 		}
 
 		private void LateUpdate()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x2263AEA) is corrupt (FieldRead is null) and cannot be created as IL.");
+			TryPopDamage();
+			if (damageThisTick > 0f)
+			{
+				damageThisTick = 0f;
+			}
 		}
 
 		private void CheckDamage()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2263871) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (MyTime.time < nextCheckDamageTime)
+			{
+				return;
+			}
+			nextCheckDamageTime = MyTime.time + collisionCooldown;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, GetHitboxRadius(), out Collider[] buffer);
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (!numTimesEnemiesHitThisTick.ContainsKey(buffer[i]))
+				{
+					numTimesEnemiesHitThisTick.Add(buffer[i], 0);
+				}
+				numTimesEnemiesHitThisTick[buffer[i]]++;
+				hasDamage = true;
+			}
 		}
 
 		private void TryPopDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2263C27) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!hasDamage)
+			{
+				return;
+			}
+			hasDamage = false;
+			int num = 0;
+			foreach (KeyValuePair<Collider, int> item in numTimesEnemiesHitThisTick)
+			{
+				if (!EnemyManager.Instance.GetEnemy(item.Key, out Enemy enemy))
+				{
+					continue;
+				}
+				Vector3 vector = VectorExtensions.XZVector(enemy.transform.position - MyPlayer.Instance.transform.position);
+				if (IsWeaponAttack())
+				{
+					DamageContainer damageContainer = WeaponUtility.GetDamageContainer(weaponBase, null, enemy, vector);
+					damageContainer.damage *= item.Value;
+					enemy.DamageFromPlayerWeapon(damageContainer);
+					damageThisTick += damageContainer.damage;
+				}
+				else
+				{
+					recycledDx.Reuse(0f, damageSource);
+					recycledDx.damage = damage;
+					recycledDx.element = EElement.Fire;
+					recycledDx.enemy = enemy;
+					recycledDx.damage *= item.Value;
+					enemy.DamageFromPlayerWeapon(recycledDx);
+					damageThisTick += recycledDx.damage;
+				}
+				EffectManager.Instance.EnemyHitEffect(enemy.GetCenterPosition() + UnityEngine.Random.insideUnitSphere * 0.5f, vector, (bool)enemy, EWeapon.Flamewalker, null, num == 0);
+				num++;
+			}
+			numTimesEnemiesHitThisTick.Clear();
 		}
 
 		private float GetEffectiveRadius()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2264C00) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float num = (MyTime.time - spawnTime) / aliveTime;
+			return (1f - num) * spawnRadius;
 		}
 
 		private float GetHitboxRadius()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2264420) is corrupt (FieldRead was null) and cannot be created as IL.");
+			return GetEffectiveRadius() + 0.5f;
 		}
 
 		protected void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2264C1E) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.transform.localScale = Vector3.Lerp(base.transform.localScale, Vector3.one * GetEffectiveRadius(), Time.deltaTime * 18f);
 		}
 
 		private void OnDrawGizmosSelected()
 		{
-			throw null;
+			Gizmos.DrawWireSphere(base.transform.position + Vector3.up * GetEffectiveRadius(), GetEffectiveRadius());
+			Gizmos.color = Color.red;
+			Gizmos.DrawWireSphere(base.transform.position + normal, GetEffectiveRadius());
+			Gizmos.color = Color.blue;
+			Gizmos.DrawWireSphere(base.transform.position + normal, GetHitboxRadius());
 		}
 
 		public Firefield()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22650FF) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		static Firefield()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226519F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			numTimesEnemiesHitThisTick = new Dictionary<Collider, int>();
 		}
 	}
 }

@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs.UnityUI
@@ -25,10 +24,11 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F1236) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _playerId;
 			}
 			set
 			{
+				_playerId = value;
 			}
 		}
 
@@ -36,11 +36,25 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F125B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (!_actionIdCached)
+				{
+					CacheActionId();
+				}
+				return _actionId;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F13EF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (ReInput.isReady)
+				{
+					InputAction action = ReInput.mapping.GetAction(value);
+					if (action == null)
+					{
+						Debug.LogError("Invalid Action id: " + value);
+						return;
+					}
+					_actionName = action.name;
+					CacheActionId();
+				}
 			}
 		}
 
@@ -48,22 +62,28 @@ namespace Rewired.Glyphs.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F1577) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _actionName;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F1584) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_actionName = value;
+				CacheActionId();
 			}
 		}
 
 		private void CacheActionId()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F12A5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady)
+			{
+				InputAction action = ReInput.mapping.GetAction(_actionName);
+				_actionId = action?.id ?? (-1);
+				_actionIdCached = true;
+			}
 		}
 
 		public UnityUIPlayerControllerElementGlyph()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21F15A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			_actionId = -1;
 		}
 	}
 }

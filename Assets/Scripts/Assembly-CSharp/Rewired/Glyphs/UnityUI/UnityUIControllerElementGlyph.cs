@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs.UnityUI
@@ -8,7 +7,7 @@ namespace Rewired.Glyphs.UnityUI
 	{
 		protected override GameObject GetDefaultGlyphOrTextPrefab()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0340) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return UnityUIControllerElementGlyphBase.defaultGlyphOrTextPrefab;
 		}
 	}
 }

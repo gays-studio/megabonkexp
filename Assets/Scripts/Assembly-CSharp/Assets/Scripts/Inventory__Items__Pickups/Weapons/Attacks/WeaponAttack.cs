@@ -1,80 +1,15 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 {
 	public class WeaponAttack : MonoBehaviour
 	{
-		[CompilerGenerated]
-		private sealed class _003CStartAttack_003Ed__22 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public WeaponAttack _003C_003E4__this;
-
-			private float _003Ctimer_003E5__2;
-
-			private int _003Cquantity_003E5__3;
-
-			private float _003CburstInterval_003E5__4;
-
-			private int _003Ci_003E5__5;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2270F84) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2270FD4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CStartAttack_003Ed__22(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2270CE0) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2270FA0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
 		public GameObject prefabProjectile;
 
 		public GameObject prefabMuzzle;
@@ -87,7 +22,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 
 		private bool attackDone;
 
-		public float projectileSizeMultiplier;
+		public float projectileSizeMultiplier = 1f;
 
 		public Action A_SpawnedProjectile;
 
@@ -97,7 +32,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 
 		private bool isAttacking;
 
-		private int maxNumProjectilesWithoutInterval;
+		private int maxNumProjectilesWithoutInterval = 80;
 
 		private float timer;
 
@@ -109,24 +44,35 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 
 		private static readonly WaitForEndOfFrame waitEndOfFrame;
 
-		private EnemyScanContainer lastCheckSphere;
+		private EnemyScanContainer lastCheckSphere = new EnemyScanContainer(Vector3.zero, -1f, -1f);
 
-		private EnemyScanContainer reuseContainer;
+		private EnemyScanContainer reuseContainer = new EnemyScanContainer(Vector3.zero, -1f, -1f);
 
 		public bool lastWasSkip;
 
-		private float muzzleCooldown;
+		private float muzzleCooldown = 0.1f;
 
 		private AttackMuzzle muzzle;
 
 		public void SetAttack(WeaponBase weaponBase, MyPlayer player)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226F91A) is corrupt (Instance or field is null) and cannot be created as IL.");
+			attackDone = false;
+			this.weaponBase = weaponBase;
+			this.player = player;
+			StartAttackNoCoroutine();
 		}
 
 		private void StartAttackNoCoroutine()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226F97F) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isAttacking = true;
+			attackQuantityCurrent = 0;
+			attackQuantity = WeaponUtility.GetAttackQuantity(weaponBase);
+			burstInterval = WeaponUtility.GetBurstInterval(weaponBase);
+			timer = burstInterval;
+			if (muzzle != null)
+			{
+				muzzle.Set(attackQuantity, burstInterval);
+			}
 		}
 
 		private void FixedUpdate()
@@ -136,73 +82,195 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 
 		private void FixedUpdateAttack()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226FA67) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isAttacking || attackQuantityCurrent >= attackQuantity)
+			{
+				return;
+			}
+			timer += MyTime.fixedDeltaTime;
+			if (burstInterval <= 0f)
+			{
+				while (attackQuantityCurrent < attackQuantity && attackQuantityCurrent < maxNumProjectilesWithoutInterval)
+				{
+					SpawnProjectile(attackQuantityCurrent);
+					attackQuantityCurrent++;
+				}
+				StopAttackNoCoroutine();
+				return;
+			}
+			if (timer >= burstInterval)
+			{
+				timer = 0f;
+				SpawnProjectile(attackQuantityCurrent);
+				attackQuantityCurrent++;
+			}
+			if (attackQuantityCurrent >= attackQuantity)
+			{
+				StopAttackNoCoroutine();
+			}
 		}
 
 		private void StopAttackNoCoroutine()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226FBFF) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isAttacking = false;
+			attackDone = true;
+			expirationTime = MyTime.time + WeaponUtility.GetDuration(weaponBase) + 0.5f;
 		}
 
-		[IteratorStateMachine(typeof(_003CStartAttack_003Ed__22))]
 		private IEnumerator StartAttack()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226FCAD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			float timer = 0f;
+			int quantity = WeaponUtility.GetAttackQuantity(weaponBase);
+			float burstInterval = WeaponUtility.GetBurstInterval(weaponBase);
+			if (muzzle != null)
+			{
+				muzzle.Set(quantity, burstInterval);
+			}
+			int num = 0;
+			for (int i = 0; i < quantity; i++)
+			{
+				while (timer < burstInterval)
+				{
+					if (WeaponUtility.GetBurstInterval(weaponBase) > 0f)
+					{
+						timer += MyTime.deltaTime;
+						yield return waitEndOfFrame;
+						num = 0;
+					}
+				}
+				num++;
+				SpawnProjectile(i);
+				timer = 0f;
+				if (num >= maxNumProjectilesWithoutInterval)
+				{
+					break;
+				}
+			}
+			attackDone = true;
+			expirationTime = MyTime.time + WeaponUtility.GetDuration(weaponBase) + 0.5f;
 		}
 
 		protected virtual void SpawnProjectile(int projectileIndex)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226FD9B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float weaponRange = WeaponUtility.GetWeaponRange(weaponBase);
+			if (weaponBase.weaponData.onlySpawnWhenCloseEnemies)
+			{
+				reuseContainer.Set(base.transform.position, MyTime.time, weaponRange);
+				if (reuseContainer.IsEqual(lastCheckSphere))
+				{
+					if (lastWasSkip)
+					{
+						return;
+					}
+				}
+				else
+				{
+					lastCheckSphere.Set(reuseContainer.position, reuseContainer.time, reuseContainer.range);
+					int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, base.transform.position, weaponRange, out Collider[] _);
+					lastWasSkip = enemiesInRadiusSafe == 0;
+					if (enemiesInRadiusSafe == 0)
+					{
+						return;
+					}
+				}
+			}
+			ProjectileBase projectile = PoolManager.Instance.GetProjectile(this);
+			if (!(projectile == null))
+			{
+				projectile.gameObject.SetActive(true);
+				projectile.transform.localScale = prefabProjectile.transform.localScale * GetSize();
+				projectile.transform.rotation = GetProjectileRotation();
+				projectile.transform.position = GetProjectilePosition();
+				projectile.Set(weaponBase, this, projectileIndex);
+				A_SpawnedProjectile?.Invoke();
+			}
 		}
 
 		public float GetSize()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2270214) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return WeaponUtility.GetAttackSizeMultiplier(weaponBase) * projectileSizeMultiplier - projectileSizeMultiplier + 1f;
 		}
 
 		public void ProjectileDone(ProjectileBase projectile)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227035A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			projectile.gameObject.SetActive(false);
+			PoolManager.Instance.ReturnProjectile(this, projectile.gameObject);
 		}
 
 		public void ProjectileHit(Vector3 hitPos, Vector3 moveDir, bool hitEnemy, bool useSfx)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226F024) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(prefabHit == null))
+			{
+				EffectManager.Instance.EnemyHitEffect(hitPos, moveDir, hitEnemy, weaponBase.weaponData.eWeapon, prefabHit, useSfx);
+			}
 		}
 
 		public void SuccessfullySpawnedProjectile(ProjectileBase projectile)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22704A0) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (prefabMuzzle != null)
+			{
+				if (!FxUtility.muzzleCooldowns.ContainsKey(weaponBase.weaponData.eWeapon))
+				{
+					FxUtility.muzzleCooldowns.Add(weaponBase.weaponData.eWeapon, 0f);
+				}
+				if (MyTime.time >= FxUtility.muzzleCooldowns[weaponBase.weaponData.eWeapon])
+				{
+					FxUtility.muzzleCooldowns[weaponBase.weaponData.eWeapon] = MyTime.time + muzzleCooldown;
+					if (muzzle != null)
+					{
+						if (!muzzle.gameObject.activeSelf)
+						{
+							muzzle.gameObject.SetActive(true);
+						}
+						muzzle.transform.position = projectile.transform.position;
+						muzzle.transform.rotation = projectile.transform.rotation;
+						muzzle.Play();
+					}
+					else
+					{
+						muzzle = UnityEngine.Object.Instantiate(prefabMuzzle, projectile.transform.position, projectile.transform.rotation).GetComponent<AttackMuzzle>();
+						muzzle.Set(WeaponUtility.GetAttackQuantity(weaponBase), WeaponUtility.GetBurstInterval(weaponBase));
+						muzzle.Play();
+					}
+				}
+			}
+			A_SpawnedProjectileSuccessfully?.Invoke(projectile);
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2270967) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (attackDone && MyTime.time >= expirationTime)
+			{
+				AttackTimeout();
+			}
 		}
 
 		private void AttackTimeout()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2270A15) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (muzzle != null)
+			{
+				muzzle.gameObject.SetActive(false);
+			}
+			base.gameObject.SetActive(false);
+			PoolManager.Instance.ReturnAttack(this);
 		}
 
 		private Vector3 GetProjectilePosition()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227027F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return player.transform.position + Vector3.up * weaponBase.weaponData.spawnOffset.y;
 		}
 
 		private Quaternion GetProjectileRotation()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2270248) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return player.playerMovement.orientation.rotation;
 		}
 
 		public WeaponAttack()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2270ACA) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		static WeaponAttack()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2270C33) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			waitEndOfFrame = new WaitForEndOfFrame();
 		}
 	}
 }

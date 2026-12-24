@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Pickups
@@ -16,22 +15,45 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Pickups
 
 		public PickupStackableList(int nMax, EPickup ePickup)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x227D507) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			pickupsList = new LinkedList<Pickup>();
+			combineThreshold = 500;
+			maxObjects = nMax;
+			this.ePickup = ePickup;
 		}
 
 		public Pickup AddPickup(Vector3 pos)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227D5EC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (pickupsList.Count >= maxObjects)
+			{
+				CombineOldestObjects();
+			}
+			Pickup component = PickupManager.Instance.GetNewPickup(ePickup, pos).GetComponent<Pickup>();
+			LinkedListNode<Pickup> linkedListNode = pickupsList.AddLast(component);
+			component.linkedListNode = linkedListNode;
+			return component;
 		}
 
 		private void CombineOldestObjects()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227D73B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			LinkedListNode<Pickup> first = pickupsList.First;
+			LinkedListNode<Pickup> next = first.Next;
+			if (next != null)
+			{
+				next.Value.AddValue(first.Value);
+				pickupsList.Remove(first);
+				first.Value.linkedListNode = null;
+				PickupManager.Instance.DespawnPickup(first.Value);
+				if (next.Value.GetValue() >= combineThreshold)
+				{
+					pickupsList.Remove(next);
+					pickupsList.AddLast(next);
+				}
+			}
 		}
 
 		public void RemovePickup(Pickup pickup)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227D8A3) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			pickupsList.Remove(pickup);
 		}
 	}
 }

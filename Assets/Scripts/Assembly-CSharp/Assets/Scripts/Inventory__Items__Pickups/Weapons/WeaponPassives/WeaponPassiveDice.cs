@@ -1,4 +1,6 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 {
@@ -6,13 +8,13 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 	{
 		private int stacks;
 
-		private float critPer6;
+		private float critPer6 = 0.005f;
 
-		private string movingStatName;
+		private string movingStatName = "DiceCritChance";
 
-		private static float maxRollsUpgradesPerMinute;
+		private static float maxRollsUpgradesPerMinute = 100f;
 
-		private float rollCooldown;
+		private float rollCooldown = maxRollsUpgradesPerMinute / 60f;
 
 		private float nextRollTime;
 
@@ -20,22 +22,34 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.WeaponPassives
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226B850) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ProjectileDice.A_RollSix += OnStackAdded;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x226B930) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ProjectileDice.A_RollSix -= OnStackAdded;
 		}
 
 		private void OnStackAdded()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226B9D1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextRollTime))
+			{
+				nextRollTime = MyTime.time + rollCooldown;
+				stacks++;
+				accumulatedCritChance = (float)stacks * critPer6;
+				StatModifier stat = new StatModifier
+				{
+					modification = accumulatedCritChance,
+					stat = EStat.CritChance,
+					modifyType = EStatModifyType.Flat
+				};
+				SetStat(stat);
+			}
 		}
 
-		public WeaponPassiveDice(WeaponBase weaponBase) : base(weaponBase)
+		public WeaponPassiveDice(WeaponBase weaponBase)
+			: base(weaponBase)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226BB03) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

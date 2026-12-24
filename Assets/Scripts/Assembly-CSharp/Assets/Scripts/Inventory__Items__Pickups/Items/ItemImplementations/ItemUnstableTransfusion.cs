@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -13,12 +16,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22A13E5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			totalChance = (float)amount * chanceToStackPerAmount;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A13FC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int num = 0;
+			if (ItemUtility.TryProc(dc.procCoefficient, totalChance))
+			{
+				if (chanceToStackPerAmount > 0f)
+				{
+					num = Mathf.FloorToInt(totalChance);
+				}
+				if (ItemUtility.TryProc(dc.procCoefficient, totalChance - (float)num))
+				{
+					num++;
+				}
+				dc.enemy.AddDebuff(EDebuff.Bloodmark, dc, 5f, num);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -26,9 +41,10 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemUnstableTransfusion(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemUnstableTransfusion(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A1520) is corrupt (Instance or field is null) and cannot be created as IL.");
+			chanceToStackPerAmount = 0.35f;
 		}
 
 		public override void Init()
@@ -49,12 +65,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A1623) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{chanceToStackPerAmount * 100f}%");
+			dictionary.Add("bloodmark", LocalizationUtility.GetLocalizedString("DamageSources", EDebuff.Bloodmark.ToString()) ?? "");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

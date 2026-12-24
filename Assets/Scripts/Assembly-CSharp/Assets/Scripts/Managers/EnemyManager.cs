@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Game.Spawning;
 using Assets.Scripts.Game.Spawning.New;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Managers
@@ -13,13 +16,13 @@ namespace Assets.Scripts.Managers
 	{
 		public EnemyData testEnemy;
 
-		public Dictionary<uint, Enemy> enemies;
+		public Dictionary<uint, Enemy> enemies = new Dictionary<uint, Enemy>();
 
-		public Dictionary<Collider, Enemy> collidersToEnemies;
+		public Dictionary<Collider, Enemy> collidersToEnemies = new Dictionary<Collider, Enemy>();
 
-		public Dictionary<GameObject, Enemy> gameobjectsToEnemies;
+		public Dictionary<GameObject, Enemy> gameobjectsToEnemies = new Dictionary<GameObject, Enemy>();
 
-		private Dictionary<int, int> waveEnemies;
+		private Dictionary<int, int> waveEnemies = new Dictionary<int, int>();
 
 		private uint id;
 
@@ -29,11 +32,11 @@ namespace Assets.Scripts.Managers
 
 		public SummonerController summonerController;
 
-		private List<Enemy> stageBosses;
+		private List<Enemy> stageBosses = new List<Enemy>();
 
 		public static Action A_StageBossDied;
 
-		public static int maxNumEnemiesPooled;
+		public static int maxNumEnemiesPooled = 700;
 
 		public int numEnemies;
 
@@ -45,121 +48,231 @@ namespace Assets.Scripts.Managers
 
 		private bool started;
 
-		public bool stageBossIsDead
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22564D3) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public bool stageBossIsDead { get; private set; }
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225564D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Instance != null)
+			{
+				UnityEngine.Object.Destroy(base.gameObject);
+				return;
+			}
+			Instance = this;
+			Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Combine(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(RemoveEnemy));
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22557CD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			summonerController = new SummonerController();
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225589D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(Instance != this))
+			{
+				Enemy.A_EnemyReleasedFromPool = (Action<Enemy>)Delegate.Remove(Enemy.A_EnemyReleasedFromPool, new Action<Enemy>(RemoveEnemy));
+				summonerController.Cleanup();
+			}
 		}
 
 		public Enemy SpawnEnemy(EnemyData enemyData, int summonerId, bool forceSpawn, EEnemyFlag flag = EEnemyFlag.None, bool useDirectionBias = true)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2255A1C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Vector3 enemySpawnPosition = SpawnPositions.GetEnemySpawnPosition(enemyData, 50, useDirectionBias);
+			if (enemySpawnPosition == SpawnPositions.INVALID_POS)
+			{
+				return null;
+			}
+			return SpawnEnemy(enemyData, enemySpawnPosition, summonerId, forceSpawn, flag);
 		}
 
 		public Enemy SpawnEnemy(EnemyData enemyData, Vector3 pos, int waveNumber, bool forceSpawn = false, EEnemyFlag flag = EEnemyFlag.None, bool canBeElite = true, float extraSizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x2255AC4) is corrupt (Local local8 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+			if (pos == SpawnPositions.INVALID_POS)
+			{
+				return null;
+			}
+			if (!forceSpawn && !CanSpawnEnemy())
+			{
+				return null;
+			}
+			GameObject gameObject = PoolManager.Instance.enemyPool.Get();
+			if (gameObject == null)
+			{
+				return null;
+			}
+			if (!gameobjectsToEnemies.ContainsKey(gameObject))
+			{
+				gameobjectsToEnemies.Add(gameObject, gameObject.GetComponent<Enemy>());
+			}
+			GetEnemy(gameObject, out var enemy);
+			enemy.InitEnemy(id++, enemyData, pos, waveNumber, flag, canBeElite, extraSizeMultiplier);
+			enemies.Add(enemy.id, enemy);
+			if (!collidersToEnemies.ContainsKey(enemy.collider))
+			{
+				collidersToEnemies.Add(enemy.collider, enemy);
+			}
+			if (!gameobjectsToEnemies.ContainsKey(enemy.gameObject))
+			{
+				gameobjectsToEnemies.Add(enemy.gameObject, enemy);
+			}
+			if (!waveEnemies.ContainsKey(waveNumber))
+			{
+				waveEnemies.Add(waveNumber, 0);
+			}
+			waveEnemies[waveNumber]++;
+			numEnemies++;
+			return enemy;
 		}
 
 		public Enemy SpawnBoss(EEnemy eEnemy, int summonerId, EEnemyFlag enemyFlag, Vector3 pos, float extraSizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225615B) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'this' (function parameter, type Assets.Scripts.Managers.EnemyManager)}) and cannot be created as IL.");
+			EnemyData enemyData = DataManager.Instance.GetEnemyData(eEnemy);
+			Enemy enemy = SpawnEnemy(enemyData, pos, summonerId, forceSpawn: true, enemyFlag, canBeElite: false, extraSizeMultiplier);
+			if (enemy == null)
+			{
+				return null;
+			}
+			if (eEnemy != EEnemy.GhostInvincible && GameManager.Instance.bossCurses > 0)
+			{
+				float swarmMultiplierHp = 1f + (float)GameManager.Instance.bossCurses * 0.16f;
+				enemy.SetSwarmMultiplierHp(swarmMultiplierHp);
+			}
+			if (enemyFlag.HasFlagsAny(EEnemyFlag.StageBoss))
+			{
+				stageBosses.Add(enemy);
+			}
+			return enemy;
 		}
 
 		public void RemoveEnemy(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2256308) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemies.Remove(enemy.id);
+			numEnemies--;
+			if (waveEnemies.ContainsKey(enemy.waveNumber))
+			{
+				waveEnemies[enemy.waveNumber]--;
+			}
+			if (enemy.IsStageBoss())
+			{
+				stageBosses.Remove(enemy);
+				if (stageBosses.Count <= 0)
+				{
+					StageBossDied();
+				}
+			}
 		}
 
 		private void StageBossDied()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2256445) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			stageBosses = new List<Enemy>();
+			stageBossIsDead = true;
+			A_StageBossDied?.Invoke();
 		}
 
 		public bool CanSpawnEnemy()
 		{
-			throw new AnalysisFailedException("An action of type LessThanRegisterSetAction at (0x2256566) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return numEnemies < GetNumMaxEnemies();
 		}
 
 		public bool HasMaxEnemies()
 		{
-			throw new AnalysisFailedException("An action of type GreaterThanOrEqualRegisterSetAction at (0x2256046) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return numEnemies >= GetNumMaxEnemies();
 		}
 
 		public int GetNumMaxEnemies()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2256597) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsFinalSwarm())
+			{
+				if (MyTime.finalSwarmTimer >= 120f)
+				{
+					return 300;
+				}
+				return 400;
+			}
+			return 550;
 		}
 
 		public int GetNumEnemies()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2256613) is corrupt (Return value is missing) and cannot be created as IL.");
+			return numEnemies;
 		}
 
 		public int GetEnemiesFromSummoner(int wave)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2256665) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (waveEnemies.ContainsKey(wave))
+			{
+				return waveEnemies[wave];
+			}
+			return 0;
 		}
 
 		public bool IsFinalSwarm()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22565F7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (summonerController != null)
+			{
+				return summonerController.IsFinalSwarm();
+			}
+			return false;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22566C2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!MyTime.paused && !(MyPlayer.Instance == null) && MyPlayer.Instance.inventory != null && !MyPlayer.Instance.IsDead())
+			{
+				TestSpawnEnemy();
+			}
 		}
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225697C) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (GameManager.Instance.GetAliveTime() <= 0f || MyTime.paused)
+			{
+				return;
+			}
+			if (MyTime.time >= nextDebuffTickTime)
+			{
+				nextDebuffTickTime = MyTime.time + DebuffUtility.debuffCooldownSeconds;
+				foreach (Enemy value in enemies.Values)
+				{
+					value.DebuffTick();
+				}
+			}
+			foreach (Enemy value2 in enemies.Values)
+			{
+				value2.MyFixedUpdate();
+			}
+			if (enabledWaves)
+			{
+				summonerController.Tick();
+			}
 		}
 
 		public bool GetEnemy(Collider collider, out Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2256C6D) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			bool flag = collidersToEnemies.TryGetValue(collider, out enemy);
+			if (!flag)
+			{
+				MyLogger.LogErrorInBuild("AAH COLLIDER TO ENEMY FAILED? WTF?");
+			}
+			if (enemy != null)
+			{
+				return flag && !enemy.IsDeadOrDyingNextFrame();
+			}
+			return flag;
 		}
 
 		public bool GetEnemy(GameObject enemyObject, out Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x225609F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!gameobjectsToEnemies.TryGetValue(enemyObject, out enemy))
+			{
+				MyLogger.LogError("AAH COLLIDER TO ENEMY FAILED? WTF?");
+				return false;
+			}
+			return true;
 		}
 
 		private void TestSpawnEnemy()
 		{
-		}
-
-		public EnemyManager()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2256D79) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-
-		static EnemyManager()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2256EBE) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

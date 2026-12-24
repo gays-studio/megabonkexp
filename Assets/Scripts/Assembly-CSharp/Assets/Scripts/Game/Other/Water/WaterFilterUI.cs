@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,36 +12,43 @@ namespace Assets.Scripts.Game.Other.Water
 
 		private bool usingFilter;
 
-		private float fadeSeconds;
+		private float fadeSeconds = 0.06f;
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22C112E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			global::Water.A_CameraEnterWater = (Action<global::Water>)Delegate.Combine(global::Water.A_CameraEnterWater, new Action<global::Water>(OnFilterEnter));
+			global::Water.A_CameraExitWater = (Action<global::Water>)Delegate.Combine(global::Water.A_CameraExitWater, new Action<global::Water>(OnFilterExit));
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22C130E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			global::Water.A_CameraEnterWater = (Action<global::Water>)Delegate.Remove(global::Water.A_CameraEnterWater, new Action<global::Water>(OnFilterEnter));
+			global::Water.A_CameraExitWater = (Action<global::Water>)Delegate.Remove(global::Water.A_CameraExitWater, new Action<global::Water>(OnFilterExit));
 		}
 
 		private void OnFilterEnter(global::Water filter)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C1484) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Color color = Color.Lerp(filter.color, Color.black, 0.6f);
+			color.a = 0.6f;
+			i_color.color = color;
+			usingFilter = true;
 		}
 
 		private void OnFilterExit(global::Water filter)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C14F0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			usingFilter = false;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C150B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		public WaterFilterUI()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C15D0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			if (usingFilter && group.alpha < 1f)
+			{
+				group.alpha += Time.deltaTime / fadeSeconds;
+			}
+			else if (!usingFilter && group.alpha > 0f)
+			{
+				group.alpha -= Time.deltaTime / fadeSeconds;
+			}
 		}
 	}
 }

@@ -1,57 +1,78 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGoldenShield : ItemBase
 	{
-		private float chancePerAmount;
+		private float chancePerAmount = 1f;
 
 		private float chance;
 
 		private int extraGoldFromOverload;
 
-		private int goldPerAmount;
+		private int goldPerAmount = 6;
 
 		private int goldOnHit;
 
-		private float cooldown;
+		private float cooldown = 0.1f;
 
 		private float readyAtTime;
 
 		private float nextSelfDamageReadyTime;
 
-		private float selfDamageCooldown;
+		private float selfDamageCooldown = 0.2f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2292BD8) is corrupt (FieldRead was null) and cannot be created as IL.");
+			chance = (float)amount * chancePerAmount;
+			int num = Mathf.Min((int)((float)MyPlayer.Instance.inventory.GetCharacterLevel() * 0.2f), 20);
+			goldOnHit = amount * (goldPerAmount + num);
 		}
 
 		private void OnPlayerTakeDamage(PlayerHealth playerHealth, DamageContainer dc, bool b)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2292C8F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time < readyAtTime)
+			{
+				return;
+			}
+			float num = 1f;
+			if (PlayerHealth.selfDamageSources.Contains(dc.damageSource))
+			{
+				if (MyTime.time < nextSelfDamageReadyTime)
+				{
+					return;
+				}
+				nextSelfDamageReadyTime = MyTime.time + selfDamageCooldown;
+				num = 0.1f;
+			}
+			readyAtTime = MyTime.time + cooldown;
+			int num2 = Mathf.Max(1, Mathf.RoundToInt((float)GetGold() * num));
+			MoneyUtility.SpawnMoney(num2, MyPlayer.Instance.transform.position);
 		}
 
 		private int GetGold()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2293673) is corrupt (Return value is missing) and cannot be created as IL.");
+			return goldOnHit;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22936F3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage += OnPlayerTakeDamage;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2293823) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage -= OnPlayerTakeDamage;
 		}
 
-		public ItemGoldenShield(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGoldenShield(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22938E0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Tick()
@@ -64,7 +85,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -73,7 +94,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

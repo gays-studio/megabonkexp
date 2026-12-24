@@ -1,31 +1,52 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemMoldyCheese : ItemBase
 	{
-		private float chanceToStackPerAmount;
+		private float chanceToStackPerAmount = 0.4f;
 
 		private float totalChance;
 
 		private int procsSinceLastTick;
 
-		public ItemMoldyCheese(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemMoldyCheese(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2299DA0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2299DB5) is corrupt (FieldRead was null) and cannot be created as IL.");
+			totalChance = (float)amount * chanceToStackPerAmount;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2299E09) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (totalChance <= 0f)
+			{
+				return;
+			}
+			int num = 0;
+			if (chanceToStackPerAmount > 0f)
+			{
+				num = Mathf.FloorToInt(totalChance);
+			}
+			float num2 = totalChance - (float)num;
+			if (num2 > 0f && ItemUtility.TryProc(dc.procCoefficient, num2))
+			{
+				num++;
+			}
+			if (num > 0)
+			{
+				dc.enemy.AddDebuff(EDebuff.Poison, dc, 5f, num);
+				procsSinceLastTick += num;
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -43,7 +64,8 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2299F58) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			MyStats.AddValue(EMyStat.moldyCheeseProcs, procsSinceLastTick);
+			procsSinceLastTick = 0;
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -52,12 +74,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229A000) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{chanceToStackPerAmount * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

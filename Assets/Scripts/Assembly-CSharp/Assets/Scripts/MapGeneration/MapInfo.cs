@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.MapGeneration
@@ -15,12 +14,12 @@ namespace Assets.Scripts.MapGeneration
 
 		public static float DespawnEnemyHeight()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2250C4D) is corrupt (Return value is missing) and cannot be created as IL.");
+			return mapBoundsLower.y - 10f;
 		}
 
 		static MapInfo()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x2250CAB) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+			mapBoundsLower = Vector3.one * -100f;
 		}
 	}
 }

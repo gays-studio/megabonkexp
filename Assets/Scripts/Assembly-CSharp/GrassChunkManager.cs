@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 public class GrassChunkManager : MonoBehaviour
@@ -20,13 +20,13 @@ public class GrassChunkManager : MonoBehaviour
 
 	public Material grassMaterial;
 
-	public int grassPerChunk;
+	public int grassPerChunk = 500;
 
-	public int chunkSize;
+	public int chunkSize = 16;
 
-	public int renderDistance;
+	public int renderDistance = 3;
 
-	public float yThreshold;
+	public float yThreshold = 7f;
 
 	public LayerMask layerMask;
 
@@ -36,88 +36,213 @@ public class GrassChunkManager : MonoBehaviour
 
 	private Vector2Int currentChunk;
 
-	private Dictionary<Vector2Int, List<GrassInstance>> precomputedGrassPositions;
+	private Dictionary<Vector2Int, List<GrassInstance>> precomputedGrassPositions = new Dictionary<Vector2Int, List<GrassInstance>>();
 
-	private List<GrassData> allGrassDataList;
+	private List<GrassData> allGrassDataList = new List<GrassData>();
 
 	private ComputeBuffer allGrassBuffer;
 
 	private ComputeBuffer argsBuffer;
 
-	private readonly uint[] args;
+	private readonly uint[] args = new uint[5];
 
 	public void Set(Material material, int grassPerChunk)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2162A98) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		grassMaterial = material;
+		this.grassPerChunk = grassPerChunk;
 	}
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2162B2F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+		currentGrassPerChunk = grassPerChunk;
+		argsBuffer = new ComputeBuffer(1, args.Length * 4, ComputeBufferType.IndirectArguments);
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2162C75) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (SaveManager.Instance?.config != null)
+		{
+			UpdateGrassQuality(SaveManager.Instance.config.cfVideoSettings.grass_quality);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x216304C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!testWithoutPlayer)
+		{
+			if (PlayerCamera.Instance == null)
+			{
+				return;
+			}
+			base.transform.position = PlayerCamera.Instance.transform.position;
+		}
+		Vector2Int playerChunk = GetPlayerChunk();
+		if (playerChunk != currentChunk)
+		{
+			currentChunk = playerChunk;
+			UpdateChunks();
+		}
+		RenderGrass();
+		grassMaterial.SetVector("_PlayerPos", base.transform.position);
+		grassMaterial.SetFloat("_RenderDistance", chunkSize * renderDistance);
 	}
 
 	private Vector2Int GetPlayerChunk()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x216319D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Vector3 position = base.transform.position;
+		int x = Mathf.FloorToInt(position.x / (float)chunkSize);
+		int y = Mathf.FloorToInt(position.z / (float)chunkSize);
+		return new Vector2Int(x, y);
 	}
 
 	private void UpdateChunks()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21633C6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<Vector2Int> list = new List<Vector2Int>();
+		foreach (Vector2Int key in precomputedGrassPositions.Keys)
+		{
+			if (Vector2Int.Distance(key, currentChunk) > (float)renderDistance)
+			{
+				list.Add(key);
+			}
+		}
+		foreach (Vector2Int item in list)
+		{
+			precomputedGrassPositions.Remove(item);
+		}
+		for (int i = -renderDistance; i <= renderDistance; i++)
+		{
+			for (int j = -renderDistance; j <= renderDistance; j++)
+			{
+				Vector2Int vector2Int = new Vector2Int(currentChunk.x + i, currentChunk.y + j);
+				if (!precomputedGrassPositions.ContainsKey(vector2Int))
+				{
+					GenerateGrassForChunk(vector2Int);
+				}
+			}
+		}
+		RebuildGrassBuffer();
 	}
 
 	private void GenerateGrassForChunk(Vector2Int chunkCoord)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2163B46) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<GrassInstance> list = new List<GrassInstance>();
+		for (int i = 0; i < currentGrassPerChunk; i++)
+		{
+			float x = (float)(chunkCoord.x * chunkSize) + UnityEngine.Random.Range(0f, chunkSize);
+			float z = (float)(chunkCoord.y * chunkSize) + UnityEngine.Random.Range(0f, chunkSize);
+			if (GetTerrainHeight(x, z, out var height))
+			{
+				float rotationY = UnityEngine.Random.Range(0f, 360f);
+				list.Add(new GrassInstance
+				{
+					position = new Vector3(x, height, z),
+					rotationY = rotationY
+				});
+			}
+		}
+		precomputedGrassPositions[chunkCoord] = list;
 	}
 
 	private void RebuildGrassBuffer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2163E75) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		allGrassDataList.Clear();
+		foreach (List<GrassInstance> value in precomputedGrassPositions.Values)
+		{
+			foreach (GrassInstance item in value)
+			{
+				Matrix4x4 transform = Matrix4x4.TRS(item.position, Quaternion.Euler(0f, item.rotationY, 0f), Vector3.one);
+				allGrassDataList.Add(new GrassData
+				{
+					transform = transform
+				});
+			}
+		}
+		allGrassBuffer?.Release();
+		if (allGrassDataList.Count != 0)
+		{
+			allGrassBuffer = new ComputeBuffer(allGrassDataList.Count, 64);
+			allGrassBuffer.SetData(allGrassDataList);
+			args[0] = grassMesh.GetIndexCount(0);
+			args[1] = (uint)allGrassDataList.Count;
+			args[2] = grassMesh.GetIndexStart(0);
+			args[3] = grassMesh.GetBaseVertex(0);
+			args[4] = 0u;
+			argsBuffer.SetData(args);
+		}
 	}
 
 	private void RenderGrass()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2163946) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (allGrassBuffer != null && allGrassDataList.Count != 0)
+		{
+			MaterialPropertyBlock materialPropertyBlock = new MaterialPropertyBlock();
+			materialPropertyBlock.SetBuffer("_GrassBuffer", allGrassBuffer);
+			grassMaterial.SetBuffer("_GrassBuffer", allGrassBuffer);
+			Bounds bounds = new Bounds(base.transform.position, new Vector3(renderDistance * chunkSize * 2, 50f, renderDistance * chunkSize * 2));
+			Graphics.DrawMeshInstancedIndirect(grassMesh, 0, grassMaterial, bounds, argsBuffer, 0, materialPropertyBlock);
+		}
 	}
 
 	private bool GetTerrainHeight(float x, float z, out float height)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x216454D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		height = 0f;
+		if (Physics.Raycast(new Vector3(x, 200f, z), Vector3.down, out var hitInfo, 9999f, layerMask) && hitInfo.collider.gameObject.layer == LayerMask.NameToLayer("Ground") && hitInfo.normal.y >= 0.8746197f && hitInfo.point.y >= yThreshold)
+		{
+			height = hitInfo.point.y;
+			return true;
+		}
+		return false;
 	}
 
 	private void UpdateGrassQuality(int quality)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2162E2A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (quality)
+		{
+		case 0:
+			currentGrassPerChunk = Mathf.RoundToInt((float)grassPerChunk * 0.05f);
+			break;
+		case 1:
+			currentGrassPerChunk = Mathf.RoundToInt((float)grassPerChunk * 0.35f);
+			break;
+		case 2:
+			currentGrassPerChunk = grassPerChunk;
+			break;
+		}
+		precomputedGrassPositions.Clear();
+		UpdateChunks();
 	}
 
 	private void OnSettingUpdated(string setting, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2164699) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (setting == "grass_quality")
+		{
+			UpdateGrassQuality((int)newValue);
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2164763) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+		allGrassBuffer?.Release();
+		argsBuffer?.Release();
 	}
 
 	private void OnDrawGizmosSelected()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21648D9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	public GrassChunkManager()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2164B29) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (!Application.isPlaying)
+		{
+			return;
+		}
+		Gizmos.color = Color.green;
+		foreach (Vector2Int key in precomputedGrassPositions.Keys)
+		{
+			Vector3 center = new Vector3((float)(key.x * chunkSize) + (float)chunkSize * 0.5f, 0f, (float)(key.y * chunkSize) + (float)chunkSize * 0.5f);
+			Gizmos.DrawWireCube(center, new Vector3(chunkSize, 1f, chunkSize));
+		}
+		Gizmos.color = Color.yellow;
+		Vector2Int playerChunk = GetPlayerChunk();
+		Vector3 center2 = new Vector3((float)(playerChunk.x * chunkSize) + (float)chunkSize * 0.5f, 0f, (float)(playerChunk.y * chunkSize) + (float)chunkSize * 0.5f);
+		Gizmos.DrawWireCube(center2, new Vector3(chunkSize, 1f, chunkSize));
 	}
 }

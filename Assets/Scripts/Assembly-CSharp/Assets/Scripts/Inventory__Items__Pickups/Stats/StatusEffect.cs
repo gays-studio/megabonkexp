@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 {
@@ -14,7 +14,10 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Stats
 
 		public StatusEffect(EStatusEffect eStatusEffect, float expirationTime, StatModifier[] modifiers)
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x227981E) is corrupt (FieldRead is null) and cannot be created as IL.");
+			this.eStatusEffect = eStatusEffect;
+			this.modifiers = modifiers;
+			this.expirationTime = expirationTime;
+			addedTime = MyTime.time;
 		}
 	}
 }

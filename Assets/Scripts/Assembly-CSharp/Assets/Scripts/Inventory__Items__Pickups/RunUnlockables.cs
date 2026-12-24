@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups
 {
@@ -24,37 +26,95 @@ namespace Assets.Scripts.Inventory__Items__Pickups
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x225FD70) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted += OnNewRunStarted;
+			MyAchievements.A_Unlocked += OnAchievementUnlocked;
+			ItemInventory.A_ItemAdded += OnItemAdded;
+			ItemInventory.A_ItemRemoved += OnItemRemoved;
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22600F0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted -= OnNewRunStarted;
+			MyAchievements.A_Unlocked -= OnAchievementUnlocked;
+			ItemInventory.A_ItemAdded -= OnItemAdded;
+			ItemInventory.A_ItemRemoved -= OnItemRemoved;
 		}
 
 		private static void OnNewRunStarted()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22604F4) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			banishedItems = new HashSet<ItemData>();
+			banishedUpgradables = new HashSet<UnlockableBase>();
+			numItemsPickedupThisRun = new Dictionary<EItem, int>();
+			availableItems = new Dictionary<EItemRarity, List<ItemData>>();
+			foreach (EItemRarity value in Enum.GetValues(typeof(EItemRarity)))
+			{
+				availableItems.Add(value, new List<ItemData>());
+			}
+			foreach (ItemData unsortedItem in DataManager.Instance.unsortedItems)
+			{
+				if (MyAchievements.IsAvailable(unsortedItem) && unsortedItem.inItemPool)
+				{
+					AddItemToPool(unsortedItem);
+				}
+			}
+			A_Inited?.Invoke();
 		}
 
 		public static void Testing()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2260DBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			OnNewRunStarted();
 		}
 
 		private static void AddItemToPool(ItemData item)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2260BBA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!availableItems.ContainsKey(item.rarity))
+			{
+				availableItems.Add(item.rarity, new List<ItemData>());
+			}
+			availableItems[item.rarity].Add(item);
 		}
 
 		private static void OnItemAdded(EItem eItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2260F19) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!numItemsPickedupThisRun.ContainsKey(eItem))
+			{
+				numItemsPickedupThisRun[eItem] = 0;
+			}
+			numItemsPickedupThisRun[eItem]++;
+			int maxAmount = DataManager.Instance.GetItem(eItem).maxAmount;
+			int amount = MyPlayer.Instance.inventory.itemInventory.GetAmount(eItem);
+			if (maxAmount > 0 && amount >= maxAmount)
+			{
+				ItemData item = DataManager.Instance.GetItem(eItem);
+				if (availableItems[item.rarity].Contains(item))
+				{
+					availableItems[item.rarity].Remove(item);
+				}
+			}
+			int maxAmountPerRun = DataManager.Instance.GetItem(eItem).maxAmountPerRun;
+			if (maxAmountPerRun > 0 && numItemsPickedupThisRun[eItem] >= maxAmountPerRun)
+			{
+				ItemData item2 = DataManager.Instance.GetItem(eItem);
+				if (availableItems[item2.rarity].Contains(item2))
+				{
+					availableItems[item2.rarity].Remove(item2);
+				}
+				MyLogger.LogError("Removed from pool: " + item2.eItem + ", amount: " + numItemsPickedupThisRun[eItem] + "/" + maxAmountPerRun);
+			}
 		}
 
 		private static void OnItemRemoved(EItem eItem, bool whatever)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2261485) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'eItem' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.EItem)}) and cannot be created as IL.");
+			int maxAmount = DataManager.Instance.GetItem(eItem).maxAmount;
+			int amount = MyPlayer.Instance.inventory.itemInventory.GetAmount(eItem);
+			if (maxAmount > 0 && amount == maxAmount - 1)
+			{
+				ItemData item = DataManager.Instance.GetItem(eItem);
+				if (!availableItems[item.rarity].Contains(item))
+				{
+					availableItems[item.rarity].Add(item);
+				}
+			}
 		}
 
 		private static void OnAchievementUnlocked(MyAchievement ach)
@@ -63,17 +123,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups
 
 		public static void BanishItem(ItemData unlockable)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2261672) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			banishedItems.Add(unlockable);
+			if (availableItems[unlockable.rarity].Contains(unlockable))
+			{
+				availableItems[unlockable.rarity].Remove(unlockable);
+			}
 		}
 
 		public static void BanishUpgradable(UnlockableBase upgradable)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22617E1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			banishedUpgradables.Add(upgradable);
 		}
 
 		static RunUnlockables()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22618BA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			availableItems = new Dictionary<EItemRarity, List<ItemData>>();
+			numItemsPickedupThisRun = new Dictionary<EItem, int>();
+			maxOverpoweredLamps = 2;
+			maxAnvils = 1;
 		}
 	}
 }

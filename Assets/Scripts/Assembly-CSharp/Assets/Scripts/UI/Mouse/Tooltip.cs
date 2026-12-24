@@ -1,5 +1,6 @@
+using System;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
 
 namespace Assets.Scripts.UI.Mouse
 {
@@ -11,17 +12,26 @@ namespace Assets.Scripts.UI.Mouse
 
 		public static string GetTooltipString(EStat stat, string color = "#ffe88a")
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210329) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			string text = stat.ToString();
+			return "<link=\"" + text + "\"><color=" + color + ">" + EnumUtility.EnumToReadable(stat) + "</color></link>";
 		}
 
 		public static string GetTooltipString(string s, string forceColor = "")
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22104CE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (forceColor == "")
+			{
+				forceColor = "#42b9f5";
+			}
+			return "<link=\"" + s + "\"><color=" + forceColor + ">" + s + "</color></link>";
 		}
 
 		public static string GetIdInfo(string keyword)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210654) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (Enum.TryParse(typeof(EStat), keyword, out var result))
+			{
+				return LocalizationUtility.GetStatDesc((EStat)result);
+			}
+			return "???: " + keyword;
 		}
 	}
 }

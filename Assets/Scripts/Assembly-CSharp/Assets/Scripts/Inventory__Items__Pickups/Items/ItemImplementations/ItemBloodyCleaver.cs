@@ -1,45 +1,65 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemBloodyCleaver : ItemBase
 	{
-		private int bloodmarkStacksPerLifestealPerAmount;
+		private int bloodmarkStacksPerLifestealPerAmount = 1;
 
 		private int bloodmarkStacksPerLifesteal;
 
-		private float bloodmarkChancePerAmount;
+		private float bloodmarkChancePerAmount = 0.5f;
 
 		private float totalBloodmarkChance;
 
 		private static string damageSource;
 
-		private DamageContainer dc;
+		private DamageContainer dc = new DamageContainer(0f, damageSource);
 
-		private Dictionary<Enemy, int> lifestealProcTracker;
+		private Dictionary<Enemy, int> lifestealProcTracker = new Dictionary<Enemy, int>();
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2283CC0) is corrupt (FieldRead was null) and cannot be created as IL.");
+			bloodmarkStacksPerLifesteal = amount * bloodmarkStacksPerLifestealPerAmount;
+			totalBloodmarkChance = (float)amount * bloodmarkChancePerAmount;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2283D43) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_LifestealProc += OnLifestealProc;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2283E73) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_LifestealProc -= OnLifestealProc;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2283F3F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!ItemUtility.TryProc(dc.procCoefficient, totalBloodmarkChance))
+			{
+				return;
+			}
+			int num = 0;
+			if (bloodmarkChancePerAmount > 0f)
+			{
+				num = Mathf.FloorToInt(totalBloodmarkChance);
+			}
+			if (ItemUtility.TryProc(dc.procCoefficient, totalBloodmarkChance - (float)num))
+			{
+				num++;
+			}
+			for (int i = 0; i < num; i++)
+			{
+				dc.enemy.AddDebuff(EDebuff.Bloodmark, dc, 5f);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -49,17 +69,29 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private void OnLifestealProc(Enemy enemy, int lifestealAmount)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2284207) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (lifestealAmount > 0 && !enemy.IsDeadOrDyingNextFrame())
+			{
+				if (!lifestealProcTracker.TryGetValue(enemy, out var value))
+				{
+					value = 0;
+				}
+				value += lifestealAmount;
+				lifestealProcTracker[enemy] = value;
+			}
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228430E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			foreach (KeyValuePair<Enemy, int> item in lifestealProcTracker)
+			{
+				item.Key.AddDebuff(EDebuff.Bloodmark, dc, 4f, item.Value * bloodmarkStacksPerLifesteal);
+			}
+			lifestealProcTracker.Clear();
 		}
 
-		public ItemBloodyCleaver(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemBloodyCleaver(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F67E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -68,17 +100,31 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2284510) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.Lifesteal) ?? ""
+				},
+				{
+					"value1",
+					$"{bloodmarkChancePerAmount * 100f}%"
+				},
+				{
+					"bloodmark",
+					LocalizationUtility.GetLocalizedString("DamageSources", EDebuff.Bloodmark.ToString()) ?? ""
+				}
+			};
 		}
 
 		static ItemBloodyCleaver()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2284690) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EDebuff.Bloodmark.ToString();
 		}
 	}
 }

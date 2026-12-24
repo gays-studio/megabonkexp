@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesActives.ImplementationsFuckYou
@@ -29,27 +30,55 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesActives.Implementati
 
 		public override void UseImplementation()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B4EE5) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isDashing = true;
+			dashOverAtTime = MyTime.time + dashDuration;
+			MyPlayer.Instance.playerMovement.isDashing = true;
+			MyPlayer.Instance.playerMovement.GetRb().useGravity = false;
+			dashDir = MyPlayer.Instance.playerMovement.GetWishDir();
+			if (MyPlayer.Instance.playerMovement.IsTouchingGround())
+			{
+				dashDir = Vector3.ProjectOnPlane(dashDir, MyPlayer.Instance.playerMovement.GetNormal()).normalized;
+			}
+			preDashVel = MyPlayer.Instance.playerMovement.GetVelocity();
+			preDashVel.y = 0f;
+			dashSpeedToUse = dashSpeed;
+			if (preDashVel.magnitude > dashSpeed)
+			{
+				dashSpeedToUse = preDashVel.magnitude + dashSpeed * 0.5f;
+			}
+			Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), true);
 		}
 
 		private void DashFinished()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B5489) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isDashing = false;
+			MyPlayer.Instance.playerMovement.isDashing = false;
+			MyPlayer.Instance.playerMovement.GetRb().useGravity = false;
+			MyPlayer.Instance.playerMovement.GetRb().velocity = dashDir * preDashVel.magnitude;
+			Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), false);
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B5653) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isDashing)
+			{
+				MyPlayer.Instance.playerMovement.GetRb().velocity = dashDir * dashSpeedToUse;
+				if (isDashing && MyTime.time >= dashOverAtTime)
+				{
+					DashFinished();
+				}
+			}
 		}
 
 		public override float GetCooldown()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22B5728) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+			return 1.5f;
 		}
 
 		public AbilityDash()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B4E50) is corrupt (Instance or field is null) and cannot be created as IL.");
+			dashDuration = 0.2f;
+			dashSpeed = 40f;
 		}
 	}
 }

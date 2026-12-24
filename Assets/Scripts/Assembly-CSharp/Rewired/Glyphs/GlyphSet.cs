@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -17,11 +16,11 @@ namespace Rewired.Glyphs
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EE484) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _key;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EE494) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_key = value;
 				}
 			}
 
@@ -38,17 +37,17 @@ namespace Rewired.Glyphs
 			{
 				get
 				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x325A0D4) is corrupt (Return value is missing) and cannot be created as IL.");
+					return _value;
 				}
 				set
 				{
-					throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x325A0E4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+					_value = value;
 				}
 			}
 
 			public override object GetValue()
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x325A0F4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _value;
 			}
 		}
 
@@ -60,11 +59,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EE454) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _baseKeys;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EE464) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_baseKeys = value;
 			}
 		}
 

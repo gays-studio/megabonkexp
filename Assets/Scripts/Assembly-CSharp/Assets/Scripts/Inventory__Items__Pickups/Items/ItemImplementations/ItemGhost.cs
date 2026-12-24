@@ -1,6 +1,9 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -10,42 +13,49 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private int numGhosts;
 
-		private int numGhostsPerAmount;
+		private int numGhostsPerAmount = 6;
 
-		private string damageSource;
+		private string damageSource = EItem.Ghost.ToString();
 
 		protected override void OnInitOrAmountChanged()
 		{
+			numGhosts = amount * numGhostsPerAmount;
 		}
 
 		private void OnInteracted(BaseInteractable interactable, bool success)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x228EF7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (success)
+			{
+				for (int i = 0; i < numGhosts; i++)
+				{
+					SpawnGhost();
+				}
+			}
 		}
 
 		private void SpawnGhost()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228EFD6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			EffectManager.Instance.SpawnGhostProjectile(GetDamage(), GetDuration(), damageSource);
 		}
 
 		private float GetDuration()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228F178) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return 30f * PlayerStats.GetStat(EStat.DurationMultiplier);
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228F10B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 2f;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228F1F2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			DetectInteractables.A_Interacted += OnInteracted;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228F302) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			DetectInteractables.A_Interacted -= OnInteracted;
 		}
 
 		public override void Tick()
@@ -58,7 +68,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -67,12 +77,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
-		public ItemGhost(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGhost(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228F429) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

@@ -1,9 +1,4 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,61 +6,6 @@ namespace RetroArsenal
 {
 	public class RetroFireProjectile : MonoBehaviour
 	{
-		[CompilerGenerated]
-		private sealed class _003CShoot_003Ed__17 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public RetroFireProjectile _003C_003E4__this;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F69E4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F6A34) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CShoot_003Ed__17(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F694E) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F6A00) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
 		public GameObject[] projectiles;
 
 		[Header("GUI Links")]
@@ -103,57 +43,138 @@ namespace RetroArsenal
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F55F8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (gunPrefab != null)
+			{
+				instantiatedGun = UnityEngine.Object.Instantiate(gunPrefab, Vector3.zero, Quaternion.identity);
+				instantiatedGun.transform.SetParent(base.transform);
+				instantiatedGun.transform.localPosition = Vector3.zero;
+			}
+			if (speedSlider != null)
+			{
+				speedSlider.onValueChanged.AddListener(OnSpeedSliderChanged);
+				speed = speedSlider.value;
+			}
+			GameObject gameObject = GameObject.Find("ToggleAuto");
+			if (gameObject != null)
+			{
+				fullAutoButton = gameObject.GetComponent<Toggle>();
+			}
+			UpdateDisplayName();
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F5ACF) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (fullAutoButton != null)
+			{
+				isFullAuto = fullAutoButton.isOn;
+			}
+			if (instantiatedGun != null)
+			{
+				UpdateGunPositionAndRotation();
+			}
+			if (speedSlider != null)
+			{
+				speedSlider.onValueChanged.AddListener(OnSpeedSliderChanged);
+				speed = speedSlider.value;
+			}
 		}
 
-		[IteratorStateMachine(typeof(_003CShoot_003Ed__17))]
 		private IEnumerator Shoot()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F60FD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			canShoot = false;
+			ShootProjectile();
+			yield return new WaitForSeconds(fireRate);
+			canShoot = true;
 		}
 
 		private void ShootProjectile()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F61DB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Ray ray = UnityEngine.Camera.main.ScreenPointToRay(Input.mousePosition);
+			Vector3 normalized = ((!Physics.Raycast(ray, out var hitInfo, 100f)) ? ray.direction.normalized : (hitInfo.point - spawnPosition.position).normalized);
+			Vector3 vector = spawnPosition.position + normalized * spawnOffset;
+			GameObject gameObject = UnityEngine.Object.Instantiate(projectiles[currentProjectile], vector, Quaternion.identity);
+			gameObject.transform.LookAt(vector + normalized * 10f);
+			gameObject.GetComponent<Rigidbody>().AddForce(normalized * speed);
 		}
 
 		private void UpdateGunPositionAndRotation()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F5C22) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Ray ray = UnityEngine.Camera.main.ScreenPointToRay(Input.mousePosition);
+			Vector3 vector = ((!Physics.Raycast(ray, out var hitInfo)) ? (ray.origin + ray.direction * 100f) : hitInfo.point);
+			Vector3 normalized = (vector - base.transform.position).normalized;
+			float y = Mathf.Atan2(normalized.x, normalized.z) * Mathf.Rad2Deg;
+			float x = (0f - Mathf.Asin(normalized.y / normalized.magnitude)) * Mathf.Rad2Deg;
+			Quaternion b = Quaternion.Euler(x, y, 0f);
+			if (instantiatedGun != null)
+			{
+				instantiatedGun.transform.rotation = Quaternion.Slerp(instantiatedGun.transform.rotation, b, Time.deltaTime * 10f);
+				instantiatedGun.transform.position = spawnPosition.position - instantiatedGun.transform.forward * gunOffset;
+			}
 		}
 
 		public void nextEffect()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F6658) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (currentProjectile < projectiles.Length - 1)
+			{
+				currentProjectile++;
+			}
+			else
+			{
+				currentProjectile = 0;
+			}
+			UpdateDisplayName();
 		}
 
 		public void previousEffect()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfLessThanOrEqualToAction at (0x22F6686) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (currentProjectile > 0)
+			{
+				currentProjectile--;
+			}
+			else
+			{
+				currentProjectile = projectiles.Length - 1;
+			}
+			UpdateDisplayName();
 		}
 
 		private void UpdateDisplayName()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F5913) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Text text = ((missileNameText != null) ? missileNameText : GetComponentInChildren<Text>());
+			if (text != null)
+			{
+				string text2 = projectiles[currentProjectile].GetComponent<RetroProjectileScript>().projectileParticle.name;
+				if (cleanUpMissileName)
+				{
+					text2 = CleanUpMissileName(text2);
+				}
+				text.text = $"{text2} ({currentProjectile + 1}/{projectiles.Length})";
+			}
 		}
 
 		private string CleanUpMissileName(string name)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F679B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return name.Replace("Missile", "").Replace("Blue", " Blue").Replace("Red", " Red")
+				.Replace("Yellow", " Yellow")
+				.Replace("Green", " Green")
+				.Replace("Purple", " Purple")
+				.Replace("White", " White")
+				.Replace("Black", " Black");
 		}
 
 		private void OnSpeedSliderChanged(float value)
 		{
+			speed = value;
 		}
 
 		public RetroFireProjectile()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F68EE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			speed = 1000f;
+			spawnOffset = 0.3f;
+			fireRate = 0.13f;
+			isFullAuto = true;
+			gunOffset = 0.5f;
+			canShoot = true;
 		}
 	}
 }

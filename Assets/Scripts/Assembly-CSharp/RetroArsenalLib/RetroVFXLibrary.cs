@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace RetroArsenalLib
@@ -27,44 +27,80 @@ namespace RetroArsenalLib
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22F3E36) is corrupt (FieldRead is null) and cannot be created as IL.");
+			GlobalAccess = this;
+			TotalEffects = ParticleEffectPrefabs.Length;
+			if (TotalEffects != ParticleEffectSpawnOffsets.Length)
+			{
+				MyLogger.LogError("RetroVFXLibrary: Array lengths do not match.");
+			}
+			UpdateEffectNameString();
 		}
 
 		public string GetCurrentPENameString()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F35D8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return effectNameBuilder.ToString();
 		}
 
 		public void PreviousParticleEffect()
 		{
 			DestroyLoopingParticleEffects();
+			CurrentParticleEffectIndex = (CurrentParticleEffectIndex + TotalEffects - 1) % TotalEffects;
 			UpdateEffectNameString();
 		}
 
 		public void NextParticleEffect()
 		{
 			DestroyLoopingParticleEffects();
+			CurrentParticleEffectIndex = (CurrentParticleEffectIndex + 1) % TotalEffects;
 			UpdateEffectNameString();
 		}
 
 		private void DestroyLoopingParticleEffects()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F402F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ParticleEffectLifetimes[CurrentParticleEffectIndex] != 0f)
+			{
+				return;
+			}
+			foreach (Transform currentActivePE in currentActivePEList)
+			{
+				if (currentActivePE != null)
+				{
+					UnityEngine.Object.Destroy(currentActivePE.gameObject);
+				}
+			}
+			currentActivePEList.Clear();
 		}
 
 		private void UpdateEffectNameString()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F3EDA) is corrupt (Mismatched instance parameter. Expecting an instance of System.Text.StringBuilder, actually {'this' (function parameter, type RetroArsenalLib.RetroVFXLibrary)}) and cannot be created as IL.");
+			effectNameBuilder.Clear();
+			effectNameBuilder.Append(ParticleEffectPrefabs[CurrentParticleEffectIndex].name);
+			effectNameBuilder.Append(" (");
+			effectNameBuilder.Append(CurrentParticleEffectIndex + 1);
+			effectNameBuilder.Append("/");
+			effectNameBuilder.Append(TotalEffects);
+			effectNameBuilder.Append(")");
 		}
 
 		public void SpawnParticleEffect(Vector3 positionInWorldToSpawn)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F3AFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector3 position = positionInWorldToSpawn + ParticleEffectSpawnOffsets[CurrentParticleEffectIndex];
+			GameObject gameObject = UnityEngine.Object.Instantiate(ParticleEffectPrefabs[CurrentParticleEffectIndex], position, Quaternion.identity);
+			gameObject.name = "PE_" + ParticleEffectPrefabs[CurrentParticleEffectIndex].name;
+			if (ParticleEffectLifetimes[CurrentParticleEffectIndex] == 0f)
+			{
+				currentActivePEList.Add(gameObject.transform);
+			}
+			if (ParticleEffectLifetimes[CurrentParticleEffectIndex] != 0f)
+			{
+				UnityEngine.Object.Destroy(gameObject, ParticleEffectLifetimes[CurrentParticleEffectIndex]);
+			}
 		}
 
 		public RetroVFXLibrary()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F4255) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			currentActivePEList = new List<Transform>();
+			effectNameBuilder = new StringBuilder();
 		}
 	}
 }

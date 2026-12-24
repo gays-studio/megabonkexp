@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive
@@ -16,7 +15,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive
 
 		protected void SetStat(StatModifier statModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A7A1D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!statModifiers.ContainsKey(statModifier.stat))
+			{
+				statModifiers.Add(statModifier.stat, new StatModifiersContainer());
+			}
+			statModifiers[statModifier.stat].SetModifier(statModifier);
+			A_StatModified?.Invoke(statModifier.stat);
 		}
 
 		public abstract void Init();
@@ -29,12 +33,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive
 
 		public virtual string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A7B04) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return localizedString.GetLocalizedString();
 		}
 
 		protected PassiveAbility()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A7B59) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			statModifiers = new Dictionary<EStat, StatModifiersContainer>();
 		}
 	}
 }

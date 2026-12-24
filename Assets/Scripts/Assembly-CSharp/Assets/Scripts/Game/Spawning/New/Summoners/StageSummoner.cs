@@ -1,18 +1,47 @@
 using System.Collections.Generic;
 using Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.MapsAndStages;
+using UnityEngine;
 
 namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
 	public class StageSummoner : BaseSummoner
 	{
-		private List<EEnemy> enemyPool;
+		private List<EEnemy> enemyPool = new List<EEnemy>();
 
-		private float capReduction;
+		private float capReduction = 0.25f;
 
 		public bool AddEnemyToPoolAndPickNewCard(List<EEnemy> eEnemy, out EEnemy selectedEnemy)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BD427) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			selectedEnemy = EEnemy.Skeleton;
+			if (enemyPool.Count <= 0)
+			{
+				return false;
+			}
+			float num = GetCreditsPerSecond() * GetSummonInterval();
+			List<EEnemy> list = new List<EEnemy>();
+			foreach (EEnemy item in enemyPool)
+			{
+				EnemyData enemyData = DataManager.Instance.GetEnemyData(item);
+				if (num >= enemyData.creditCost && MyTime.stageTimer > enemyData.canSpawnAfterTime)
+				{
+					list.Add(item);
+				}
+			}
+			if (list.Count <= 0)
+			{
+				return false;
+			}
+			selectedEnemy = list[UnityEngine.Random.Range(0, list.Count)];
+			enemyPool.Remove(selectedEnemy);
+			currentEnemies.Add(selectedEnemy);
+			GenerateCardsForSummoner(GetEnemies());
+			return true;
 		}
 
 		protected override void Init()
@@ -21,22 +50,33 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override List<EEnemy> GetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BF984) is corrupt (Return value is missing) and cannot be created as IL.");
+			return currentEnemies;
 		}
 
 		public override float GetSummonInterval()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BF998) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float num = 1f - PlayerStats.GetStat(EStat.Difficulty) * 0.5f;
+			return Mathf.Clamp(num, 0.1f, 2f) * 2f;
 		}
 
 		public float GetBaseCreditsPerSecondUncapped()
 		{
-			throw new AnalysisFailedException("Writing IL for DivideRegByGlobalAction is not implemented.");
+			float num = MyTime.stageTimer / 60f;
+			return (1f + num * 0.5f) * PlayerStats.GetStat(EStat.EnemyAmountMultiplier);
 		}
 
 		public override float GetBaseCreditsPerSecond()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BF9E6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!IsGainingCredits())
+			{
+				return 0f;
+			}
+			float baseCreditsPerSecondUncapped = GetBaseCreditsPerSecondUncapped();
+			if (IsTargetEnemiesReached())
+			{
+				return baseCreditsPerSecondUncapped * capReduction;
+			}
+			return baseCreditsPerSecondUncapped;
 		}
 
 		public override float GetInitialCredits()
@@ -46,32 +86,78 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		public override int GetNumTargetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BFEF0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float num = Mathf.Lerp(5f, 205f, MyTime.stageTimer / MapController.currentMap.stageDuration);
+			float stat = PlayerStats.GetStat(EStat.EnemyAmountMultiplier);
+			return Mathf.RoundToInt(GetMultiplier() * num * stat);
 		}
 
 		protected override bool UseDirectionBias()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C012F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (GameManager.Instance != null)
+			{
+				return !GameManager.Instance.isCrypt;
+			}
+			return true;
 		}
 
 		protected override bool ForceSpawn()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		private bool IsGainingCredits()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BFB73) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.currentMap.eMap != EMap.Graveyard)
+			{
+				return true;
+			}
+			if (GameManager.Instance.isCrypt && !GameManager.Instance.isDungeonTimerStarted)
+			{
+				return false;
+			}
+			if (RsgController.Instance != null && RsgController.Instance.roomBoss.isFightingBoss)
+			{
+				return false;
+			}
+			if (GameManager.Instance.isCrypt)
+			{
+				if (GameManager.Instance.isDungeonOvertime)
+				{
+					return false;
+				}
+				if (ChallengesTracker.HasChallengeModifier("crypt"))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		private bool IsTargetEnemiesReached()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BFDB1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return EnemyManager.Instance.GetEnemiesFromSummoner(id) >= GetNumTargetEnemies();
 		}
 
 		public StageSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BBE23) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			int stageIndex = MapController.GetStageIndex();
+			EMap eMap = MapController.currentMap.eMap;
+			List<EEnemy> list = new List<EEnemy>();
+			foreach (EnemyData unsortedEnemy in DataManager.Instance.unsortedEnemies)
+			{
+				if ((unsortedEnemy.maps & eMap) == eMap && unsortedEnemy.minStage <= stageIndex)
+				{
+					list.Add(unsortedEnemy.enemyName);
+				}
+			}
+			enemyPool.AddRange(list);
+			foreach (EEnemy defaultEnemy in defaultEnemies)
+			{
+				if (enemyPool.Contains(defaultEnemy))
+				{
+					enemyPool.Remove(defaultEnemy);
+				}
+			}
 		}
 	}
 }

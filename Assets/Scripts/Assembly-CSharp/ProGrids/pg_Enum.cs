@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace ProGrids
@@ -7,17 +6,61 @@ namespace ProGrids
 	{
 		public static Vector3 InverseAxisMask(Vector3 v, Axis axis)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FEA95) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			switch (axis)
+			{
+			case Axis.X:
+			case Axis.NegX:
+				return Vector3.Scale(v, new Vector3(0f, 1f, 1f));
+			case Axis.Y:
+			case Axis.NegY:
+				return Vector3.Scale(v, new Vector3(1f, 0f, 1f));
+			case Axis.Z:
+			case Axis.NegZ:
+				return Vector3.Scale(v, new Vector3(1f, 1f, 0f));
+			default:
+				return v;
+			}
 		}
 
 		public static Vector3 AxisMask(Vector3 v, Axis axis)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FEAF5) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			switch (axis)
+			{
+			case Axis.X:
+			case Axis.NegX:
+				return Vector3.Scale(v, new Vector3(1f, 0f, 0f));
+			case Axis.Y:
+			case Axis.NegY:
+				return Vector3.Scale(v, new Vector3(0f, 1f, 0f));
+			case Axis.Z:
+			case Axis.NegZ:
+				return Vector3.Scale(v, new Vector3(0f, 0f, 1f));
+			default:
+				return v;
+			}
 		}
 
 		public static float SnapUnitValue(SnapUnit su)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21FEB50) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			switch (su)
+			{
+			case SnapUnit.Meter:
+				return 1f;
+			case SnapUnit.Centimeter:
+				return 0.01f;
+			case SnapUnit.Millimeter:
+				return 0.001f;
+			case SnapUnit.Inch:
+				return 0.025399987f;
+			case SnapUnit.Foot:
+				return 0.3048f;
+			case SnapUnit.Yard:
+				return 1.09361f;
+			case SnapUnit.Parsec:
+				return 5f;
+			default:
+				return 1f;
+			}
 		}
 	}
 }

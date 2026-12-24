@@ -1,30 +1,53 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemDragonfire : ItemBase
 	{
-		public float procChancePerAmount;
+		public float procChancePerAmount = 0.15f;
 
 		private float procChance;
 
-		private float burnChancePerAmount;
+		private float burnChancePerAmount = 0.15f;
 
 		private float burnChance;
 
-		private string damageSource;
+		private string damageSource = EItem.Dragonfire.ToString();
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228BF39) is corrupt (FieldRead was null) and cannot be created as IL.");
+			procChance = StatScaling.HyperbolicScaling((float)amount * procChancePerAmount);
+			burnChance = StatScaling.HyperbolicScaling((float)amount * burnChancePerAmount);
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228BFF2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.element == EElement.Fire)
+			{
+				TryProcBurn(dc);
+			}
+			if (!ItemUtility.TryProc(dc.procCoefficient, procChance))
+			{
+				return;
+			}
+			GameObject gameObject = PoolManager.Instance.firefieldPool.Get();
+			if (!(gameObject == null))
+			{
+				gameObject.transform.position = RaycastUtility.RayToGround(dc.enemy.GetCenterPosition());
+				float radius = Mathf.Clamp(PlayerStats.GetStat(EStat.SizeMultiplier) * 6f, 1f, 12f);
+				float duration = Mathf.Clamp(PlayerStats.GetStat(EStat.DurationMultiplier) * 2f, 1f, 3f);
+				gameObject.GetComponent<Firefield>().Set(dc.enemy.GetCenterPosition() + VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere) * 0.5f, dc.enemy.GetFeetPosition(), radius, duration, dc.damage, null, damageSource);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -34,12 +57,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private void TryProcBurn(DamageContainer dc, float overrideProcCoefficient = -1f)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228C2A2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float procCoefficient = ((overrideProcCoefficient == -1f) ? dc.procCoefficient : overrideProcCoefficient);
+			if (ItemUtility.TryProc(procCoefficient, burnChance))
+			{
+				dc.enemy.AddDebuff(EDebuff.Burn, dc, 3f);
+			}
 		}
 
-		public ItemDragonfire(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemDragonfire(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228C329) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -60,12 +87,18 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228C43D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"value1",
+					$"{procChancePerAmount * 100f}%"
+				}
+			};
 		}
 	}
 }

@@ -1,81 +1,22 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using Actors.Enemies;
+using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Actors.Player;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.MapsAndStages;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 public class GameManager : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CDoDeathAnimation_003Ed__41 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		private float _003CanimationTime_003E5__2;
-
-		private float _003Ctime_003E5__3;
-
-		private Transform _003CplayerTransform_003E5__4;
-
-		private Vector3 _003CrotationPoint_003E5__5;
-
-		private Vector3 _003CrotationAxis_003E5__6;
-
-		private Quaternion _003CinitialRotation_003E5__7;
-
-		private Vector3 _003CradiusVector_003E5__8;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2340964) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x23409B4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDoDeathAnimation_003Ed__41(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234045B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2340980) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public LayerMask whatIsGround;
 
 	public LayerMask whatIsProjectileRaycast;
@@ -118,7 +59,7 @@ public class GameManager : MonoBehaviour
 
 	private float nextGetStageTime;
 
-	private float getMaxStageTimeInterval;
+	private float getMaxStageTimeInterval = 0.1f;
 
 	private float lastFoundStageTime;
 
@@ -130,83 +71,17 @@ public class GameManager : MonoBehaviour
 
 	public bool cutscene;
 
-	public bool isGameOver
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F633) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isGameOver { get; private set; }
 
-	public bool isCrypt
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F873) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isCrypt { get; private set; }
 
-	public bool isDungeonTimerStarted
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F893) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isDungeonTimerStarted { get; private set; }
 
-	public float dungeonTimeToComplete
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F8B5) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public float dungeonTimeToComplete { get; private set; }
 
-	public bool isDungeonOvertime
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F8D3) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public bool isDungeonOvertime { get; private set; }
 
-	public int cryptIndex
-	{
-		[CompilerGenerated]
-		get
-		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F8F6) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-		[CompilerGenerated]
-		private set
-		{
-		}
-	}
+	public int cryptIndex { get; private set; } = -1;
 
 	private void Awake()
 	{
@@ -215,157 +90,317 @@ public class GameManager : MonoBehaviour
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233E71B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (inited)
+		{
+			return;
+		}
+		inited = true;
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		PlayerHealth.A_Died = (Action)Delegate.Combine(PlayerHealth.A_Died, new Action(OnDied));
+		EnemyManager.A_StageBossDied = (Action)Delegate.Combine(EnemyManager.A_StageBossDied, new Action(OnStageBossDied));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Combine(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnPlayerInit));
+		if (MyPlayer.Instance != null && MyPlayer.Instance.hasStarted)
+		{
+			OnPlayerInit(MyPlayer.Instance.inventory);
+		}
 	}
 
 	private void OnPlayerInit(PlayerInventory inventory)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x233EAB6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!hasSetMapDifficulty)
+		{
+			hasSetMapDifficulty = true;
+			if (MapController.currentMap.eMap == EMap.Graveyard)
+			{
+				inventory.statInventory.ChangeStat(new StatModifier
+				{
+					modification = 1.5f,
+					stat = EStat.EnemyScalingMultiplier,
+					modifyType = EStatModifyType.Multiplication
+				}, permanent: true, 0f, addToShrineLog: true);
+			}
+		}
 	}
 
 	public void CreateInstances()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233EBF0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		TryInit();
+		player.TryInit();
+		playerCamera.TryInit();
+		uiManager.TryInit();
 	}
 
 	public float GetStageTimeMax()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233ED10) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyTime.time < nextGetStageTime)
+		{
+			return lastFoundStageTime;
+		}
+		nextGetStageTime = MyTime.time + getMaxStageTimeInterval;
+		if (EnemyManager.Instance?.summonerController == null)
+		{
+			return MapController.currentStage.stageTimeline.GetStageTime();
+		}
+		float num = EnemyManager.Instance.summonerController.GetStageTimeMax();
+		if (ChallengesTracker.HasChallengeModifier("speedrun"))
+		{
+			ChallengeModifier[] challengeModifiers = ChallengesTracker.challengeModifiers;
+			foreach (ChallengeModifier challengeModifier in challengeModifiers)
+			{
+				if (challengeModifier.internalName == "speedrun")
+				{
+					ChallengeModifierSpeedrun challengeModifierSpeedrun = (ChallengeModifierSpeedrun)challengeModifier;
+					num = Mathf.Min(num, challengeModifierSpeedrun.timeLeftOnStage);
+				}
+			}
+		}
+		lastFoundStageTime = num;
+		return num;
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x233EFA6) is corrupt (Instance or field is null) and cannot be created as IL.");
+		FinalFightController.isFightingFinalBoss = false;
+		A_StageStarted?.Invoke();
+		if (MapController.IsFirstStage())
+		{
+			A_RunStarted?.Invoke();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x233F0D7) is corrupt (FieldRead is null) and cannot be created as IL.");
+		ResumeEnemyGroundCollision();
+		PlayerHealth.A_Died = (Action)Delegate.Remove(PlayerHealth.A_Died, new Action(OnDied));
+		EnemyManager.A_StageBossDied = (Action)Delegate.Remove(EnemyManager.A_StageBossDied, new Action(OnStageBossDied));
+		MyPlayer.A_PlayerInventoryInitialized = (Action<PlayerInventory>)Delegate.Remove(MyPlayer.A_PlayerInventoryInitialized, new Action<PlayerInventory>(OnPlayerInit));
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233F3C7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isPlaying && !(GetPlayer() == null))
+		{
+			gameTimer += MyTime.deltaTime;
+			if (isCrypt && !isDungeonOvertime && MyTime.cryptTimer > dungeonTimeToComplete)
+			{
+				StartDungeonOvertime();
+			}
+		}
 	}
 
 	public PlayerMovement GetPlayerMovement()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2336AE3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (PlayerMovement.Instance == null)
+		{
+			return null;
+		}
+		return PlayerMovement.Instance;
 	}
 
 	public MyPlayer GetPlayer()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x23371F4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (MyPlayer.Instance == null)
+		{
+			return null;
+		}
+		return MyPlayer.Instance;
 	}
 
 	public float GetAliveTime()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233F625) is corrupt (Return value is missing) and cannot be created as IL.");
+		return gameTimer;
 	}
 
 	public PlayerInventory GetPlayerInventory()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2338350) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (GetPlayer() == null)
+		{
+			return null;
+		}
+		return GetPlayer().inventory;
 	}
 
 	private void OnDied()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x233F673) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isGameOver = true;
+		A_GameOver?.Invoke();
+		StartCoroutine(DoDeathAnimation());
 	}
 
 	public void OnTeleportAway()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x233F760) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isGameOver = true;
+		A_GameOver?.Invoke();
 	}
 
-	[IteratorStateMachine(typeof(_003CDoDeathAnimation_003Ed__41))]
 	private IEnumerator DoDeathAnimation()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x233F717) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		Instance.cutscene = true;
+		yield return new WaitForSeconds(0.1f);
+		MyPlayer.Instance.playerRenderer.ResetMaterial();
+		MyTime.Pause();
+		PlayerCamera.Instance.DeathCamera();
+		UiManager.Instance.deathScreen.PlayAudio();
+		float animationTime = 2f;
+		float time = 0f;
+		Transform playerTransform = MyPlayer.Instance.transform;
+		Vector3 rotationPoint = MyPlayer.Instance.playerMovement.GetRbFeetPosition() + Vector3.up * 0.2f;
+		Vector3 rotationAxis = MyPlayer.Instance.playerRenderer.transform.forward;
+		Vector3 position = playerTransform.position;
+		Quaternion initialRotation = playerTransform.rotation;
+		Vector3 radiusVector = position - rotationPoint;
+		while (time < 1f)
+		{
+			time = Mathf.Min(time + Time.deltaTime / animationTime, 1f);
+			float angle = Mathf.Lerp(0f, 90f, Easing.InPower(time, 5));
+			Vector3 vector = Quaternion.AngleAxis(angle, rotationAxis) * radiusVector;
+			playerTransform.position = rotationPoint + vector;
+			playerTransform.rotation = initialRotation * Quaternion.AngleAxis(angle, rotationAxis);
+			yield return null;
+		}
+		UiManager.Instance.deathScreen.StartDeathScreen();
 	}
 
 	public bool IsFinalSwarm()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x233F820) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (EnemyManager.Instance == null)
+		{
+			return false;
+		}
+		return EnemyManager.Instance.IsFinalSwarm();
 	}
 
 	public void StartDungeon(float timeToComplete)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x233F9AA) is corrupt (Instance or field is null) and cannot be created as IL.");
+		cryptIndex++;
+		isCrypt = true;
+		isDungeonOvertime = false;
+		dungeonTimeToComplete = timeToComplete;
+		MyTime.cryptTimer = 0f;
+		if (ChallengesTracker.HasChallengeModifier("crypt"))
+		{
+			ChallengeData currentChallenge = ChallengesTracker.GetCurrentChallenge();
+			if (currentChallenge != null)
+			{
+				dungeonTimeToComplete = currentChallenge.targetValue;
+			}
+		}
+		Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Enemy"), LayerMask.NameToLayer("Ground"), ignore: true);
+		Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Enemy"), LayerMask.NameToLayer("Object"), ignore: true);
+		A_DungeonStarted?.Invoke();
 	}
 
 	public void StopDungeon()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x233FBC5) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isCrypt = false;
+		isDungeonOvertime = false;
+		foreach (KeyValuePair<uint, Enemy> enemy in EnemyManager.Instance.enemies)
+		{
+			if (!(enemy.Value == null) && !enemy.Value.IsDead())
+			{
+				enemy.Value.ReleaseToPoolNextFrame();
+			}
+		}
+		ResumeEnemyGroundCollision();
+		A_DungeonEnded?.Invoke();
 	}
 
 	public void StartDungeonTimer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233FDC4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isDungeonTimerStarted)
+		{
+			isDungeonTimerStarted = true;
+		}
 	}
 
 	private void ResumeEnemyGroundCollision()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x233F320) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Enemy"), LayerMask.NameToLayer("Ground"), ignore: false);
+		Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Enemy"), LayerMask.NameToLayer("Object"), ignore: false);
 	}
 
 	private void StartDungeonOvertime()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233F4E0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!isDungeonOvertime)
+		{
+			isDungeonOvertime = true;
+			uiManager.alertUi.SetAlertTimesUp();
+			Vector3 enemySpawnPositionAroundPoint = SpawnPositions.GetEnemySpawnPositionAroundPoint(MyPlayer.Instance.transform.position, 5f, 10f, 100, onlyGround: false, 999f);
+			EnemyManager.Instance.SpawnBoss(EEnemy.GhostInvincible, 0, EEnemyFlag.Boss, enemySpawnPositionAroundPoint);
+		}
 	}
 
 	public static float GetViewDistance()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233FDD8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return 50f;
 	}
 
 	public static float GetViewDistanceSqr()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233FDE8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return 2500f;
 	}
 
 	public static float GetEnemyTeleportDistance()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233FDF8) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return 75f;
 	}
 
 	public static float GetEnemyTeleportDistanceSqr()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233FE08) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+		return 5625f;
 	}
 
 	public bool IsTimeFreeze()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233FE2B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (MyPlayer.Instance?.inventory == null)
+		{
+			return false;
+		}
+		return MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze);
 	}
 
 	public bool IsPlaying()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x233FEF6) is corrupt (Return value is missing) and cannot be created as IL.");
+		return isPlaying;
 	}
 
 	public bool IsFinalBossDead()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x233FF1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!MapController.IsFinalBossStage())
+		{
+			return false;
+		}
+		return EnemyManager.Instance.stageBossIsDead;
 	}
 
 	public void StartPlaying()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2340020) is corrupt (Instance or field is null) and cannot be created as IL.");
+		isPlaying = true;
 	}
 
 	public bool HasEnteredBossRoom()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2340053) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (RsgController.Instance?.roomBoss != null)
+		{
+			return RsgController.Instance.roomBoss.hasSpawnedBoss;
+		}
+		return false;
 	}
 
 	private void OnStageBossDied()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x234021A) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public GameManager()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x23403C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!MapController.IsFinalBossStage())
+		{
+			return;
+		}
+		foreach (Enemy value in EnemyManager.Instance.enemies.Values)
+		{
+			value.EnemyDied(null);
+		}
 	}
 }

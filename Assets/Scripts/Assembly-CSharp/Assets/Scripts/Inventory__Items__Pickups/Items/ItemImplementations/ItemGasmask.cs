@@ -1,19 +1,22 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemGasmask : ItemBase
 	{
-		private float armorPerStack;
+		private float armorPerStack = 0.005f;
 
-		private float overhealPerStack;
+		private float overhealPerStack = 0.005f;
 
-		private float maxArmorPerAmount;
+		private float maxArmorPerAmount = 0.4f;
 
-		private float maxOverhealPerAmount;
+		private float maxOverhealPerAmount = 0.25f;
 
 		private float maxArmor;
 
@@ -21,47 +24,70 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private int lastStoredStacks;
 
-		private float updateInverval;
+		private float updateInverval = 1f;
 
 		private float nextUpdateTime;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228E94A) is corrupt (FieldRead was null) and cannot be created as IL.");
+			nextUpdateTime = MyTime.time + updateInverval;
+			maxArmor = (float)amount * maxArmorPerAmount;
+			maxOverheal = (float)amount * maxOverhealPerAmount;
 		}
 
 		private void UpdateRetaliation()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228E98D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int numPoisonedEnemies = GetNumPoisonedEnemies();
+			if (lastStoredStacks != numPoisonedEnemies)
+			{
+				SetStat(new StatModifier
+				{
+					stat = EStat.Overheal,
+					modifyType = EStatModifyType.Flat,
+					modification = Mathf.Min((float)numPoisonedEnemies * overhealPerStack, maxOverheal)
+				});
+				SetStat(new StatModifier
+				{
+					stat = EStat.Armor,
+					modifyType = EStatModifyType.Flat,
+					modification = Mathf.Min((float)numPoisonedEnemies * armorPerStack, maxArmor)
+				});
+				lastStoredStacks = numPoisonedEnemies;
+			}
 		}
 
 		private int GetNumPoisonedEnemies()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228EADB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return DebuffPoison.numPoisonedEnemies;
 		}
 
 		private void OnStageStarted()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228EB4B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			DebuffPoison.numPoisonedEnemies = 0;
 		}
 
 		public override void Tick()
 		{
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + updateInverval;
+				UpdateRetaliation();
+			}
 		}
 
-		public ItemGasmask(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGasmask(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228EC4B) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228ECC1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted += OnStageStarted;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228EDA1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted -= OnStageStarted;
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -70,7 +96,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -79,12 +105,22 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228EEC7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.Armor) ?? ""
+				},
+				{
+					"stat2",
+					EnumUtility.EnumToReadable(EStat.Overheal) ?? ""
+				}
+			};
 		}
 	}
 }

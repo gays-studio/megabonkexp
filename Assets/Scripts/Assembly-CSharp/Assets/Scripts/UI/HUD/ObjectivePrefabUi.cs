@@ -1,9 +1,13 @@
+using System;
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.UI;
+using UnityEngine.UIElements.Experimental;
 
 namespace Assets.Scripts.UI.HUD
 {
@@ -39,52 +43,125 @@ namespace Assets.Scripts.UI.HUD
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22162B1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ItemInventory.A_ItemAdded = (Action<EItem>)Delegate.Combine(ItemInventory.A_ItemAdded, new Action<EItem>(OnItemAdded));
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22163D1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ItemInventory.A_ItemAdded = (Action<EItem>)Delegate.Remove(ItemInventory.A_ItemAdded, new Action<EItem>(OnItemAdded));
 		}
 
 		private void OnItemAdded(EItem eItem)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2216493) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (eItem == EItem.CryptKey && eObjective == EObjective.CryptKeys)
+			{
+				RefreshText();
+			}
 		}
 
 		private void RefreshText()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2216537) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (eObjective == EObjective.CryptKeys)
+			{
+				int amount = MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.CryptKey);
+				Dictionary<string, string> dictionary = new Dictionary<string, string>
+				{
+					{
+						"current",
+						amount.ToString()
+					},
+					{
+						"target",
+						4.ToString()
+					}
+				};
+				t_objective.text = localizedObjective.GetLocalizedString(dictionary);
+			}
+			else if (eObjective == EObjective.Generic)
+			{
+				t_objective.text = localizedObjective.GetLocalizedString();
+			}
+			Invoke("PadAndRebuild", 0.5f);
 		}
 
 		public void Set(LocalizedString localizedObjective, bool showCheckmark, EObjective eObjective = EObjective.Generic)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2216731) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			this.eObjective = eObjective;
+			base.gameObject.SetActive(value: true);
+			checkBox.SetActive(showCheckmark);
+			this.localizedObjective = localizedObjective;
+			RefreshText();
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22167DF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (timer < 1f)
+			{
+				if (completed)
+				{
+					timer = Mathf.Clamp01(timer + MyTime.deltaTime * 2f);
+					overlay.color = Color.Lerp(Color.green, completedColor, Easing.InQuad(timer));
+					content.transform.localScale = Vector3.Lerp(Vector3.one * 1.5f, Vector3.one, Easing.OutCirc(timer));
+					return;
+				}
+				timer = Mathf.Clamp01(timer + MyTime.deltaTime / slideTime);
+				content.padding.left = (int)Mathf.Lerp(paddingWidth, 0f, Easing.OutCubic(timer));
+				float num = Mathf.PingPong(timer * 4f, 0.95f);
+				overlay.color = new Color(num, num, num, 1f);
+				content.transform.localScale = Vector3.Lerp(Vector3.one * 1.5f, Vector3.one, Easing.OutCirc(timer));
+				content.SetLayoutHorizontal();
+				content.SetLayoutVertical();
+				if (timer >= 1f)
+				{
+					overlay.color = Color.black;
+					content.transform.localScale = Vector3.one;
+					content.padding.left = 0;
+				}
+			}
+			else if (content.padding.left != 0)
+			{
+				content.padding.left = 0;
+			}
 		}
 
 		private void PadAndRebuild()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2216D52) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Rebuild();
+			Canvas.ForceUpdateCanvases();
+			paddingWidth = (int)(0f - (content.GetComponent<RectTransform>().rect.width + padding * 2f));
+			content.padding.left = paddingWidth;
 		}
 
 		private void Rebuild()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2216E1A) is corrupt (Mismatched instance parameter. Expecting an instance of TextSizer, actually {'this' (function parameter, type Assets.Scripts.UI.HUD.ObjectivePrefabUi)}) and cannot be created as IL.");
+			textSizer.Refresh();
+			textSizer.Recalculate();
+			LayoutRebuilder.ForceRebuildLayoutImmediate(textSizer.transform as RectTransform);
+			LayoutGroup[] componentsInChildren = base.transform.GetComponentsInChildren<LayoutGroup>();
+			for (int num = componentsInChildren.Length - 1; num >= 0; num--)
+			{
+				componentsInChildren[num].CalculateLayoutInputHorizontal();
+				componentsInChildren[num].CalculateLayoutInputVertical();
+				LayoutRebuilder.ForceRebuildLayoutImmediate(componentsInChildren[num].transform as RectTransform);
+			}
+			LayoutRebuilder.ForceRebuildLayoutImmediate(GetComponent<RectTransform>());
 		}
 
 		public void Complete()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2217020) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type Assets.Scripts.UI.HUD.ObjectivePrefabUi)}) and cannot be created as IL.");
+			checkMark.SetActive(value: true);
+			overlay.color = Color.green;
+			timer = 0f;
+			content.padding.left = 0;
+			completed = true;
+			LayoutRebuilder.ForceRebuildLayoutImmediate(GetComponent<RectTransform>());
 		}
 
 		public ObjectivePrefabUi()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22170C0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			padding = 20f;
+			slideTime = 1f;
+			completedColor = Color.Lerp(Color.green, Color.black, 0.8f);
 		}
 	}
 }

@@ -1,4 +1,9 @@
-using Cpp2IlInjected;
+using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -23,7 +28,35 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22ACDAD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (MyPlayer.Instance == null)
+			{
+				return;
+			}
+			if (MyPlayer.Instance.playerInput.IsHoldingJump() && MyPlayer.Instance.playerMovement.CanFloat())
+			{
+				Vector3 velocity = MyPlayer.Instance.playerMovement.GetRb().velocity;
+				MyPlayer.Instance.playerMovement.GetRb().velocity = new Vector3(velocity.x, -2f, velocity.z);
+			}
+			float num = 0f;
+			if (!MyPlayer.Instance.playerMovement.IsTouchingGround())
+			{
+				num = (float)MyPlayer.Instance.inventory.GetCharacterLevel() * floatingDamagePerLevel;
+			}
+			if (!(MyTime.time < updateDamageAtTime))
+			{
+				updateDamageAtTime = MyTime.time + updateDamageCooldown;
+				if (Mathf.Abs(num - lastSetDamage) > 0.005f)
+				{
+					StatModifier statModifier = new StatModifier
+					{
+						modification = num,
+						stat = EStat.DamageMultiplier,
+						modifyType = EStatModifyType.Flat
+					};
+					SetStat(statModifier);
+					lastSetDamage = num;
+				}
+			}
 		}
 
 		public override EPassive GetPassiveType()
@@ -33,12 +66,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22AD138) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? "");
+			dictionary.Add("value1", $"{floatingDamagePerLevel * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityFloating()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A86F7) is corrupt (Instance or field is null) and cannot be created as IL.");
+			floatingDamagePerLevel = 0.01f;
+			updateDamageCooldown = 0.5f;
 		}
 	}
 }

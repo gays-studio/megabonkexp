@@ -1,5 +1,11 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
+using Assets.Scripts._Data.Tomes;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Progression
 {
@@ -9,12 +15,54 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Progression
 
 		public static HashSet<TomeData> GetAvailableTomes()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x227C69C) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			HashSet<TomeData> hashSet = new HashSet<TomeData>();
+			foreach (TomeData allTome in DataManager.Instance.GetAllTomes())
+			{
+				if (MyAchievements.IsAvailable(allTome))
+				{
+					hashSet.Add(allTome);
+				}
+			}
+			foreach (ETome key in MyPlayer.Instance.inventory.tomeInventory.tomeLevels.Keys)
+			{
+				hashSet.Add(DataManager.Instance.GetTome(key));
+			}
+			foreach (UnlockableBase banishedUpgradable in RunUnlockables.banishedUpgradables)
+			{
+				if (hashSet.Contains(banishedUpgradable))
+				{
+					hashSet.Remove(banishedUpgradable as TomeData);
+				}
+			}
+			return hashSet;
 		}
 
 		public static List<WeaponData> GetAvailableWeapons()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227CEA2) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (ChallengesTracker.HasChallengeModifier("no_weapons"))
+			{
+				return new List<WeaponData>();
+			}
+			HashSet<WeaponData> hashSet = new HashSet<WeaponData>();
+			foreach (WeaponData allWeapon in DataManager.Instance.GetAllWeapons())
+			{
+				if (MyAchievements.IsAvailable(allWeapon))
+				{
+					hashSet.Add(allWeapon);
+				}
+			}
+			foreach (WeaponBase value in MyPlayer.Instance.inventory.weaponInventory.weapons.Values)
+			{
+				hashSet.Add(value.weaponData);
+			}
+			foreach (UnlockableBase banishedUpgradable in RunUnlockables.banishedUpgradables)
+			{
+				if (hashSet.Contains(banishedUpgradable))
+				{
+					hashSet.Remove(banishedUpgradable as WeaponData);
+				}
+			}
+			return hashSet.ToList();
 		}
 	}
 }

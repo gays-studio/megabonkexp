@@ -1,5 +1,3 @@
-using Cpp2IlInjected;
-
 namespace Assets.Scripts.UI.HUD
 {
 	public class ScoreContainer
@@ -12,11 +10,15 @@ namespace Assets.Scripts.UI.HUD
 
 		public bool useSfx;
 
-		public float sizeMultiplier;
+		public float sizeMultiplier = 1f;
 
 		public ScoreContainer(string header, string description, bool isPositive, bool useSfx, float sizeMultiplier)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2218141) is corrupt (Instance or field is null) and cannot be created as IL.");
+			this.header = header;
+			this.description = description;
+			this.isPositive = isPositive;
+			this.useSfx = useSfx;
+			this.sizeMultiplier = sizeMultiplier;
 		}
 	}
 }

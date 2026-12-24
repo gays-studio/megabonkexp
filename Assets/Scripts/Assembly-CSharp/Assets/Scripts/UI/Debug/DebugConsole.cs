@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.UI.Debug
@@ -44,77 +45,246 @@ namespace Assets.Scripts.UI.Debug
 
 		private void OnEnable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2219C48) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			scrollRect.verticalNormalizedPosition = 0f;
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2219CC3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(Instance != this))
+			{
+				scrollRect.verticalNormalizedPosition = 0f;
+				consoleTransform.SetActive(value: true);
+				consoleTransform.SetActive(value: false);
+			}
 		}
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2219EF6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (Instance != null)
+			{
+				Destroy(base.gameObject);
+				return;
+			}
+			Instance = this;
+			commandList = new List<object>();
+			commandList.Add(new DebugCommand("help", "List all commands", "", null, CommandImplementation.Help));
+			commandList.Add(new DebugCommand("seed", "Get the current map seed and copy to clipboard.", "", null, CommandImplementation.GetSeed));
+			commandList.Add(new DebugCommand<int>("set_seed_crypt", "Set the seed of crypt generation. CANNOT unlock ghost skins, challenges, Pot or Snek if using this. Use 0 (default) to get random generation.", "set_seed_crypt <seed>", null, CommandImplementation.SetSeedCrypt));
+			commandList.Add(new DebugCommand<float>("reset_time", "Set how fast the quick reset should circle should fill (0.2 - 1)", "reset_time <time>", null, CommandImplementation.SetResetTime));
+			suggestions = new List<DebugCommandBase>();
+			suggestionPrefabs = new List<CommandSuggestion>();
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x221A36B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			CheckToggle();
+			CheckInput();
 		}
 
 		private void CheckToggle()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x221A39B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (Input.GetKeyDown(KeyCode.F10))
+			{
+				Toggle();
+			}
 		}
 
 		private void CheckInput()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221A3BE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (consoleTransform.activeInHierarchy)
+			{
+				movedIndexThisFrame = false;
+				if (Input.GetKeyDown(KeyCode.Return))
+				{
+					HandleInput();
+				}
+				if (Input.GetKey(KeyCode.Tab))
+				{
+					DoAutoComplete();
+				}
+				if (Input.GetKeyDown(KeyCode.DownArrow))
+				{
+					MoveSelectionIndex(1);
+				}
+				if (Input.GetKeyDown(KeyCode.UpArrow))
+				{
+					MoveSelectionIndex(-1);
+				}
+			}
 		}
 
 		private void StartTyping()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x221B634) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isTyping = true;
+			inputField.Select();
+			inputField.placeholder.gameObject.SetActive(value: false);
 		}
 
 		private void StopTyping()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x221B6BC) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isTyping = false;
+			inputField.text = "";
+			inputField.ReleaseSelection();
+			EventSystem.current.SetSelectedGameObject(null);
+			inputField.placeholder.gameObject.SetActive(value: true);
 		}
 
 		public bool IsActive()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221A59B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return consoleTransform.activeInHierarchy;
 		}
 
 		public void Toggle()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221A472) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!LoadingScreen.isLoading && (!(UiManager.Instance != null) || UiManager.Instance.pause.IsPaused()))
+			{
+				consoleTransform.SetActive(!consoleTransform.activeInHierarchy);
+				StopTyping();
+				StartTyping();
+			}
 		}
 
 		public void HandleInput()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221A6B1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			string text = inputField.text;
+			StopTyping();
+			StartTyping();
+			if (string.IsNullOrWhiteSpace(text))
+			{
+				return;
+			}
+			string[] array = text.Split(" ", StringSplitOptions.None);
+			AppendMessage(text);
+			bool flag = false;
+			for (int i = 0; i < commandList.Count; i++)
+			{
+				DebugCommandBase debugCommandBase = commandList[i] as DebugCommandBase;
+				if (array[0].ToLower().Equals(debugCommandBase.commandId.ToLower()))
+				{
+					if (commandList[i] is DebugCommand)
+					{
+						(commandList[i] as DebugCommand).Invoke();
+					}
+					else if (commandList[i] is DebugCommand<float>)
+					{
+						(commandList[i] as DebugCommand<float>).Invoke(float.Parse(array[1]));
+					}
+					else if (commandList[i] is DebugCommand<string>)
+					{
+						(commandList[i] as DebugCommand<string>).Invoke(array[1]);
+					}
+					else if (commandList[i] is DebugCommand<ulong>)
+					{
+						(commandList[i] as DebugCommand<ulong>).Invoke(ulong.Parse(array[1]));
+					}
+					else if (commandList[i] is DebugCommand<ushort>)
+					{
+						(commandList[i] as DebugCommand<ushort>).Invoke(ushort.Parse(array[1]));
+					}
+					else if (commandList[i] is DebugCommand<short>)
+					{
+						(commandList[i] as DebugCommand<short>).Invoke(short.Parse(array[1]));
+					}
+					else if (commandList[i] is DebugCommand<int>)
+					{
+						(commandList[i] as DebugCommand<int>).Invoke(int.Parse(array[1]));
+					}
+					flag = true;
+				}
+			}
+			if (!flag)
+			{
+				AppendMessage("Command not found");
+			}
 		}
 
 		public void AppendMessage(string msg)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2219445) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.UI.ScrollRect, actually {'this' (function parameter, type Assets.Scripts.UI.Debug.DebugConsole)}) and cannot be created as IL.");
+			scrollRect.verticalNormalizedPosition = 0f;
+			textField.text = textField.text + "\n" + msg;
+			if (textField.text.Length > 5000)
+			{
+				textField.text = textField.text.Substring(0, 2500);
+			}
+			suggestionText.text = "";
+			inputField.text = "";
+			inputField.caretPosition = 0;
 		}
 
 		public void TryAutoComplete()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x221B89D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (movedIndexThisFrame)
+			{
+				return;
+			}
+			string text = inputField.text.ToLower();
+			suggestions = new List<DebugCommandBase>();
+			if (!string.IsNullOrWhiteSpace(text))
+			{
+				foreach (DebugCommandBase command in commandList)
+				{
+					if (text.Length <= command.commandId.Length && !(command.commandId.Substring(0, text.Length).ToLower() != text))
+					{
+						suggestions.Add(command);
+					}
+				}
+			}
+			foreach (CommandSuggestion item in suggestionPrefabs)
+			{
+				item.gameObject.SetActive(value: false);
+			}
+			nSuggestions = 0;
+			for (int i = 0; i < suggestions.Count; i++)
+			{
+				if (i >= suggestionPrefabs.Count)
+				{
+					suggestionPrefabs.Add(Instantiate(suggestionPrefab, suggestionParent).GetComponent<CommandSuggestion>());
+				}
+				nSuggestions++;
+				CommandSuggestion commandSuggestion = suggestionPrefabs[i];
+				commandSuggestion.SetCommand(suggestions[i]);
+				commandSuggestion.gameObject.SetActive(value: true);
+			}
+			suggestionIndex = -1;
 		}
 
 		private void MoveSelectionIndex(int dir)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x221B50C) is corrupt (Instance or field is null) and cannot be created as IL.");
+			movedIndexThisFrame = true;
+			int num = suggestionIndex;
+			suggestionIndex = Mathf.Clamp(suggestionIndex + dir, -1, nSuggestions - 1);
+			if (num != -1)
+			{
+				suggestionPrefabs[num].Select(t: false);
+			}
+			if (suggestionIndex != -1)
+			{
+				suggestionPrefabs[suggestionIndex].Select(t: true);
+				if (suggestionIndex != -1)
+				{
+					string text = suggestions[suggestionIndex].commandId + " ";
+					inputField.text = text;
+					inputField.caretPosition = text.Length;
+				}
+			}
 		}
 
 		private void DoAutoComplete()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221B214) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			string text = inputField.text;
+			if (string.IsNullOrWhiteSpace(text))
+			{
+				return;
+			}
+			foreach (DebugCommandBase command in commandList)
+			{
+				if (text.Length <= command.commandId.Length && !(command.commandId.Substring(0, text.Length) != text))
+				{
+					inputField.text = command.commandId;
+					inputField.caretPosition = inputField.text.Length;
+					break;
+				}
+			}
 		}
 	}
 }

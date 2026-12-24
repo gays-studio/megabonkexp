@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
 public class Outline : MonoBehaviour
@@ -21,17 +22,17 @@ public class Outline : MonoBehaviour
 		public List<Vector3> data;
 	}
 
-	private static HashSet<Mesh> registeredMeshes;
+	private static HashSet<Mesh> registeredMeshes = new HashSet<Mesh>();
 
 	[SerializeField]
 	private Mode outlineMode;
 
 	[SerializeField]
-	private Color outlineColor;
+	private Color outlineColor = Color.white;
 
 	[SerializeField]
 	[Range(0f, 10f)]
-	private float outlineWidth;
+	private float outlineWidth = 2f;
 
 	[Header("Optional")]
 	[SerializeField]
@@ -40,11 +41,11 @@ public class Outline : MonoBehaviour
 
 	[SerializeField]
 	[HideInInspector]
-	private List<Mesh> bakeKeys;
+	private List<Mesh> bakeKeys = new List<Mesh>();
 
 	[SerializeField]
 	[HideInInspector]
-	private List<ListVector3> bakeValues;
+	private List<ListVector3> bakeValues = new List<ListVector3>();
 
 	private Renderer[] renderers;
 
@@ -58,11 +59,12 @@ public class Outline : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BFA23) is corrupt (Return value is missing) and cannot be created as IL.");
+			return outlineMode;
 		}
 		set
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BFA33) is corrupt (Instance or field is null) and cannot be created as IL.");
+			outlineMode = value;
+			needsUpdate = true;
 		}
 	}
 
@@ -70,11 +72,12 @@ public class Outline : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BFA4A) is corrupt (Return value is missing) and cannot be created as IL.");
+			return outlineColor;
 		}
 		set
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BFA57) is corrupt (Instance or field is null) and cannot be created as IL.");
+			outlineColor = value;
+			needsUpdate = true;
 		}
 	}
 
@@ -82,77 +85,194 @@ public class Outline : MonoBehaviour
 	{
 		get
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21BFA65) is corrupt (Return value is missing) and cannot be created as IL.");
+			return outlineWidth;
 		}
 		set
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21BFA75) is corrupt (Instance or field is null) and cannot be created as IL.");
+			outlineWidth = value;
+			needsUpdate = true;
 		}
 	}
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BFB18) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (base.gameObject.CompareTag("NoOutline"))
+		{
+			base.enabled = false;
+			return;
+		}
+		renderers = new Renderer[1] { GetComponent<Renderer>() };
+		outlineMaskMaterial = UnityEngine.Object.Instantiate(Resources.Load<Material>("Materials/OutlineMask"));
+		outlineFillMaterial = UnityEngine.Object.Instantiate(Resources.Load<Material>("Materials/OutlineFill"));
+		outlineMaskMaterial.name = "OutlineMask (Instance)";
+		outlineFillMaterial.name = "OutlineFill (Instance)";
+		LoadSmoothNormals();
+		needsUpdate = true;
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C0139) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Renderer[] array = renderers;
+		foreach (Renderer renderer in array)
+		{
+			List<Material> list = renderer.sharedMaterials.ToList();
+			list.Add(outlineMaskMaterial);
+			list.Add(outlineFillMaterial);
+			renderer.materials = list.ToArray();
+		}
 	}
 
 	private void OnValidate()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21C02E4) is corrupt (Instance or field is null) and cannot be created as IL.");
+		needsUpdate = true;
+		if ((!precomputeOutline && bakeKeys.Count != 0) || bakeKeys.Count != bakeValues.Count)
+		{
+			bakeKeys.Clear();
+			bakeValues.Clear();
+		}
+		if (precomputeOutline && bakeKeys.Count == 0)
+		{
+			Bake();
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C0644) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (needsUpdate)
+		{
+			needsUpdate = false;
+			UpdateMaterialProperties();
+		}
 	}
 
 	private void OnDisable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C0899) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Renderer[] array = renderers;
+		foreach (Renderer renderer in array)
+		{
+			List<Material> list = renderer.sharedMaterials.ToList();
+			list.Remove(outlineMaskMaterial);
+			list.Remove(outlineFillMaterial);
+			renderer.materials = list.ToArray();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		UnityEngine.Object.Destroy(this);
-		UnityEngine.Object.Destroy(this);
+		UnityEngine.Object.Destroy(outlineMaskMaterial);
+		UnityEngine.Object.Destroy(outlineFillMaterial);
 	}
 
 	private void Bake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C040D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		HashSet<Mesh> hashSet = new HashSet<Mesh>();
+		MeshFilter[] componentsInChildren = GetComponentsInChildren<MeshFilter>();
+		foreach (MeshFilter meshFilter in componentsInChildren)
+		{
+			if (!meshFilter.gameObject.CompareTag("NoOutline") && hashSet.Add(meshFilter.sharedMesh))
+			{
+				List<Vector3> data = SmoothNormals(meshFilter.sharedMesh);
+				bakeKeys.Add(meshFilter.sharedMesh);
+				bakeValues.Add(new ListVector3
+				{
+					data = data
+				});
+			}
+		}
 	}
 
 	public void LoadSmoothNormals()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21BFD75) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		MeshFilter[] componentsInChildren = GetComponentsInChildren<MeshFilter>();
+		foreach (MeshFilter meshFilter in componentsInChildren)
+		{
+			if (!meshFilter.gameObject.CompareTag("NoOutline") && registeredMeshes.Add(meshFilter.sharedMesh))
+			{
+				int num = bakeKeys.IndexOf(meshFilter.sharedMesh);
+				List<Vector3> uvs = ((num >= 0) ? bakeValues[num].data : SmoothNormals(meshFilter.sharedMesh));
+				meshFilter.sharedMesh.SetUVs(3, uvs);
+				Renderer component = meshFilter.GetComponent<Renderer>();
+				if (component != null)
+				{
+					CombineSubmeshes(meshFilter.sharedMesh, component.sharedMaterials);
+				}
+			}
+		}
+		SkinnedMeshRenderer[] componentsInChildren2 = GetComponentsInChildren<SkinnedMeshRenderer>();
+		foreach (SkinnedMeshRenderer skinnedMeshRenderer in componentsInChildren2)
+		{
+			if (!skinnedMeshRenderer.gameObject.CompareTag("NoOutline") && registeredMeshes.Add(skinnedMeshRenderer.sharedMesh))
+			{
+				skinnedMeshRenderer.sharedMesh.uv4 = new Vector2[skinnedMeshRenderer.sharedMesh.vertexCount];
+				CombineSubmeshes(skinnedMeshRenderer.sharedMesh, skinnedMeshRenderer.sharedMaterials);
+			}
+		}
 	}
 
 	private List<Vector3> SmoothNormals(Mesh mesh)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C0ADC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		IEnumerable<IGrouping<Vector3, KeyValuePair<Vector3, int>>> enumerable = from pair in mesh.vertices.Select((Vector3 vertex, int index) => new KeyValuePair<Vector3, int>(vertex, index))
+			group pair by pair.Key;
+		List<Vector3> list = new List<Vector3>(mesh.normals);
+		foreach (IGrouping<Vector3, KeyValuePair<Vector3, int>> item in enumerable)
+		{
+			if (item.Count() == 1)
+			{
+				continue;
+			}
+			Vector3 zero = Vector3.zero;
+			foreach (KeyValuePair<Vector3, int> item2 in item)
+			{
+				zero += list[item2.Value];
+			}
+			zero.Normalize();
+			foreach (KeyValuePair<Vector3, int> item3 in item)
+			{
+				list[item3.Value] = zero;
+			}
+		}
+		return list;
 	}
 
 	private void CombineSubmeshes(Mesh mesh, Material[] materials)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21C1767) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (mesh.subMeshCount != 1 && mesh.subMeshCount <= materials.Length)
+		{
+			mesh.subMeshCount++;
+			mesh.SetTriangles(mesh.triangles, mesh.subMeshCount - 1);
+		}
 	}
 
 	private void UpdateMaterialProperties()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C06AE) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Material, actually {'this' (function parameter, type Outline)}) and cannot be created as IL.");
-	}
-
-	public Outline()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21C1846) is corrupt (Instance or field is null) and cannot be created as IL.");
-	}
-
-	static Outline()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C190F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		outlineFillMaterial.SetColor("_OutlineColor", outlineColor);
+		switch (outlineMode)
+		{
+		case Mode.OutlineAll:
+			outlineMaskMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+			outlineFillMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+			outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
+			break;
+		case Mode.OutlineVisible:
+			outlineMaskMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+			outlineFillMaterial.SetFloat("_ZTest", (float)CompareFunction.LessEqual);
+			outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
+			break;
+		case Mode.OutlineHidden:
+			outlineMaskMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+			outlineFillMaterial.SetFloat("_ZTest", (float)CompareFunction.Greater);
+			outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
+			break;
+		case Mode.OutlineAndSilhouette:
+			outlineMaskMaterial.SetFloat("_ZTest", (float)CompareFunction.LessEqual);
+			outlineFillMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+			outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
+			break;
+		case Mode.SilhouetteOnly:
+			outlineMaskMaterial.SetFloat("_ZTest", (float)CompareFunction.LessEqual);
+			outlineFillMaterial.SetFloat("_ZTest", (float)CompareFunction.Greater);
+			outlineFillMaterial.SetFloat("_OutlineWidth", 0f);
+			break;
+		}
 	}
 }

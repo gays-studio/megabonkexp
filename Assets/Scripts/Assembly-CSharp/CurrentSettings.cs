@@ -1,186 +1,19 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using System.Reflection;
+using Assets.Scripts.Saves___Serialization.SaveFiles.Configs.ConfigSettingsTypes;
+using Assets.Scripts.Settings___Saves;
 using Assets.Scripts.Settings___Saves.SaveFiles;
-using Cpp2IlInjected;
+using Assets.Scripts.Settings___Saves.SaveFiles.ConfigSettingsTypes;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.Localization.Settings;
 
 public class CurrentSettings : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CDoUpdateResolution_003Ed__17 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public int index;
-
-		public CurrentSettings _003C_003E4__this;
-
-		public int oldValue;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2197DC4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2197E14) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDoUpdateResolution_003Ed__17(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2197A6E) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2197DE0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CDoUpdateTargetMonitor_003Ed__22 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public int index;
-
-		public CurrentSettings _003C_003E4__this;
-
-		public int oldValue;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21981C4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2198214) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CDoUpdateTargetMonitor_003Ed__22(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2197EEC) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21981E0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CMoveToPrimaryDisplay_003Ed__27 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21983B4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2198404) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CMoveToPrimaryDisplay_003Ed__27(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2198296) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21983D0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public AudioMixer audioMixer;
 
 	public Material warningMaterial;
@@ -195,168 +28,377 @@ public class CurrentSettings : MonoBehaviour
 
 	private Resolution resolutionBeforeMonitorChange;
 
-	private static bool firstResolutionChange;
+	private static bool firstResolutionChange = true;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219437B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if ((bool)Instance)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		SaveManager.A_SavesLoaded = (Action)Delegate.Combine(SaveManager.A_SavesLoaded, new Action(UpdateSave));
+		if (SaveManager.loaded)
+		{
+			UpdateSave();
+		}
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2195333) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		Invoke("RefreshAudioMixer", 0f);
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21953B3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		SaveManager.A_SavesLoaded = (Action)Delegate.Remove(SaveManager.A_SavesLoaded, new Action(UpdateSave));
 	}
 
 	public void UpdateSave()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2194575) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		FieldInfo[] fields = typeof(CFGameSettings).GetFields();
+		foreach (FieldInfo fieldInfo in fields)
+		{
+			string name = fieldInfo.Name;
+			object value = fieldInfo.GetValue(SaveManager.Instance.config.cfGameSettings);
+			BetterUpdateCfSettings(name, value, SaveManager.Instance.config.cfGameSettings);
+		}
+		fields = typeof(CFVideoSettings).GetFields();
+		foreach (FieldInfo fieldInfo2 in fields)
+		{
+			string name2 = fieldInfo2.Name;
+			object value2 = fieldInfo2.GetValue(SaveManager.Instance.config.cfVideoSettings);
+			BetterUpdateCfSettings(name2, value2, SaveManager.Instance.config.cfVideoSettings);
+		}
+		fields = typeof(CFControlSettings).GetFields();
+		foreach (FieldInfo fieldInfo3 in fields)
+		{
+			string name3 = fieldInfo3.Name;
+			object value3 = fieldInfo3.GetValue(SaveManager.Instance.config.cfControlSettings);
+			BetterUpdateCfSettings(name3, value3, SaveManager.Instance.config.cfControlSettings);
+		}
+		fields = typeof(CFAudioSettings).GetFields();
+		foreach (FieldInfo fieldInfo4 in fields)
+		{
+			string name4 = fieldInfo4.Name;
+			object value4 = fieldInfo4.GetValue(SaveManager.Instance.config.cfAudioSettings);
+			BetterUpdateCfSettings(name4, value4, SaveManager.Instance.config.cfAudioSettings);
+		}
+		fields = typeof(CFVisualsSettings).GetFields();
+		foreach (FieldInfo fieldInfo5 in fields)
+		{
+			string name5 = fieldInfo5.Name;
+			object value5 = fieldInfo5.GetValue(SaveManager.Instance.config.cfVisualsSettings);
+			BetterUpdateCfSettings(name5, value5, SaveManager.Instance.config.cfVisualsSettings);
+		}
+		fields = typeof(CFOtherSettings).GetFields();
+		foreach (FieldInfo fieldInfo6 in fields)
+		{
+			string name6 = fieldInfo6.Name;
+			object value6 = fieldInfo6.GetValue(SaveManager.Instance.config.cfOtherSettings);
+			BetterUpdateCfSettings(name6, value6, SaveManager.Instance.config.cfOtherSettings);
+		}
+		SaveManager.Instance.SaveConfig();
+		if (Application.platform == RuntimePlatform.OSXPlayer)
+		{
+			MyLogger.LogInBuild("im on osx, setting vsync on and capping fps");
+			UpdateVSync(1);
+			UpdateMaxFps(60);
+		}
 	}
 
 	public void BetterUpdateCfSettings(string settingName, object value, CFSettings cfSettings)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2195455) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		FieldInfo field = cfSettings.GetType().GetField(settingName);
+		object value2 = field.GetValue(cfSettings);
+		field.SetValue(cfSettings, value);
+		OnSettingUpdated(settingName, value, value2);
 	}
 
 	private void OnSettingUpdated(string name, object value, object oldValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21956B8) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		switch (name)
+		{
+		case "resolution":
+			UpdateResolution((int)value, (int)oldValue);
+			break;
+		case "target_monitor":
+			UpdateMonitor((int)value, (int)oldValue);
+			break;
+		case "fullscreen_mode":
+			UpdateFullscreenMode((int)value);
+			break;
+		case "vsync":
+			UpdateVSync((int)value);
+			break;
+		case "fps_limit":
+			UpdateMaxFps((int)(float)value);
+			break;
+		case "shadow_quality":
+			UpdateShadowQuality((int)value);
+			break;
+		case "shadow_resolution":
+			UpdateShadowResolution((int)value);
+			break;
+		case "texture_quality":
+			UpdateTextureQuality((int)value);
+			break;
+		case "anti_aliasing":
+			UpdateAntiAliasing((int)value);
+			break;
+		case "soft_particles":
+			UpdateSoftParticles((int)value);
+			break;
+		case "master_volume":
+			UpdateMixerVolume((float)value, "MasterVolume");
+			break;
+		case "music":
+			UpdateMixerVolume((float)value, "MusicVolume");
+			break;
+		case "game_sfx":
+			UpdateMixerVolume((float)value, "GameSfxVolume");
+			break;
+		case "ambience":
+			UpdateMixerVolume((float)value, "AmbienceVolume");
+			break;
+		case "ui":
+			UpdateMixerVolume((float)value, "UiVolume");
+			break;
+		case "controller_type":
+			A_ControllerTypeChanged?.Invoke((EControllerType)(int)value);
+			break;
+		case "input_delay":
+			UpdateInputDelay((int)(float)value);
+			break;
+		case "language":
+			UpdateLanguage((int)value);
+			break;
+		case "skip_chest_animation":
+			UpdateSkipChestAnimation((int)value);
+			break;
+		case "warning_color":
+			UpdateWarningColor((int)value);
+			break;
+		}
+		A_SettingUpdated?.Invoke(name, oldValue, value);
 	}
 
 	private void UpdateInputDelay(int i)
 	{
-		throw new AnalysisFailedException("Writing IL for ConditionalMoveAction is not implemented.");
+		QualitySettings.maxQueuedFrames = Mathf.Clamp(i, 0, 6);
 	}
 
 	private void UpdateLanguage(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219634C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		var locales = LocalizationSettings.AvailableLocales.Locales;
+		if (i >= 0 && locales != null && i < locales.Count)
+		{
+			LocalizationSettings.Instance.SetSelectedLocale(locales[i]);
+		}
 	}
 
 	private void UpdateSkipChestAnimation(int i)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2196480) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (i != 0 && !SaveManager.Instance.config.preferences.hasShownWarningForChestSkip)
+		{
+			SaveManager.Instance.config.preferences.hasShownWarningForChestSkip = true;
+			AlwaysUi.Instance.dynamicWindows.NewWindow(LocalizationUtility.GetLocalizedString("MainMenuOther", "WARNING"), LocalizationUtility.GetLocalizedString("DynamicWindows", "CHESTSKIPWARNING"));
+		}
 	}
 
 	private void UpdateWarningColor(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21966AC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Color warningColor = MyColorUtility.GetWarningColor((EHpBarColor)i);
+		warningMaterial.SetColor("_MainColor", new Color(warningColor.r, warningColor.g, warningColor.b, 0.5f));
 	}
 
 	private void UpdateResolution(int index, int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21966F7) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		StartCoroutine(DoUpdateResolution(index, oldValue));
 	}
 
 	private void UpdateMonitor(int index, int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x2196787) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		StartCoroutine(DoUpdateTargetMonitor(index, oldValue));
 	}
 
-	[IteratorStateMachine(typeof(_003CDoUpdateResolution_003Ed__17))]
 	private IEnumerator DoUpdateResolution(int index, int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x2196917) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
+		if (index < 0 || index >= myResolutions.Length || index == -1)
+		{
+			for (int i = 0; i < myResolutions.Length; i++)
+			{
+				if (ConfigSettingsUtility.AreResolutionSame(Screen.currentResolution, myResolutions[i]))
+				{
+					SaveManager.Instance.config.cfVideoSettings.resolution = i;
+					yield break;
+				}
+			}
+		}
+		if (!myResolutions[index].Equals(Screen.currentResolution))
+		{
+			SetResolution(index);
+			if (index != oldValue)
+			{
+				ResolutionListener.Instance.NewResolution(index, oldValue, RevertResolution, AcceptResolution);
+			}
+		}
 	}
 
 	private void AcceptResolution(int newValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2196A73) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.config.cfVideoSettings.resolution = newValue;
+		A_ResolutionChanged?.Invoke(newValue);
 	}
 
 	private void RevertResolution(int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2196BE4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.config.cfVideoSettings.resolution = oldValue;
+		SaveManager.Instance.SaveConfig();
+		SetResolution(oldValue);
 	}
 
-	[IteratorStateMachine(typeof(_003CDoUpdateTargetMonitor_003Ed__22))]
 	private IEnumerator DoUpdateTargetMonitor(int index, int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type Implicit4ByteFieldReadAction at (0x21969A7) is corrupt (Local local3 has been stripped out for being unused, so doesn't have a variable.) and cannot be created as IL.");
+		if (index == MonitorController.GetCurrentDisplayIndex())
+		{
+			yield break;
+		}
+		List<DisplayInfo> list = new List<DisplayInfo>();
+		Screen.GetDisplayLayout(list);
+		if (list.Count == 0)
+		{
+			Debug.LogError("No monitors found...");
+			yield break;
+		}
+		if (index < 0 || index >= list.Count)
+		{
+			BetterUpdateCfSettings("target_monitor", 0, SaveManager.Instance.config.cfVideoSettings);
+			yield break;
+		}
+		MonitorController.UseMonitor(list[index]);
+		if (index != oldValue)
+		{
+			ResolutionListener.Instance.NewResolution(index, oldValue, RevertTargetMonitor, AcceptTargetMonitor);
+		}
 	}
 
 	private void AcceptTargetMonitor(int newValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2196EC3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.config.cfVideoSettings.target_monitor = newValue;
+		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
+		for (int i = 0; i < myResolutions.Length; i++)
+		{
+			if (Screen.currentResolution.Equals(myResolutions[i]))
+			{
+				BetterUpdateCfSettings("resolution", i, SaveManager.Instance.config.cfVideoSettings);
+			}
+		}
+		Settings.Instance.RefreshSettings();
 	}
 
 	private void RevertTargetMonitor(int oldValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2197357) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SaveManager.Instance.config.cfVideoSettings.target_monitor = oldValue;
+		SaveManager.Instance.SaveConfig();
+		StartCoroutine(DoUpdateTargetMonitor(oldValue, oldValue));
+		Settings.Instance.RefreshSettings();
 	}
 
 	private void SetResolution(int index)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2196D67) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		Resolution[] myResolutions = ConfigSettingsUtility.GetMyResolutions();
+		Screen.SetResolution(myResolutions[index].width, myResolutions[index].height, (FullScreenMode)SaveManager.Instance.config.cfVideoSettings.fullscreen_mode);
 	}
 
-	[IteratorStateMachine(typeof(_003CMoveToPrimaryDisplay_003Ed__27))]
 	private IEnumerator MoveToPrimaryDisplay()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2197567) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		List<DisplayInfo> list = new List<DisplayInfo>();
+		Screen.GetDisplayLayout(list);
+		if (list != null && list.Count >= 2)
+		{
+			DisplayInfo display = list[0];
+			Vector2Int position = new Vector2Int(list[0].width / 2, list[0].height / 2);
+			yield return Screen.MoveMainWindowTo(in display, position);
+		}
 	}
 
 	private void UpdateFullscreenMode(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2196814) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		Screen.fullScreenMode = (FullScreenMode)i;
 	}
 
 	private void UpdateVSync(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21954E4) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		QualitySettings.vSyncCount = i;
 	}
 
 	private void UpdateMaxFps(int i)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219550D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		Application.targetFrameRate = i;
 	}
 
 	private void UpdateShadowQuality(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2196827) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		QualitySettings.shadows = (UnityEngine.ShadowQuality)i;
+		QualitySettings.shadowCascades = i * 2;
 	}
 
 	private void UpdateShadowResolution(int i)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2196847) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		QualitySettings.shadowResolution = (UnityEngine.ShadowResolution)i;
+		QualitySettings.shadowDistance = i * 40;
 	}
 
 	private void UpdateTextureQuality(int i)
 	{
-		throw new AnalysisFailedException("An action of type SubtractRegFromRegAction at (0x2196865) is corrupt (Missing an argument) and cannot be created as IL.");
+		QualitySettings.globalTextureMipmapLimit = 3 - i;
 	}
 
 	private void UpdateAntiAliasing(int i)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2196873) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (i == 0)
+		{
+			QualitySettings.antiAliasing = 0;
+		}
+		else
+		{
+			QualitySettings.antiAliasing = (int)Mathf.Pow(2f, i);
+		}
 	}
 
 	private void UpdateSoftParticles(int b)
 	{
-		throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x21968A5) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+		QualitySettings.softParticles = b == 1;
 	}
 
 	public void UpdateMixerVolume(float f, string groupVolumeName)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x21968CD) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		audioMixer.SetFloat(groupVolumeName, SliderToDb(f));
 	}
 
 	private float SliderToDb(float sliderValue)
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x21975C3) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		if (sliderValue <= 0.0001f)
+		{
+			return -80f;
+		}
+		return Mathf.Log10(sliderValue) * 20f;
 	}
 
 	private void RefreshAudioMixer()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219760C) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	static CurrentSettings()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21979DE) is corrupt (Instance or field is null) and cannot be created as IL.");
+		if (!(SaveManager.Instance == null) && SaveManager.Instance.config != null)
+		{
+			FieldInfo[] fields = typeof(CFAudioSettings).GetFields();
+			foreach (FieldInfo fieldInfo in fields)
+			{
+				string name = fieldInfo.Name;
+				object value = fieldInfo.GetValue(SaveManager.Instance.config.cfAudioSettings);
+				BetterUpdateCfSettings(name, value, SaveManager.Instance.config.cfAudioSettings);
+			}
+		}
 	}
 }

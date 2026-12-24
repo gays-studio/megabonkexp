@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Linq;
 using Rewired;
+using UnityEngine;
 
 public class InputSettingNew : BetterSetting
 {
@@ -15,7 +16,9 @@ public class InputSettingNew : BetterSetting
 
 		public Hostage(ActionElementMap actionElementMap)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A1724) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			this.actionElementMap = actionElementMap;
+			controller = actionElementMap.controllerMap.controller;
+			elementIdentifierId = actionElementMap.elementIdentifierId;
 		}
 	}
 
@@ -29,17 +32,25 @@ public class InputSettingNew : BetterSetting
 
 		public bool Equals(InputKey other)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21A3122) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (elementId == other.elementId && controllerType == other.controllerType)
+			{
+				return controllerId == other.controllerId;
+			}
+			return false;
 		}
 
 		public override bool Equals(object obj)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A3169) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (obj is InputKey other)
+			{
+				return Equals(other);
+			}
+			return false;
 		}
 
 		public override int GetHashCode()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A3216) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return (elementId, controllerType, controllerId).GetHashCode();
 		}
 	}
 
@@ -71,151 +82,353 @@ public class InputSettingNew : BetterSetting
 
 	private new void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219F79F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		base.Awake();
+		b_settingButton.A_StartHover += StartHover;
+		b_settingButton.A_StopHover += StopHover;
+		MyInputManager.A_SetCurrentController += RefreshController;
+		Settings.A_ResetRewiredControls += OnControlsReset;
+		A_MappingUpdated += OnMappingUpdated;
 	}
 
 	private new void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219FB98) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		base.OnDestroy();
+		b_settingButton.A_StartHover += StartHover;
+		b_settingButton.A_StopHover += StopHover;
+		MyInputManager.A_SetCurrentController -= RefreshController;
+		Settings.A_ResetRewiredControls -= OnControlsReset;
+		A_MappingUpdated -= OnMappingUpdated;
 	}
 
 	private void OnMappingUpdated()
 	{
-		throw new AnalysisFailedException("No IL was generated.");
+		ShowValue();
 	}
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219FEF1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		RefreshController(MyInputManager.currentController);
+		CheckController();
 	}
 
 	private void CheckController()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A0047) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isController)
+		{
+			disabledOverlay.SetActive(ReInput.controllers.joystickCount <= 0);
+		}
 	}
 
 	private void StartHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A00E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		glyphContainers[selectedIndex].Hover(true);
 	}
 
 	private void StopHover()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A0198) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		glyphContainers[selectedIndex].Hover(false);
 	}
 
 	public override void ControllerInputDir(int dir, float multiplier)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A0206) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		int num = selectedIndex;
+		selectedIndex = Mathf.Clamp(dir, 0, glyphContainers.Length - 1);
+		if (num != selectedIndex)
+		{
+			glyphContainers[num].Hover(false);
+			glyphContainers[selectedIndex].Hover(true);
+		}
 	}
 
 	private ControllerMap GetControllerMap()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A032E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return ReInput.players.GetPlayer(0).controllers.maps.GetMap(currentController, "Default", "Default");
 	}
 
 	private ControllerMap GetKeyboardMap()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A03EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return ReInput.players.GetPlayer(0).controllers.maps.GetMap(ControllerType.Keyboard, 0, "Default", "Default");
 	}
 
 	private ControllerMap GetMouseMap()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A04AB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return ReInput.players.GetPlayer(0).controllers.maps.GetMap(ControllerType.Mouse, 0, "Default", "Default");
 	}
 
 	public void StartListening()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A057E) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type InputSettingNew)}) and cannot be created as IL.");
+		if (!disabledOverlay.activeSelf)
+		{
+			hostage = null;
+			List<InputMapper.Context> contexts = ((!isController) ? GetContextKeyboardAndMouse() : GetContextController());
+			KeyListener.Instance.StartListening(this, contexts);
+		}
 	}
 
 	public void ForceListen(int index)
 	{
+		selectedIndex = index;
 		StartListening();
 	}
 
 	private List<InputMapper.Context> GetContextController()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A06BC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		InputMapper.Context context = new InputMapper.Context
+		{
+			controllerMap = GetControllerMap(),
+			actionId = actionId,
+			actionRange = AxisRange.Full
+		};
+		ModifyContext(context);
+		foreach (ActionElementMap elementMap in context.controllerMap.ElementMaps)
+		{
+			if (!IsElementMapFilteredOut(elementMap) && elementMap.actionId == actionId)
+			{
+				InputKey newInputKey = GetNewInputKey(elementMap);
+				if (elementToGlyphPosition.ContainsKey(newInputKey) && elementToGlyphPosition[newInputKey] == selectedIndex)
+				{
+					context.actionElementMapToReplace = elementMap;
+					hostage = new Hostage(elementMap);
+					break;
+				}
+			}
+		}
+		return new List<InputMapper.Context> { context };
 	}
 
 	private List<InputMapper.Context> GetContextKeyboardAndMouse()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A0E2F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		InputMapper.Context context = new InputMapper.Context
+		{
+			controllerMap = GetKeyboardMap(),
+			actionId = actionId,
+			actionRange = AxisRange.Full
+		};
+		InputMapper.Context context2 = new InputMapper.Context
+		{
+			controllerMap = GetMouseMap(),
+			actionId = actionId,
+			actionRange = AxisRange.Positive
+		};
+		ModifyContext(context);
+		ModifyContext(context2);
+		List<ActionElementMap> list = new List<ActionElementMap>();
+		list.AddRange(context.controllerMap.ElementMaps.ToList());
+		list.AddRange(context2.controllerMap.ElementMaps.ToList());
+		foreach (ActionElementMap item in list)
+		{
+			if (!IsElementMapFilteredOut(item) && item.actionId == actionId)
+			{
+				InputKey newInputKey = GetNewInputKey(item);
+				if (elementToGlyphPosition.ContainsKey(newInputKey) && elementToGlyphPosition[newInputKey] == selectedIndex)
+				{
+					if (item.controllerMap.controllerType == ControllerType.Keyboard)
+					{
+						context.actionElementMapToReplace = item;
+						hostage = new Hostage(item);
+						break;
+					}
+					if (item.controllerMap.controllerType == ControllerType.Mouse)
+					{
+						context2.actionElementMapToReplace = item;
+						hostage = new Hostage(item);
+						break;
+					}
+				}
+			}
+		}
+		return new List<InputMapper.Context> { context, context2 };
 	}
 
 	private void TryInit()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A1785) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (ReInput.isReady && !isInitialized)
+		{
+			isInitialized = true;
+			actionId = ReInput.mapping.GetActionId((string)_settingValue);
+			isController = _settingName.Contains("controller");
+			currentController = MyInputManager.currentController;
+		}
 	}
 
 	protected override void ShowValue()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A1A3B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		TryInit();
+		CheckController();
+		Player player = ReInput.players.GetPlayer(0);
+		List<ControllerMap> list = new List<ControllerMap>();
+		if (isController)
+		{
+			list.Add(GetControllerMap());
+		}
+		else
+		{
+			foreach (ControllerMap map in player.controllers.maps.GetMaps(player.controllers.Keyboard))
+			{
+				list.Add(map);
+			}
+			foreach (ControllerMap map2 in player.controllers.maps.GetMaps(player.controllers.Mouse))
+			{
+				list.Add(map2);
+			}
+		}
+		ShowMapBindings(list);
 	}
 
 	private void ShowMapBindings(IList<ControllerMap> maps)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A232D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		ClearGlyphs();
+		int num = 0;
+		int num2 = glyphContainers.Length;
+		foreach (ControllerMap map in maps)
+		{
+			if (map == null || map.categoryId != ReInput.mapping.GetMapCategoryId("Default"))
+			{
+				continue;
+			}
+			foreach (ActionElementMap elementMap in map.ElementMaps)
+			{
+				if (IsElementMapFilteredOut(elementMap))
+				{
+					continue;
+				}
+				if (num >= num2)
+				{
+					break;
+				}
+				if (elementMap.actionId == actionId)
+				{
+					InputKey newInputKey = GetNewInputKey(elementMap);
+					if (!elementToGlyphPosition.ContainsKey(newInputKey))
+					{
+						TryAddInputKey(elementMap, num);
+					}
+					int num3 = elementToGlyphPosition[newInputKey];
+					glyphContainers[num3].Set(elementMap);
+					num++;
+				}
+			}
+		}
 	}
 
 	private bool IsElementMapFilteredOut(ActionElementMap actionElementMap)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A161D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (_settingName == "keyboard_move_forward" || _settingName == "keyboard_move_right")
+		{
+			if (actionElementMap.axisContribution != Pole.Positive)
+			{
+				return true;
+			}
+		}
+		else if ((_settingName == "keyboard_move_backward" || _settingName == "keyboard_move_left") && actionElementMap.axisContribution != Pole.Negative)
+		{
+			return true;
+		}
+		return false;
 	}
 
 	private void ModifyContext(InputMapper.Context context)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21A153D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (_settingName == "keyboard_move_forward" || _settingName == "keyboard_move_right")
+		{
+			context.actionRange = AxisRange.Positive;
+		}
+		else if (_settingName == "keyboard_move_backward" || _settingName == "keyboard_move_left")
+		{
+			context.actionRange = AxisRange.Negative;
+		}
 	}
 
 	private void ClearGlyphs()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A2C7E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		MyGlyphDisplay[] array = glyphContainers;
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i].Set(null);
+		}
 	}
 
 	private void RefreshController(Controller c)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219FFE8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (c != currentController)
+		{
+			currentController = c;
+			ShowValue();
+		}
 	}
 
 	private void OnControlsReset()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A2E91) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		elementToGlyphPosition.Clear();
+		selectedIndex = 0;
+		ShowValue();
 	}
 
 	public void UpdateMapping(bool result, ActionElementMap newActionElementMap)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219B1C7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (newActionElementMap != null && result)
+		{
+			if (hostage != null && hostage.actionElementMap != null)
+			{
+				InputKey key = new InputKey
+				{
+					elementId = hostage.elementIdentifierId,
+					controllerType = hostage.actionElementMap.controllerMap.controllerType,
+					controllerId = hostage.actionElementMap.controllerMap.controllerId
+				};
+				TryRemoveInputKey(key);
+				if (newActionElementMap.controllerMap.controller.name != hostage.controller.name)
+				{
+					hostage.actionElementMap.controllerMap.DeleteElementMap(hostage.actionElementMap.id);
+				}
+			}
+			TryAddInputKey(newActionElementMap, selectedIndex);
+		}
+		ShowValue();
+		A_MappingUpdated?.Invoke();
 	}
 
 	public void TryRemoveInputKey(ActionElementMap aem)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219A998) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		InputKey newInputKey = GetNewInputKey(aem);
+		TryRemoveInputKey(newInputKey);
 	}
 
 	private void TryRemoveInputKey(InputKey key)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A2F63) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (elementToGlyphPosition.ContainsKey(key))
+		{
+			elementToGlyphPosition.Remove(key);
+		}
 	}
 
 	private void TryAddInputKey(ActionElementMap aem, int index)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A2D09) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		InputKey newInputKey = GetNewInputKey(aem);
+		elementToGlyphPosition[newInputKey] = index;
 	}
 
 	public InputKey GetNewInputKey(ActionElementMap aem)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A16B8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		return new InputKey
+		{
+			elementId = aem.elementIdentifierId,
+			controllerType = aem.controllerMap.controllerType,
+			controllerId = aem.controllerMap.controllerId
+		};
 	}
 
 	private void OnInputMapped(InputMapper.InputMappedEventData obj)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21A3034) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (obj.actionElementMap.actionId == actionId)
+		{
+			ShowValue();
+		}
 	}
 
 	static InputSettingNew()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21A30D9) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		selectedIndex = 0;
+		elementToGlyphPosition = new Dictionary<InputKey, int>();
 	}
 }

@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Inventory__Items__Pickups;
+using UnityEngine;
 
 namespace Assets.Scripts.Saves___Serialization.Progression
 {
@@ -12,22 +13,23 @@ namespace Assets.Scripts.Saves___Serialization.Progression
 
 		public void OnRunFinished(int xp)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x222C140) is corrupt (FieldRead was null) and cannot be created as IL.");
+			this.xp += Mathf.RoundToInt((float)xp * xpModifier);
+			numRuns++;
 		}
 
 		public int GetRank()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222C29F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return XpUtility.XpToLevel(xp) + 1;
 		}
 
 		public bool HasStar()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222D46F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return GetRank() >= 100;
 		}
 
 		public CharacterProgression()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x222C2B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			xpModifier = 0.1f;
 		}
 	}
 }

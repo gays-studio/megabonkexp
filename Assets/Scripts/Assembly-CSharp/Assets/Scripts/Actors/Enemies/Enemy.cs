@@ -1,145 +1,28 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using System.Linq;
 using Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
 using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks;
+using Assets.Scripts.Game.Spawning;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.MapGeneration;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Objects.Pooling;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
+using Utility;
 
 namespace Assets.Scripts.Actors.Enemies
 {
 	public class Enemy : MonoBehaviour
 	{
-		[CompilerGenerated]
-		private sealed class _003CDespawn_003Ed__111 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public Enemy _003C_003E4__this;
-
-			private float _003Ctime_003E5__2;
-
-			private float _003CdesiredHeight_003E5__3;
-
-			private Vector3 _003ClocalPos_003E5__4;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F2CB4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F2D04) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CDespawn_003Ed__111(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F2942) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F2CD0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
-		[CompilerGenerated]
-		private sealed class _003CStartTeleporting_003Ed__110 : IEnumerator<object>, IEnumerator, IDisposable
-		{
-			private int _003C_003E1__state;
-
-			private object _003C_003E2__current;
-
-			public Enemy _003C_003E4__this;
-
-			public bool skipStart;
-
-			public Vector3 toPosition;
-
-			private float _003Ctime_003E5__2;
-
-			private float _003CdesiredHeight_003E5__3;
-
-			private Vector3 _003ClocalPos_003E5__4;
-
-			object IEnumerator<object>.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F3454) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			object IEnumerator.Current
-			{
-				[DebuggerHidden]
-				get
-				{
-					throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F34A4) is corrupt (Return value is missing) and cannot be created as IL.");
-				}
-			}
-
-			[DebuggerHidden]
-			public _003CStartTeleporting_003Ed__110(int _003C_003E1__state)
-			{
-			}
-
-			[DebuggerHidden]
-			void IDisposable.Dispose()
-			{
-			}
-
-			private bool MoveNext()
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F2D8E) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-
-			bool IEnumerator.MoveNext()
-			{
-				//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-				return this.MoveNext();
-			}
-
-			[DebuggerHidden]
-			void IEnumerator.Reset()
-			{
-				throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F3470) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-			}
-		}
-
 		public AnimatedMesh animatedMesh;
 
 		public Renderer renderer;
@@ -156,7 +39,7 @@ namespace Assets.Scripts.Actors.Enemies
 
 		public EnemyDissolve dissolve;
 
-		private float flashTime;
+		private float flashTime = 0.08f;
 
 		public float maxHp;
 
@@ -164,7 +47,7 @@ namespace Assets.Scripts.Actors.Enemies
 
 		public EEnemyState state;
 
-		private float eliteScaleMultiplier;
+		private float eliteScaleMultiplier = 1.5f;
 
 		private SpecialAttackController specialAttackController;
 
@@ -190,9 +73,9 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private EEnemyFlag enemyFlag;
 
-		private float maxDespawnTime;
+		private float maxDespawnTime = 30f;
 
-		private float speedMultiplier;
+		private float speedMultiplier = 1f;
 
 		private EnemyStatusSymbols statusSymbols;
 
@@ -200,17 +83,17 @@ namespace Assets.Scripts.Actors.Enemies
 
 		public static Action<Enemy, int, int> A_ArmorChanged;
 
-		private EEnemyFlag eliteChallengeFlags;
+		private EEnemyFlag eliteChallengeFlags = EEnemyFlag.Elite | EEnemyFlag.Challenge;
 
-		private Vector3 defaultScale;
+		private Vector3 defaultScale = Vector3.one;
 
 		private Outline outline;
 
-		public float teleportTime;
+		public float teleportTime = 0.75f;
 
-		public static float bossTeleportTime;
+		public static float bossTeleportTime = 2f;
 
-		public static float defaultTeleportTime;
+		public static float defaultTeleportTime = 0.75f;
 
 		public static Action A_HpTamper;
 
@@ -220,7 +103,7 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private float readyToFlashTime;
 
-		public float flashInterval;
+		public float flashInterval = 0.14f;
 
 		private bool flashing;
 
@@ -236,19 +119,24 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private float lastTeleportTime;
 
-		private List<AddDebuffContainer> _toAddBuffer;
+		private List<AddDebuffContainer> _toAddBuffer = new List<AddDebuffContainer>();
 
-		public Dictionary<EDebuff, EnemyDebuff> debuffs;
+		public Dictionary<EDebuff, EnemyDebuff> debuffs = new Dictionary<EDebuff, EnemyDebuff>();
 
-		public HashSet<EDebuff> debuffsToRemove;
+		public HashSet<EDebuff> debuffsToRemove = new HashSet<EDebuff>();
 
-		public Dictionary<EDebuff, AddDebuffContainer> debuffsToAdd;
+		public Dictionary<EDebuff, AddDebuffContainer> debuffsToAdd = new Dictionary<EDebuff, AddDebuffContainer>();
 
 		public Action<EDebuff> A_DebuffAdded;
 
 		public Action<EDebuff> A_DebuffRemoved;
 
-		private Dictionary<EDebuff, int> debuffCounts;
+		private Dictionary<EDebuff, int> debuffCounts = new Dictionary<EDebuff, int>
+		{
+			{ EDebuff.Stun, 0 },
+			{ EDebuff.Freeze, 0 },
+			{ EDebuff.Charm, 0 }
+		};
 
 		private float nextVerifyTime;
 
@@ -262,202 +150,176 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private bool allowSpecialAttacks;
 
-		private float basePowerupDropChance;
+		private float basePowerupDropChance = 0.01f;
 
-		public EnemyData enemyData
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECCF4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22ECD04) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public EnemyData enemyData { get; private set; }
 
-		public float meshHeight
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECD15) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public float meshHeight { get; private set; }
 
-		public float meshRadius
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECD35) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public float meshRadius { get; private set; }
 
-		public Vector3 feetOffset
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECD5A) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public Vector3 feetOffset { get; private set; }
 
-		public float hp
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECD78) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public float hp { get; set; }
 
-		public uint id
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECD96) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public uint id { get; private set; }
 
-		public int waveNumber
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECDB6) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public int waveNumber { get; set; }
 
-		public Rigidbody target
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECDD7) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22ECDE7) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public Rigidbody target { get; private set; }
 
-		public float spawnedAtTime
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECE08) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public float spawnedAtTime { get; private set; }
 
-		public float extraKnockbackRes
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22ECE28) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			set
-			{
-			}
-		}
+		public float extraKnockbackRes { get; set; }
 
-		public int armorCurrent
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EEBF6) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public int armorCurrent { get; private set; }
 
-		public int armorMax
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EEC16) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public int armorMax { get; private set; }
 
-		public Transform followTarget
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F2257) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22F2267) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public Transform followTarget { get; private set; }
 
 		public void InitEnemy(uint id, EnemyData enemyData, Vector3 pos, int waveNumber, EEnemyFlag flag = EEnemyFlag.None, bool canBeElite = true, float extraSizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22ECF10) is corrupt (Instance or field is null) and cannot be created as IL.");
+			deathFunctionCalled = false;
+			base.gameObject.SetActive(value: true);
+			base.gameObject.layer = LayerMask.NameToLayer("Enemy");
+			this.enemyData = enemyData;
+			this.id = id;
+			this.waveNumber = waveNumber;
+			spawnedAtTime = MyTime.time;
+			isInvulnerable = false;
+			isDyingNextFrame = false;
+			speedMultiplier = 1f;
+			echoDamage = 0f;
+			enemyFlag = flag;
+			SetArmor(0f, 0, 0);
+			extraKnockbackRes = 0f;
+			if (!IsElite() && canBeElite && MyRandom.random.NextDouble() < (double)EnemyStats.GetEliteChance(enemyData))
+			{
+				enemyFlag |= EEnemyFlag.Elite;
+			}
+			float num = PlayerStats.GetStat(EStat.EnemySizeMultiplier) * enemyData.rendererScale;
+			if (IsElite())
+			{
+				num *= eliteScaleMultiplier;
+			}
+			animatedMesh.SetAnimation(enemyData.animation);
+			renderer.transform.localScale = Vector3.one;
+			renderer.transform.localRotation = Quaternion.Euler(enemyData.rendererRotationOffset);
+			enemyRenderer.Set(enemyData);
+			dissolve.enabled = false;
+			float y = renderer.bounds.size.y;
+			num *= extraSizeMultiplier;
+			renderer.transform.localPosition = Vector3.down * (enemyData.rendererOffset.y + y * 0.5f) * num;
+			renderer.transform.localPosition += new Vector3(enemyData.rendererOffset.x * num, 0f, enemyData.rendererOffset.z * num);
+			renderer.transform.localScale = Vector3.one * num;
+			meshHeight = renderer.bounds.size.y;
+			if (enemyData.overrideHeight > 0f)
+			{
+				meshHeight = enemyData.overrideHeight * num;
+			}
+			meshRadius = Mathf.Max(renderer.bounds.size.x, renderer.bounds.size.z);
+			dissolve.Reset();
+			rb.mass = enemyData.mass;
+			Vector3 position = pos + Vector3.up * (meshHeight * 0.5f);
+			base.transform.position = position;
+			rb.position = position;
+			enemyMovement.Init();
+			collider.radius = enemyData.colliderRadius * num;
+			collider.height = meshHeight;
+			if (enemyData.colliderCenter == Vector3.zero)
+			{
+				collider.center = Vector3.zero;
+			}
+			else
+			{
+				collider.center = enemyData.colliderCenter * num;
+			}
+			hp = EnemyStats.GetHp(this);
+			controlHp = hp;
+			maxHp = hp;
+			target = GameManager.Instance.GetPlayerMovement().GetRb();
+			despawnAtTime = 0f;
+			state = EEnemyState.Default;
+			teleportTime = defaultTeleportTime;
+			ClearAllDebuffs();
+			allowSpecialAttacks = true;
+			if (flag == EEnemyFlag.SummonerMiniboss)
+			{
+				SetSummonerMiniboss();
+			}
+			else if (flag == EEnemyFlag.StageBoss || flag == EEnemyFlag.Boss)
+			{
+				SetBoss();
+			}
+			specialAttackController = null;
+			if (enemyData.specialAttacks.Length != 0)
+			{
+				specialAttackController = new SpecialAttackController(this);
+			}
+			startTeleportThresholdDistance = GameManager.GetEnemyTeleportDistance() * UnityEngine.Random.Range(1f, 2f);
+			teleportCheckInterval = (float)UnityEngine.Random.Range(1, 3) * 5f;
+			nextTeleportTimeCheck = MyTime.time + teleportCheckInterval;
+			StartCoroutine(StartTeleporting(base.transform.position, skipStart: true));
+			if (enemyData.minStayAtDistance > 0f)
+			{
+				float num2 = UnityEngine.Random.Range(0.75f, 1.5f);
+				minStayAtDistance = enemyData.minStayAtDistance * num2;
+				maxStayAtDistance = enemyData.maxStayAtDistance * num2;
+				startTeleportThresholdDistance = maxStayAtDistance * 1.5f;
+			}
+			if (MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze))
+			{
+				Freeze();
+			}
+			debuffCounts = new Dictionary<EDebuff, int>
+			{
+				{ EDebuff.Stun, 0 },
+				{ EDebuff.Freeze, 0 }
+			};
+			CheckStatusSymbols();
+			A_EnemySpawned?.Invoke(this);
+			if (IsBoss())
+			{
+				A_TargetOfInterestSpawn?.Invoke(this);
+			}
 		}
 
 		public void SetSpeedMultiplier(float f)
 		{
+			speedMultiplier = f;
 		}
 
 		public void SetSwarmMultiplierHp(float f)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22EE320) is corrupt (FieldRead was null) and cannot be created as IL.");
+			float num = hp * f;
+			if (float.IsInfinity(num) || float.IsNaN(num))
+			{
+				hp = float.MaxValue;
+				maxHp = float.MaxValue;
+				controlHp = float.MaxValue;
+			}
+			else
+			{
+				hp = Mathf.Max(0f, num);
+				maxHp = hp;
+				controlHp = hp;
+			}
 		}
 
 		public float GetSpeed()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EE3AA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsStationary())
+			{
+				return 0f;
+			}
+			float num = (IsChallenge() ? 1.1f : 1f);
+			return EnemyStats.GetSpeed(enemyData) * num * speedMultiplier;
 		}
 
 		public float GetExtraKnockback()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EE4D8) is corrupt (Return value is missing) and cannot be created as IL.");
+			return extraKnockbackRes;
 		}
 
 		public int GetMoney()
@@ -467,17 +329,19 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private void Freeze()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EE18B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			animatedMesh.Pause();
+			enemyMovement.StopMovement();
 		}
 
 		private void UnFreeze()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EE4FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			animatedMesh.UnPause();
+			enemyMovement.StartMovement();
 		}
 
 		private void CheckScale()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EE52B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			renderer.transform.localScale = defaultScale;
 		}
 
 		public void MakeChallenge()
@@ -487,71 +351,144 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private void CheckStatusSymbols()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EE1E3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (IsBoss() || IsElite() || IsChallenge())
+			{
+				if (statusSymbols == null)
+				{
+					AddStatusSymbols();
+				}
+				if (statusSymbols != null)
+				{
+					statusSymbols.Set(IsElite(), IsBoss(), IsChallenge());
+				}
+			}
+			else
+			{
+				RemoveStatusSymbols();
+			}
 		}
 
 		public void Heal(int amount)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EEACD) is corrupt (Mismatched instance parameter. Expecting an instance of System.Int32, actually {'this' (function parameter, type Assets.Scripts.Actors.Enemies.Enemy)}) and cannot be created as IL.");
+			hp += amount;
+			if (hp > maxHp)
+			{
+				hp = maxHp;
+			}
+			controlHp = hp;
+			EffectManager.Instance.PopupText("+" + amount, Color.green, base.transform.position + Vector3.up, 18);
+			A_HealthChange?.Invoke(this);
 		}
 
 		private void SetBoss()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22EDEAD) is corrupt (FieldRead is null) and cannot be created as IL.");
+			CheckStatusSymbols();
+			teleportTime = bossTeleportTime;
+			enemyMovement.Init();
 		}
 
 		public void SetArmor(float newArmor, int current, int max)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EDBDD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			armorCurrent = current;
+			armorMax = max;
+			armor = newArmor;
+			A_ArmorChanged?.Invoke(this, current, max);
 		}
 
 		public void SetSummonerMiniboss()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22EDF66) is corrupt (FieldRead is null) and cannot be created as IL.");
+			SetBoss();
+			int minibossCount = EnemyManager.Instance.summonerController.minibossCount;
+			float num = 1f;
+			if (minibossCount == 0)
+			{
+				num = 3f;
+			}
+			else if (minibossCount == 1)
+			{
+				num = 9f;
+			}
+			else if (minibossCount == 2)
+			{
+				num = 20f;
+			}
+			else if (minibossCount == 3)
+			{
+				num = 40f;
+			}
+			controlHp = EnemyStats.GetHp(this) * num;
+			hp = EnemyStats.GetHp(this) * num;
+			controlHp = hp;
+			maxHp = hp;
+			enemyMovement.Init();
+			A_HealthChange?.Invoke(this);
 		}
 
 		public bool IsStageBoss()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EEC3D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAny(EEnemyFlag.StageBoss);
 		}
 
 		public bool IsBoss()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EE57D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAny(EEnemyFlag.AnyBoss);
 		}
 
 		public bool IsElite()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EDC3D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAny(EEnemyFlag.Elite);
 		}
 
 		public bool IsChallenge()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EE4BD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAny(EEnemyFlag.Challenge);
 		}
 
 		public bool IsEliteChallenge()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EEC60) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAll(eliteChallengeFlags);
 		}
 
 		public bool IsFinalBoss()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E0F7D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			return enemyFlag.HasFlagsAny(EEnemyFlag.FinalBoss);
 		}
 
 		public void SetMinibossGoon(float hp)
 		{
+			this.hp = hp;
+			maxHp = hp;
+			controlHp = hp;
 		}
 
 		private void AddStatusSymbols()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EE606) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (statusSymbols != null)
+			{
+				return;
+			}
+			GameObject gameObject = PoolManager.Instance.enemyStatusSymbolsPool.Get();
+			if (!(gameObject == null))
+			{
+				statusSymbols = gameObject.GetComponent<EnemyStatusSymbols>();
+				statusSymbols.gameObject.SetActive(value: true);
+				statusSymbols.transform.SetParent(null);
+				statusSymbols.transform.localScale = Vector3.one;
+				statusSymbols.transform.position = renderer.transform.position + Vector3.up * (meshHeight + 0.5f);
+				statusSymbols.transform.SetParent(renderer.transform);
+			}
 		}
 
 		private void RemoveStatusSymbols()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EE8E1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(statusSymbols == null))
+			{
+				statusSymbols.transform.SetParent(null);
+				statusSymbols.transform.localScale = Vector3.one;
+				statusSymbols.gameObject.SetActive(value: false);
+				PoolManager.Instance.enemyStatusSymbolsPool.Release(statusSymbols.gameObject);
+				statusSymbols = null;
+			}
 		}
 
 		private void ResetUi()
@@ -560,44 +497,132 @@ namespace Assets.Scripts.Actors.Enemies
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22EED77) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MyTime.A_Pause += OnPaused;
+			dissolve.A_DissolveFinished += OnDissolveFinished;
+			PlayerStatusEffects.A_StatusEffectAdded += OnStatusEffectAdded;
+			PlayerStatusEffects.A_StatusEffectRemoved += OnStatusEffectRemoved;
+			teleportCheckInterval = 4f + (float)MyRandom.random.NextDouble() * 2f;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22EF147) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MyTime.A_Pause -= OnPaused;
+			dissolve.A_DissolveFinished -= OnDissolveFinished;
+			PlayerStatusEffects.A_StatusEffectAdded -= OnStatusEffectAdded;
+			PlayerStatusEffects.A_StatusEffectRemoved -= OnStatusEffectRemoved;
 		}
 
 		private void OnStatusEffectAdded(EStatusEffect eStatusEffect, bool newEffect)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22EF414) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (eStatusEffect == EStatusEffect.TimeFreeze)
+			{
+				Freeze();
+			}
 		}
 
 		private void OnStatusEffectRemoved(EStatusEffect eStatusEffect)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22EF454) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (eStatusEffect == EStatusEffect.TimeFreeze)
+			{
+				UnFreeze();
+			}
 		}
 
-		[IteratorStateMachine(typeof(_003CStartTeleporting_003Ed__110))]
 		private IEnumerator StartTeleporting(Vector3 toPosition, bool skipStart = false)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22EE11F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (state == EEnemyState.Teleporting)
+			{
+				yield break;
+			}
+			collider.enabled = false;
+			enemyMovement.StopMovement();
+			state = EEnemyState.Teleporting;
+			float time = 0f;
+			float desiredHeight = (0f - meshHeight) * 1.25f;
+			Vector3 localPos = renderer.transform.localPosition;
+			if (!skipStart)
+			{
+				while (time < 1f)
+				{
+					time += MyTime.deltaTime / teleportTime;
+					float num = Mathf.Lerp(0f, desiredHeight, Easing.InOutQuad(time));
+					renderer.transform.localPosition = localPos + Vector3.up * num;
+					yield return null;
+				}
+			}
+			base.transform.position = toPosition;
+			renderer.transform.localPosition = localPos + Vector3.up * desiredHeight;
+			base.transform.rotation = Quaternion.LookRotation(VectorExtensions.XZVector(target.transform.position - base.transform.position));
+			enemyMovement.SetDesiredRotation(target.transform.position);
+			GameObject gameObject = PoolManager.Instance.enemySpawnFxPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.GetComponent<EnemySpawnParticles>().Set(this);
+			}
+			time = 0f;
+			while (time < 1f)
+			{
+				time += MyTime.deltaTime / teleportTime;
+				float num2 = Mathf.Lerp(desiredHeight, 0f, Easing.InOutQuad(time));
+				renderer.transform.localPosition = localPos + Vector3.up * num2;
+				yield return null;
+			}
+			state = EEnemyState.Default;
+			renderer.transform.localPosition = localPos;
+			collider.enabled = true;
+			if (!MyPlayer.Instance.inventory.statusEffects.HasStatusEffect(EStatusEffect.TimeFreeze))
+			{
+				enemyMovement.StartMovement();
+			}
 		}
 
-		[IteratorStateMachine(typeof(_003CDespawn_003Ed__111))]
 		private IEnumerator Despawn()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22EF4DD) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (state == EEnemyState.Teleporting || hp <= 0f)
+			{
+				yield break;
+			}
+			collider.enabled = false;
+			enemyMovement.StopMovement();
+			state = EEnemyState.Teleporting;
+			float time = 0f;
+			float desiredHeight = (0f - meshHeight) * 1.25f;
+			Vector3 localPos = renderer.transform.localPosition;
+			GameObject gameObject = PoolManager.Instance.enemySpawnFxPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.GetComponent<EnemySpawnParticles>().Set(this);
+			}
+			while (time < 1f)
+			{
+				time += MyTime.deltaTime / teleportTime;
+				float num = Mathf.Lerp(0f, desiredHeight, Easing.InOutQuad(time));
+				renderer.transform.localPosition = localPos + Vector3.up * num;
+				yield return null;
+			}
+			state = EEnemyState.Default;
+			renderer.transform.localPosition = localPos;
+			collider.enabled = true;
+			enemyMovement.StartMovement();
+			ReleaseToPool();
 		}
 
 		public void DamageFromPlayerWeapon(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E4BE4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Damage(dc);
+			if (dc.procCoefficient > 0f)
+			{
+				MyPlayer.Instance.inventory.itemInventory.PostDamage(dc);
+			}
 		}
 
 		public void DamageFromPlayerOther(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E2FD4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Damage(dc);
+			if (dc.procCoefficient > 0f)
+			{
+				MyPlayer.Instance.inventory.itemInventory.PostDamage(dc);
+			}
 		}
 
 		public void DamageExternal(DamageContainer dc)
@@ -607,57 +632,141 @@ namespace Assets.Scripts.Actors.Enemies
 
 		public bool HasDebuff(EDebuff debuff)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EFAE2) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return debuffs.ContainsKey(debuff);
 		}
 
 		public void ReleaseEcho()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E2BFC) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Actors.Enemies.Enemy)}) and cannot be created as IL.");
+			if (echoDamage > 0f)
+			{
+				DamageContainer damageContainer = new DamageContainer(0f, EDebuff.Echo.ToString());
+				damageContainer.damage = echoDamage;
+				damageContainer.damageEffect = EDamageEffect.Echo;
+				damageContainer.enemy = this;
+				DamageFromPlayerWeapon(damageContainer);
+				echoDamage = 0f;
+			}
 		}
 
 		private void Damage(DamageContainer damageContainer)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EF5C4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!CanTakeDamage())
+			{
+				return;
+			}
+			if (Math.Abs(controlHp - hp) > 2f)
+			{
+				A_HpTamper?.Invoke();
+			}
+			if (IsElite())
+			{
+				damageContainer.damage *= PlayerStats.GetStat(EStat.EliteDamageMultiplier);
+			}
+			if (HasDebuff(EDebuff.Echo))
+			{
+				echoDamage += damageContainer.damage;
+				return;
+			}
+			if (armor > 0f && (damageContainer.flags & DcFlags.BypassAll) != DcFlags.BypassAll)
+			{
+				damageContainer.damage *= 1f - armor;
+			}
+			hp = Mathf.Clamp(hp - damageContainer.damage, 0f, float.MaxValue);
+			controlHp = hp;
+			if (hp <= 0f)
+			{
+				EnemyDied(damageContainer);
+			}
+			else if (SaveManager.Instance.config.cfVisualsSettings.damage_flash == 1 && MyTime.time > readyToFlashTime)
+			{
+				if (renderer != null)
+				{
+					renderer.material = whiteMaterial;
+				}
+				flashing = true;
+				stopFlashTime = MyTime.time + flashTime;
+				readyToFlashTime = stopFlashTime + flashInterval;
+			}
+			if (enemyData.despawnTime > 0f && despawnAtTime <= 0f)
+			{
+				despawnAtTime = MyTime.time + enemyData.despawnTime;
+			}
+			EffectManager.Instance.NewDamageNumbers(damageContainer, this);
+			if (damageContainer.knockback > 0f)
+			{
+				enemyMovement.Knockback(damageContainer);
+			}
+			A_Damage?.Invoke(this, damageContainer);
+			A_DamageNonStatic?.Invoke(this, damageContainer);
 		}
 
 		public void MakeWhite()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EFC5F) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Renderer, actually {'this' (function parameter, type Assets.Scripts.Actors.Enemies.Enemy)}) and cannot be created as IL.");
+			renderer.material = whiteMaterial;
+			CancelInvoke("ResetMaterial");
 		}
 
 		public void Kill(string damageSource = "Unkown")
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22EFCB1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			DamageContainer damageContainer = new DamageContainer(0f, damageSource);
+			damageContainer.crit = false;
+			damageContainer.damage = hp + 1f;
+			damageContainer.direction = Vector3.zero;
+			damageContainer.knockback = 0f;
+			if (hp > damageContainer.damage)
+			{
+				damageContainer.damage = hp + 1f;
+			}
+			Damage(damageContainer);
 		}
 
 		public bool CanTakeDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22EFB03) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hp > 0f && state != EEnemyState.Teleporting)
+			{
+				return !isInvulnerable;
+			}
+			return false;
 		}
 
 		public void MakeInvulnerable(bool invulnerable)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EFDED) is corrupt (Mismatched instance parameter. Expecting an instance of EnemyRenderer, actually {'this' (function parameter, type Assets.Scripts.Actors.Enemies.Enemy)}) and cannot be created as IL.");
+			isInvulnerable = invulnerable;
+			enemyRenderer.SetInvulnerable(invulnerable);
+			QueueClearAllDebuffs();
+			A_InvulnerableChanged?.Invoke(this, invulnerable);
 		}
 
 		public void DiedNextFrame()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F0020) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isDyingNextFrame = true;
+			Invoke("EnemyDied", 0f);
 		}
 
 		private void EnemyDied()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22F007A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			EnemyDied(new DamageContainer(0f, "Unknown"));
 		}
 
 		public void EnemyDied(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EFB5A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!deathFunctionCalled)
+			{
+				hp = 0f;
+				controlHp = 0f;
+				deathFunctionCalled = true;
+				base.gameObject.layer = LayerMask.NameToLayer("Default");
+				enemyMovement.StopMovement();
+				EnemyBehaviour.DeathBehaviour(this);
+				StopAllCoroutines();
+				deaths++;
+				A_EnemyDied?.Invoke(this, dc);
+			}
 		}
 
 		private void OnPaused(bool paused)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F0108) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemyMovement.Pause(paused);
 		}
 
 		private void OnDissolveFinished()
@@ -667,197 +776,399 @@ namespace Assets.Scripts.Actors.Enemies
 
 		public void ReleaseToPoolNextFrame()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F0283) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			Invoke("ReleaseToPool", 0f);
 		}
 
 		public void ReleaseToPool()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F0170) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.gameObject.SetActive(value: false);
+			PoolManager.Instance.enemyPool.Release(base.gameObject);
+			ClearAllDebuffs();
+			A_EnemyReleasedFromPool?.Invoke(this);
 		}
 
 		public void MyFixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F038A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!base.gameObject.activeInHierarchy)
+			{
+				return;
+			}
+			if (allowSpecialAttacks && specialAttackController != null)
+			{
+				specialAttackController.Tick();
+			}
+			TryTeleport();
+			TryDespawn();
+			enemyMovement.MyFixedUpdate();
+			EnemyBehaviour.FixedUpdate(this);
+			VerifyPosition();
+			if (flashing && MyTime.time > stopFlashTime)
+			{
+				flashing = false;
+				ResetMaterial();
+			}
+			_toAddBuffer.Clear();
+			foreach (AddDebuffContainer value in debuffsToAdd.Values)
+			{
+				_toAddBuffer.Add(value);
+			}
+			foreach (AddDebuffContainer item in _toAddBuffer)
+			{
+				AddDebuffImplementation(item);
+			}
+			debuffsToAdd.Clear();
 		}
 
 		public void AddDebuff(EDebuff eDebuff, DamageContainer dc, float duration, int stacks = 1)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22F14ED) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isInvulnerable)
+			{
+				if (debuffsToAdd.ContainsKey(eDebuff))
+				{
+					AddDebuffContainer value = debuffsToAdd[eDebuff];
+					value.duration = Mathf.Max(debuffsToAdd[eDebuff].duration, duration);
+					value.stacks += stacks;
+					debuffsToAdd[eDebuff] = value;
+				}
+				else
+				{
+					AddDebuffContainer value2 = new AddDebuffContainer(eDebuff, dc, duration, stacks);
+					debuffsToAdd.Add(eDebuff, value2);
+				}
+			}
 		}
 
 		private void AddDebuffImplementation(AddDebuffContainer debuffContainer)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F1273) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if ((debuffContainer.eDebuff & EDebuff.DebuffsWithCap) != 0 && debuffCounts.ContainsKey(debuffContainer.eDebuff))
+			{
+				debuffCounts[debuffContainer.eDebuff]++;
+				if (debuffCounts[debuffContainer.eDebuff] > EnemyStats.GetCapCC())
+				{
+					return;
+				}
+			}
+			if (!debuffs.ContainsKey(debuffContainer.eDebuff))
+			{
+				EnemyDebuff debuff = DebuffFactory.GetDebuff(debuffContainer.eDebuff, this, debuffContainer.dc, debuffContainer.duration, debuffContainer.stacks);
+				if (debuff != null)
+				{
+					debuffs.Add(debuffContainer.eDebuff, debuff);
+				}
+				A_DebuffAdded?.Invoke(debuffContainer.eDebuff);
+			}
+			else
+			{
+				debuffs[debuffContainer.eDebuff].Refresh(debuffContainer.duration, debuffContainer.stacks);
+				A_DebuffAdded?.Invoke(debuffContainer.eDebuff);
+			}
 		}
 
 		public void RemoveDebuff(EDebuff debuff, bool fromDeath)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F16CA) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (debuffs.ContainsKey(debuff))
+			{
+				debuffs[debuff].OnRemove(fromDeath);
+				DebuffFactory.ReturnDebuff(debuff, debuffs[debuff]);
+				debuffs.Remove(debuff);
+				A_DebuffRemoved?.Invoke(debuff);
+			}
 		}
 
 		public void DebuffTick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F1888) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!base.gameObject.activeInHierarchy)
+			{
+				return;
+			}
+			foreach (EnemyDebuff value in debuffs.Values)
+			{
+				value.Tick();
+				if (value.IsDone())
+				{
+					debuffsToRemove.Add(value.GetDebuffType());
+				}
+			}
+			if (debuffsToRemove.Count <= 0)
+			{
+				return;
+			}
+			foreach (EDebuff item in debuffsToRemove)
+			{
+				RemoveDebuff(item, fromDeath: false);
+			}
+			debuffsToRemove.Clear();
 		}
 
 		public void QueueClearAllDebuffs()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EFEF0) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			foreach (EDebuff key in debuffs.Keys)
+			{
+				debuffsToRemove.Add(key);
+			}
 		}
 
 		public void ClearAllDebuffs()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EDCF9) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			foreach (EnemyDebuff item in debuffs.Values.ToList())
+			{
+				RemoveDebuff(item.GetDebuffType(), fromDeath: true);
+			}
+			debuffs.Clear();
+			debuffsToAdd.Clear();
 		}
 
 		public void Charm(DamageContainer dc, float duration)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F1BCD) is corrupt (Method is non-static but don't have an instance) and cannot be created as IL.");
+			AddDebuff(EDebuff.Charm, dc, duration);
+			enemyMovement.state = EnemyMovementRb.State.Charmed;
+			if (target == MyPlayer.Instance.playerMovement.GetRb())
+			{
+				FindTarget();
+			}
+			GameObject gameObject = PoolManager.Instance.charmPool.Get();
+			if (gameObject != null)
+			{
+				gameObject.transform.position = GetHeadPosition() + Vector3.down;
+			}
 		}
 
 		public void ReleaseCharm()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F1FB7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemyMovement.state = EnemyMovementRb.State.Normal;
+			target = GameManager.Instance.GetPlayerMovement().GetRb();
 		}
 
 		public void FindTarget()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F1EAB) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type Assets.Scripts.Actors.Enemies.Enemy)}) and cannot be created as IL.");
+			target = GameManager.Instance.GetPlayerMovement().GetRb();
 		}
 
 		private void VerifyPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F10CE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(MyTime.time < nextVerifyTime))
+			{
+				nextVerifyTime = MyTime.time + 5f;
+				if (base.transform.position.y <= MapInfo.DespawnEnemyHeight() + 1f)
+				{
+					if (IsBoss())
+					{
+						TeleportToPlayer();
+					}
+					ReleaseToPoolNextFrame();
+				}
+			}
 		}
 
 		public void TeleportToPlayer()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F2069) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+			Vector3 enemySpawnPosition = SpawnPositions.GetEnemySpawnPosition(enemyData);
+			StartCoroutine(StartTeleporting(enemySpawnPosition, skipStart: true));
 		}
 
 		private void TryDespawn()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F0F2A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (enemyData.despawnTime > 0f && despawnAtTime > 0f && MyTime.time > despawnAtTime && state != EEnemyState.Teleporting)
+			{
+				StartCoroutine(Despawn());
+			}
 		}
 
 		public bool IsTeleporting()
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x22F2117) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return state == EEnemyState.Teleporting;
 		}
 
 		private void TryTeleport()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F08A6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!CanMove() || MyTime.time < nextTeleportTimeCheck || IsTeleporting())
+			{
+				return;
+			}
+			nextTeleportTimeCheck = MyTime.time + teleportCheckInterval;
+			if (!GameManager.Instance.isCrypt && !(enemyData.teleportCooldown <= 0f) && state == EEnemyState.Default && !(enemyMovement.distanceToTarget < startTeleportThresholdDistance) && !(MyTime.time < lastTeleportTime + enemyData.teleportCooldown))
+			{
+				Vector3 vector = target.position + (target.position - base.transform.position);
+				if (vector.x > MapInfo.mapBoundsUpper.x)
+				{
+					vector.x = MapInfo.mapBoundsUpper.x - 1f;
+				}
+				else if (vector.x < MapInfo.mapBoundsLower.x)
+				{
+					vector.x = MapInfo.mapBoundsLower.x + 1f;
+				}
+				if (vector.z > MapInfo.mapBoundsUpper.z)
+				{
+					vector.z = MapInfo.mapBoundsUpper.z - 1f;
+				}
+				else if (vector.z < MapInfo.mapBoundsLower.z)
+				{
+					vector.z = MapInfo.mapBoundsLower.z + 1f;
+				}
+				RaycastHit[] hits = Physics.RaycastAll(vector + Vector3.up * 999f, Vector3.down, 9999f, GameManager.Instance.whatIsGroundAndObjects);
+				RaycastHit raycastHit = SpawnPositions.FindHitClosestToPlayerY(hits, out var foundPosition);
+				if (foundPosition)
+				{
+					Vector3 toPosition = raycastHit.point + Vector3.up * (meshHeight * 0.5f);
+					lastTeleportTime = MyTime.time;
+					StartCoroutine(StartTeleporting(toPosition));
+				}
+			}
 		}
 
 		public void StartSpecialAttack()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F21F1) is corrupt (Instance or field is null) and cannot be created as IL.");
+			state = EEnemyState.Idle;
+			enemyMovement.StopMovement();
 		}
 
 		public void EndSpecialAttack()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F2221) is corrupt (Instance or field is null) and cannot be created as IL.");
+			state = EEnemyState.Default;
+			enemyMovement.StartMovement();
 		}
 
 		public void FollowTarget(Transform target)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22F2284) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			followTarget = target;
+			state = EEnemyState.FollowTarget;
+			enemyMovement.StartMovement();
 		}
 
 		public void MyUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F22C6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (base.gameObject.activeInHierarchy)
+			{
+				enemyMovement.MyUpdate();
+			}
 		}
 
 		public bool CanMove()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F2167) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hp <= 0f)
+			{
+				return false;
+			}
+			if (state != EEnemyState.Default && state != EEnemyState.FollowTarget)
+			{
+				return false;
+			}
+			if (target != null && !rb.isKinematic)
+			{
+				return !GameManager.Instance.IsTimeFreeze();
+			}
+			return false;
 		}
 
 		public bool IsRunningFromPlayer()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F2308) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (enemyData.minStayAtDistance > 0f)
+			{
+				return enemyMovement.distanceToTarget < minStayAtDistance;
+			}
+			if (enemyData.isRunningFromPlayer)
+			{
+				return hp < maxHp;
+			}
+			return false;
 		}
 
 		private bool IsStationary()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EE468) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (enemyData.minStayAtDistance <= 0f)
+			{
+				return false;
+			}
+			if (enemyMovement.distanceToTarget > minStayAtDistance)
+			{
+				return enemyMovement.distanceToTarget < maxStayAtDistance;
+			}
+			return false;
 		}
 
 		public int GetXp()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F2371) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (IsElite())
+			{
+				return enemyData.GetEliteXp();
+			}
+			return enemyData.xp;
 		}
 
 		private void ResetMaterial()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22F11A4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (hp > 0f)
+			{
+				renderer.material = enemyData.material;
+			}
 		}
 
 		public bool IsDead()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22E31FD) is corrupt (Return value is missing) and cannot be created as IL.");
+			return hp <= 0f;
 		}
 
 		public bool IsDeadOrDyingNextFrame()
 		{
-			throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x22E33E5) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			if (hp <= 0f)
+			{
+				return true;
+			}
+			return isDyingNextFrame;
 		}
 
 		public Vector3 GetCenterPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EEBD3) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return base.transform.position;
 		}
 
 		public Vector3 GetFeetPosition()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E8208) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return renderer.transform.position;
 		}
 
 		public Vector3 GetHeadPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F1EEA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return base.transform.position + Vector3.up * meshHeight * 0.7f;
 		}
 
 		public Vector3 GetGroundCheckPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F23AA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetBottomPosition() + Vector3.up * 0.25f;
 		}
 
 		public bool IsImportantEnemy()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F24B1) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!IsElite())
+			{
+				return IsBoss();
+			}
+			return true;
 		}
 
 		public float GetHeight()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F24E5) is corrupt (Return value is missing) and cannot be created as IL.");
+			return meshHeight;
 		}
 
 		public void DisableSpecialAttacks()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F24F0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			allowSpecialAttacks = false;
 		}
 
 		public Vector3 GetBottomPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F250A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return base.transform.position + Vector3.down * (meshHeight * 0.5f);
 		}
 
 		public float GetPowerupDropChance()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F25B8) is corrupt (Return value is missing) and cannot be created as IL.");
+			return basePowerupDropChance;
 		}
 
 		public float GetHpRatio()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22F25D0) is corrupt (Return value is missing) and cannot be created as IL.");
-		}
-
-		public Enemy()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22F2680) is corrupt (Instance or field is null) and cannot be created as IL.");
+			return hp / maxHp;
 		}
 	}
 }

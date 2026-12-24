@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Assets.Scripts.Settings___Saves.SaveFiles;
-using Cpp2IlInjected;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 
 public abstract class BetterSetting : MonoBehaviour
 {
@@ -38,72 +39,127 @@ public abstract class BetterSetting : MonoBehaviour
 
 	private CFSettings cfSettings;
 
-	private HashSet<string> hiddenSettings;
+	private HashSet<string> hiddenSettings = new HashSet<string>
+	{
+		"pege_mode",
+		"unlock_all",
+		"debug_enemy_scaling",
+		"quick_reset_time"
+	};
 
-	private HashSet<string> advancedSettings;
+	private HashSet<string> advancedSettings = new HashSet<string>
+	{
+		"keyboard_jump_ignore_extra_jumps",
+		"space_navigation",
+		"show_hud",
+		"skip_chest_animation",
+		"skip_portal_animation",
+		"enable_silver_pots",
+		"show_item_feed",
+		"super_quick_resets",
+		"keyboard_hold_to_wallrun",
+		"xp_gold_hud"
+	};
 
 	private bool mouseOver;
 
 	protected void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219E11D) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		rectTransform = GetComponent<RectTransform>();
+		TrySubscribe();
+		CheckVisibility();
 	}
 
 	private void TrySubscribe()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219E1AD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (!subscribed)
+		{
+			subscribed = true;
+			LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+			CurrentSettings.A_SettingUpdated += OnSettingUpdated;
+		}
 	}
 
 	private void Start()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219E4B9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		OnLocaleChanged(LocalizationSettings.SelectedLocale);
+		CheckVisibility();
 	}
 
 	protected void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219E5E2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+		CurrentSettings.A_SettingUpdated -= OnSettingUpdated;
 	}
 
 	private void OnSettingUpdated(string settingName, object oldValue, object newValue)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219E735) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (settingName == "show_advanced_settings")
+		{
+			CheckVisibility();
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219E771) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		CustomPointerHandler();
 	}
 
 	public virtual void SetSetting(Action<string, object, CFSettings> saveAction, string settingName, object currentValue, Settings settings, CFSettings cfSettings)
 	{
-		throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x219E8F8) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+		this.saveAction = saveAction;
+		_settingName = settingName;
+		_settingValue = currentValue;
+		this.settings = settings;
+		this.cfSettings = cfSettings;
+		options = ConfigSettingsUtility.GetSettingValues(settingName);
+		description = ConfigSettingsUtility.GetSettingDescription(settingName);
+		this.settingName.text = ConfigSettingsUtility.SettingNameToReadable(settingName, cfSettings);
+		OnSetting();
+		ShowValue();
+		CheckExtraScripts();
 	}
 
 	private void CheckVisibility()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219E351) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		if (hiddenSettings.Contains(_settingName))
+		{
+			base.gameObject.SetActive(false);
+		}
+		else if (advancedSettings.Contains(_settingName))
+		{
+			base.gameObject.SetActive(SaveManager.Instance?.config?.cfGameSettings.show_advanced_settings == 1);
+		}
 	}
 
 	private void OnLocaleChanged(Locale locale)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219E538) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		RefreshLanguage();
 	}
 
 	private void RefreshLanguage()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219EAF8) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		settingName.text = ConfigSettingsUtility.SettingNameToReadable(_settingName, cfSettings);
+		ShowValue();
 	}
 
 	public void UpdateValue()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219D8B9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		FieldInfo field = cfSettings.GetType().GetField(_settingName);
+		if (field != null)
+		{
+			_settingValue = field.GetValue(cfSettings);
+			options = ConfigSettingsUtility.GetSettingValues(_settingName);
+			OnSetting();
+			ShowValue();
+		}
 	}
 
 	public abstract void ControllerInputDir(int dir, float multiplier);
 
 	protected void SaveValue()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219DC78) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		saveAction(_settingName, _settingValue, cfSettings);
 	}
 
 	protected virtual void OnSetting()
@@ -114,36 +170,53 @@ public abstract class BetterSetting : MonoBehaviour
 
 	private void OnMouseEnter()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x219EB50) is corrupt (Instance or field is null) and cannot be created as IL.");
+		mouseOver = true;
 	}
 
 	private void CustomPointerHandler()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x219E831) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (rectTransform.rect.Contains(rectTransform.InverseTransformPoint(Input.mousePosition)))
+		{
+			if (!mouseOver)
+			{
+				mouseOver = true;
+			}
+		}
+		else if (mouseOver)
+		{
+			mouseOver = false;
+		}
 	}
 
 	private void CheckExtraScripts()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219EA50) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+		if (_settingName == "fps_limit")
+		{
+			base.gameObject.AddComponent<FpsLimitSetting>();
+		}
+		if (_settingName == "inverted_horizontal_axis" || _settingName == "inverted_vertical_axis")
+		{
+			base.gameObject.AddComponent<InvertedSettingTroll>();
+		}
 	}
 
 	public void Disable(string disableText)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2198C3E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		disabledOverlay.SetActive(true);
+		t_disabledText.text = disableText;
 	}
 
 	public void Enable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2198C88) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		disabledOverlay.SetActive(false);
 	}
 
 	public bool IsDisabled()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x219EBA6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-	}
-
-	protected BetterSetting()
-	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x219DF37) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		if (disabledOverlay == null)
+		{
+			return false;
+		}
+		return disabledOverlay.activeSelf;
 	}
 }

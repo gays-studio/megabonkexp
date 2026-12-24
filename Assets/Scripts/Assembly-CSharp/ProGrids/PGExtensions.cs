@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace ProGrids
@@ -7,17 +6,29 @@ namespace ProGrids
 	{
 		public static bool Contains(this Transform[] t_arr, Transform t)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220169E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			for (int i = 0; i < t_arr.Length; i++)
+			{
+				if (t_arr[i] == t)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		public static float Sum(this Vector3 v)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2201732) is corrupt (Return value is missing) and cannot be created as IL.");
+			return v.x + v.y + v.z;
 		}
 
 		public static bool InFrustum(this Camera cam, Vector3 point)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2201744) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector3 vector = cam.WorldToViewportPoint(point);
+			if (vector.x >= 0f && vector.x <= 1f && vector.y >= 0f && vector.y <= 1f)
+			{
+				return vector.z >= 0f;
+			}
+			return false;
 		}
 	}
 }

@@ -1,32 +1,43 @@
+using System;
 using System.Text.RegularExpressions;
-using Cpp2IlInjected;
+using Unity.VisualScripting;
+using UnityEngine;
 
 namespace Assets.Scripts.Utility
 {
 	public static class ChatUtility
 	{
-		private static Regex richRegex;
+		private static Regex richRegex = new Regex("<[^>]*>");
 
-		private static int maxNameLength;
+		private static int maxNameLength = 12;
 
 		public static string SanitizePlayerName(string name)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220B315) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			string text = SanitizeString(RemoveRichEmbedding(name));
+			if (string.IsNullOrWhiteSpace(text))
+			{
+				text = $"Player#{UnityEngine.Random.Range(0, 9999)}";
+			}
+			if (text.Length > maxNameLength)
+			{
+				text.Truncate(maxNameLength, "");
+			}
+			return text;
 		}
 
 		public static string SanitizeString(string input)
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x220B54E) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+			char[] separator = new char[4] { '\t', '\r', '\n', '<' };
+			return string.Concat(input.Split(separator, StringSplitOptions.None));
 		}
 
 		public static string RemoveRichEmbedding(string text)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220B451) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		static ChatUtility()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220B5E2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (richRegex.IsMatch(text))
+			{
+				return richRegex.Replace(text, string.Empty);
+			}
+			return text;
 		}
 	}
 }

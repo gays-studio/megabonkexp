@@ -1,11 +1,13 @@
+using System;
 using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Menu.Shop;
 using Assets.Scripts._Data.Progression;
-using Cpp2IlInjected;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
 
 namespace Assets.Scripts.UI.Localization
 {
@@ -13,82 +15,156 @@ namespace Assets.Scripts.UI.Localization
 	{
 		public static bool IsEnglish()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2211E9F) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return LocalizationSettings.SelectedLocale.Identifier.Code == "en";
 		}
 
 		public static string GetLocalizedString(string table, string key, string defaultEnglishString, bool useEnglishDefaultIfAvailable = true)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2211EFB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (IsEnglish() && useEnglishDefaultIfAvailable)
+			{
+				return defaultEnglishString;
+			}
+			string text = LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.LocalizedValue;
+			if (text == null)
+			{
+				return defaultEnglishString;
+			}
+			return text;
 		}
 
 		public static string GetLocalizedString(string table, string key)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212091) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.LocalizedValue ?? ("Missing localization for " + table + "." + key);
 		}
 
 		public static string GetLocalizedString(string table, string key, Dictionary<string, string> smartStrings)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22121D4) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return LocalizationSettings.StringDatabase.GetTable(table, null)?.GetEntry(key)?.GetLocalizedString(new object[1] { smartStrings }) ?? ("Missing localization for " + table + "." + key);
 		}
 
 		public static string GetLocalizedDamageSource(string source)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22123BC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (Enum.TryParse<EWeapon>(source, out var result))
+			{
+				return DataManager.Instance.GetWeapon(result).GetName();
+			}
+			if (Enum.TryParse<EItem>(source, out var result2))
+			{
+				return DataManager.Instance.GetItem(result2).GetName();
+			}
+			if (source == "Unkown")
+			{
+				return "-";
+			}
+			return GetLocalizedString("DamageSources", source);
 		}
 
 		public static bool HasLocalizedString(string table, string key)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212505) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			StringTable table2 = LocalizationSettings.StringDatabase.GetTable(table, null);
+			StringTableEntry stringTableEntry = table2?.GetEntry(key);
+			if (table2 == null || stringTableEntry == null)
+			{
+				return false;
+			}
+			return !string.IsNullOrEmpty(stringTableEntry.LocalizedValue);
 		}
 
 		public static LocalizedString GetLocalizedStringReference(string table, string key)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2212644) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new LocalizedString
+			{
+				TableReference = table,
+				TableEntryReference = key
+			};
 		}
 
 		public static string GetStatName(EStat stat)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212772) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return LocalizationSettings.StringDatabase.GetTable("Stats", null)?.GetEntry(stat.ToString() + "_NAME")?.LocalizedValue ?? "LOCALIZATION ERROR in LocalizationUtility.GetStatName";
 		}
 
 		public static string GetStatDesc(EStat stat)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2210742) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			StringTableEntry stringTableEntry = LocalizationSettings.StringDatabase.GetTable("Stats", null)?.GetEntry(stat.ToString() + "_DESC");
+			if (stringTableEntry == null)
+			{
+				return GetStatName(stat);
+			}
+			return stringTableEntry.LocalizedValue ?? "LOCALIZATION ERROR in LocalizationUtility.GetStatDesc";
 		}
 
 		public static string GetCharacterName(ECharacter character)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22128AD) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'character' (function parameter, type ECharacter)}) and cannot be created as IL.");
+			return DataManager.Instance.GetCharacterData(character).GetName();
 		}
 
 		public static string GetEnemyName(EEnemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212932) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetLocalizedString("Enemies", enemy.ToString());
 		}
 
 		public static string GetRarity(ERarity rarity)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22129A2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetLocalizedString("Rarities", rarity.ToString());
 		}
 
 		public static string GetRarity(EItemRarity rarity)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212A12) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetLocalizedString("Rarities", rarity.ToString());
 		}
 
 		public static string GetAchievementType(EAchievementType achievementType)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212A82) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetLocalizedStringReference("QuestsUi", achievementType.ToString()).GetLocalizedString();
 		}
 
 		public static string GetLanguageName(Locale locale)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2212AC4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return GetLanguageName(locale.Identifier.Code);
 		}
 
 		public static string GetLanguageName(string code)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2212C95) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			switch (code)
+			{
+			case "es-419":
+				return "Español (Latinoamérica)";
+			case "uk":
+				return "Українська";
+			case "ja":
+				return "日本語";
+			case "de":
+				return "Deutsch";
+			case "pt":
+				return "Português";
+			case "ru":
+				return "Русский";
+			case "fr":
+				return "Français";
+			case "it":
+				return "Italiano";
+			case "tr":
+				return "Türkçe";
+			case "es":
+				return "Español";
+			case "cs":
+				return "Čeština";
+			case "ko":
+				return "한국어";
+			case "pl":
+				return "Polski";
+			case "en":
+				return "English";
+			case "th":
+				return "ไทย";
+			case "zh-Hant":
+				return "中文 (繁體)";
+			case "zh-Hans":
+				return "中文 (简体)";
+			default:
+				return string.Empty;
+			}
 		}
 	}
 }

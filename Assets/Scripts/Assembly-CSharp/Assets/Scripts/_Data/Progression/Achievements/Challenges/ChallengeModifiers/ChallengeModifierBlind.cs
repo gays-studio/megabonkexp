@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
 using UnityEngine;
 
 namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModifiers
@@ -8,17 +8,19 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 	{
 		public override void Init(ChallengeData challengeData)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220A0B0) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapGenerationController.A_GenerationComplete += OnGenerationComplete;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x220A190) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			MapGenerationController.A_GenerationComplete -= OnGenerationComplete;
 		}
 
 		private void OnGenerationComplete()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x220A231) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			UnityEngine.Object.Instantiate(EffectManager.Instance.blindSphere, MyPlayer.Instance.transform.position, Quaternion.identity);
+			RenderSettings.fogDensity = 0.035f;
+			RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, Color.black, 0.5f);
 		}
 	}
 }

@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 {
@@ -19,57 +20,80 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Stats
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2236A40) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted = (Action)Delegate.Combine(GameManager.A_RunStarted, new Action(OnNewRun));
+			Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Combine(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamaged));
 		}
 
 		public static void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2236C20) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted = (Action)Delegate.Remove(GameManager.A_RunStarted, new Action(OnNewRun));
+			Enemy.A_Damage = (Action<Enemy, DamageContainer>)Delegate.Remove(Enemy.A_Damage, new Action<Enemy, DamageContainer>(OnEnemyDamaged));
 		}
 
 		private static void OnNewRun()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2236D9B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Reset();
 		}
 
 		private static void Reset()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2236E4E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			stats = new Dictionary<string, float>();
+			damageSources = new Dictionary<string, DamageSource>(64);
+			achievements = new List<MyAchievement>();
+			Enemy.deaths = 0;
 		}
 
 		public static void AddValue(EMyStat stat, int value)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2236F99) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			AddValue(TrackStats.GetStatString(stat), value);
 		}
 
 		public static int GetStat(EMyStat stat)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2237195) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return GetStat(TrackStats.GetStatString(stat));
 		}
 
 		public static void AddValue(string stat, int value)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2237068) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!stats.TryGetValue(stat, out var value2))
+			{
+				value2 = 0f;
+				stats.Add(stat, value2);
+			}
+			value2 += (float)value;
+			stats[stat] = value2;
+			A_StatChange?.Invoke(stat, value2);
 		}
 
 		public static int GetStat(string stat)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22371F4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!stats.ContainsKey(stat))
+			{
+				return 0;
+			}
+			return Mathf.RoundToInt(stats[stat]);
 		}
 
 		public static void AddAchievement(MyAchievement achievement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22373F1) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			achievements.Add(achievement);
 		}
 
 		private static void OnEnemyDamaged(Enemy enemy, DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2237544) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!damageSources.TryGetValue(dc.damageSource, out var value))
+			{
+				value = new DamageSource(dc.damageSource, MyTime.time);
+				damageSources.Add(dc.damageSource, value);
+			}
+			value.AddDamage(dc.damage);
 		}
 
 		static RunStats()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22376C2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			stats = new Dictionary<string, float>();
+			damageSources = new Dictionary<string, DamageSource>(64);
+			achievements = new List<MyAchievement>();
 		}
 	}
 }

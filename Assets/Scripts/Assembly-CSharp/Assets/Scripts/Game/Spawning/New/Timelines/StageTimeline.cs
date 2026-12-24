@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
 
 namespace Assets.Scripts.Game.Spawning.New.Timelines
 {
 	[Serializable]
 	public class StageTimeline
 	{
-		public float stageTime;
+		public float stageTime = 600f;
 
-		public float checkNewEnemyInterval;
+		public float checkNewEnemyInterval = 60f;
 
 		public List<EEnemy> startEnemies;
 
@@ -22,12 +22,16 @@ namespace Assets.Scripts.Game.Spawning.New.Timelines
 
 		public float GetStageTime()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BC941) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsFinalBossStage())
+			{
+				return 600f;
+			}
+			return stageTime;
 		}
 
 		public void Sort()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BEA71) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			events.Sort((TimelineEvent x, TimelineEvent y) => x.timeMinutes.CompareTo(y.timeMinutes));
 		}
 	}
 }

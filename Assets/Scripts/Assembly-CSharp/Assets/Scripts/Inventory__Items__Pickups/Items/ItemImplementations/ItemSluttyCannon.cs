@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
@@ -26,12 +27,26 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x229D179) is corrupt (FieldRead was null) and cannot be created as IL.");
+			procChance = Mathf.Min(0.6f, StatScaling.HyperbolicScaling((float)amount * procChancePerAmount, 1f, 0.5f));
+			damageRatio = (float)amount * damageRatioPerAmount + 1f;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x229D257) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (numProcsThisTick >= maxProcsPerTick || !ItemUtility.TryProc(dc.procCoefficient, procChance))
+			{
+				return;
+			}
+			numProcsThisTick++;
+			GameObject gameObject = PoolManager.Instance.rocketPool.Get();
+			if (!((UnityEngine.Object)gameObject == (UnityEngine.Object)null))
+			{
+				if (!rocketLookup.ContainsKey(gameObject))
+				{
+					rocketLookup.Add(gameObject, gameObject.GetComponent<Rocket>());
+				}
+				rocketLookup[gameObject].Set(MyPlayer.Instance.transform.position + Vector3.up, dc.damage * damageRatio, 0f, null, useGenericPool: true, damageSource);
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -41,7 +56,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229D470) is corrupt (Instance or field is null) and cannot be created as IL.");
+			numProcsThisTick = 0;
 		}
 
 		public override void Init()
@@ -58,17 +73,25 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
-		public ItemSluttyCannon(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemSluttyCannon(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x229D511) is corrupt (Instance or field is null) and cannot be created as IL.");
+			procChancePerAmount = 0.2f;
+			damageRatio = 1f;
+			damageRatioPerAmount = 0.4f;
+			damageSource = EItem.SluttyCannon.ToString();
+			rocketLookup = new Dictionary<GameObject, Rocket>(200);
+			maxProcsPerTick = 4;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229D60D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"{procChancePerAmount * 100f}%");
+			return dictionary;
 		}
 	}
 }

@@ -1,5 +1,5 @@
-using Cpp2IlInjected;
 using Rewired.Interfaces;
+using Rewired.Utils;
 using UnityEngine;
 
 namespace Rewired.Localization
@@ -14,11 +14,15 @@ namespace Rewired.Localization
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EB2B3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _prefetch;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EB2EE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				_prefetch = value;
+				if (gameObject.activeInHierarchy && enabled && ReInput.isReady && ReInput.localization.localizedStringProvider == this)
+				{
+					ReInput.localization.prefetch = value;
+				}
 			}
 		}
 
@@ -26,12 +30,20 @@ namespace Rewired.Localization
 
 		protected virtual void OnEnable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21EB436) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!initialized)
+			{
+				Initialize();
+			}
+			TrySetLocalizedStringProvider();
 		}
 
 		protected virtual void OnDisable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EB496) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady && ReInput.localization.localizedStringProvider == this)
+			{
+				ReInput.localization.localizedStringProvider = null;
+			}
+			ReInput.InitializedEvent -= TrySetLocalizedStringProvider;
 		}
 
 		protected virtual void Update()
@@ -40,21 +52,36 @@ namespace Rewired.Localization
 
 		protected virtual void TrySetLocalizedStringProvider()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EB68E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ReInput.InitializedEvent -= TrySetLocalizedStringProvider;
+			ReInput.InitializedEvent += TrySetLocalizedStringProvider;
+			if (ReInput.isReady)
+			{
+				if (!UnityTools.IsNullOrDestroyed(ReInput.localization.localizedStringProvider))
+				{
+					Debug.LogWarning("A localized string provider is already set. Only one localized string provider can exist at a time.");
+					return;
+				}
+				ReInput.localization.localizedStringProvider = this;
+				ReInput.localization.prefetch = _prefetch;
+			}
 		}
 
 		protected abstract bool Initialize();
 
 		public virtual void Reload()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EB8AB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Initialize();
+			if (gameObject.activeInHierarchy && enabled && ReInput.isReady && ReInput.localization.localizedStringProvider == this)
+			{
+				ReInput.localization.Reload();
+			}
 		}
 
 		protected abstract bool TryGetLocalizedString(string key, out string result);
 
 		bool ILocalizedStringProvider.TryGetLocalizedString(string key, out string result)
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			return TryGetLocalizedString(key, out result);
 		}
 	}
 }

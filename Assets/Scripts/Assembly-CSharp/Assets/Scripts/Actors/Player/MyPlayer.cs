@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Enemies;
 using Assets.Scripts.Camera;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Steam;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Actors.Player
@@ -68,9 +71,9 @@ namespace Assets.Scripts.Actors.Player
 
 		private float lastCalledTime;
 
-		private Dictionary<GameObject, float> enemyCooldowns;
+		private Dictionary<GameObject, float> enemyCooldowns = new Dictionary<GameObject, float>();
 
-		private float enemyAttackCooldown;
+		private float enemyAttackCooldown = 0.3f;
 
 		private int enemyLayer;
 
@@ -82,15 +85,15 @@ namespace Assets.Scripts.Actors.Player
 
 		private float shootingDirectionBias;
 
-		private float biasMoveSpeed;
+		private float biasMoveSpeed = 0.015f;
 
 		private Vector3 averageMovingDirection;
 
 		private Vector3 averageMovingDirectionShooting;
 
-		private float maxVectorSize;
+		private float maxVectorSize = 4f;
 
-		private float maxVectorSizeShooting;
+		private float maxVectorSizeShooting = 3f;
 
 		public Transform arrow;
 
@@ -98,22 +101,11 @@ namespace Assets.Scripts.Actors.Player
 
 		public bool isTeleporting;
 
-		private static float defaultBaseDamage;
+		private static float defaultBaseDamage = 8f;
 
-		private float baseDamage;
+		private float baseDamage = defaultBaseDamage;
 
-		public float baseMovementSpeed
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22E9CB8) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public float baseMovementSpeed { get; private set; }
 
 		public void Awake()
 		{
@@ -122,67 +114,167 @@ namespace Assets.Scripts.Actors.Player
 
 		public void TryInit()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E9D8E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!inited)
+			{
+				inited = true;
+				if (Instance != null)
+				{
+					UnityEngine.Object.Destroy(base.gameObject);
+					return;
+				}
+				Instance = this;
+				enemyLayer = LayerMask.NameToLayer("Enemy");
+				LevelupScreen.A_LevelUpClose += OnLevelUp;
+				PlayerHealth.A_TakeDamage += OnDamage;
+				PlayerHealth.A_CooldownOver += DamageCooldownOver;
+				PlayerHealth.A_Died += OnPlayerDied;
+			}
 		}
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EA17C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			_ = Instance != this;
 		}
 
 		public void Spawn(Vector3 position, Vector3 direction, bool useHeightOffset = false)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EA1CF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			A_PrePlayerSpawn?.Invoke();
+			TryInit();
+			base.gameObject.SetActive(value: true);
+			character = CharacterMenu.selectedCharacter;
+			StartPlayer(character, direction);
+			playerInput.SetSpawnDirection(direction);
+			height = GetComponent<CapsuleCollider>().height;
+			Vector3 position2 = position + Vector3.up * height * 0.5f;
+			base.transform.position = position2;
+			GetComponent<Rigidbody>().position = position2;
+			Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), ignore: false);
+			fogOfWar.transform.SetParent(null);
+			fogOfWar.SetActive(value: true);
 		}
 
 		public void StartPlayer(ECharacter character, Vector3 direction)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EA54A) is corrupt (Mismatched instance parameter. Expecting an instance of DataManager, actually {'this' (function parameter, type Assets.Scripts.Actors.Player.MyPlayer)}) and cannot be created as IL.");
+			CharacterData characterData = DataManager.Instance.GetCharacterData(character);
+			inventory = MapController.GetPlayerInventory(characterData);
+			CalculateBaseDamage();
+			playerRenderer.SetCharacter(characterData, inventory, direction);
+			base.gameObject.SetActive(value: true);
+			spawnDir = direction;
+			RefreshSize(characterData, direction);
+			if (UiManager.Instance != null)
+			{
+				UiManager.Instance.colorFilterUi.ResetFilter();
+			}
+			hasStarted = true;
+			A_PlayerInventoryInitialized?.Invoke(inventory);
 		}
 
 		public void RefreshSize(CharacterData characterData, Vector3 direction, float sizeMultiplier = 1f)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EA876) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			CapsuleCollider component = GetComponent<CapsuleCollider>();
+			inventory = MapController.GetPlayerInventory(characterData);
+			width = characterData.colliderWidth * sizeMultiplier;
+			component.height = characterData.colliderHeight * sizeMultiplier;
+			component.radius = characterData.colliderWidth * sizeMultiplier;
+			feet.transform.position = base.transform.position + Vector3.down * component.height * 0.5f;
+			head.transform.position = base.transform.position + Vector3.up * component.height * 0.5f;
+			playerRenderer.transform.position = feet.transform.position;
+			playerRenderer.transform.localScale = Vector3.one * sizeMultiplier;
+			playerMovement.ResetState(character, direction);
+			baseMovementSpeed = playerMovement.movementValues.maxRunSpeed;
 		}
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EAC01) is corrupt (Mismatched instance parameter. Expecting an instance of PlayerInventory, actually {'this' (function parameter, type Assets.Scripts.Actors.Player.MyPlayer)}) and cannot be created as IL.");
+			if (inventory != null)
+			{
+				inventory.PhysicsTick();
+				UpdateSpawnDirectionBias();
+				if (isInvincible && MyTime.time >= damageCooldownOverAtTime)
+				{
+					DamageCooldownOver();
+				}
+			}
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EB5CA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (inventory != null)
+			{
+				inventory.Update();
+			}
 		}
 
 		private void LateUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EB5EA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (inventory != null)
+			{
+				inventory.LateUpdate();
+			}
 		}
 
 		private void OnDamage(PlayerHealth ph, DamageContainer dc, bool shieldDamage)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22EB680) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+			if (!(dc.knockback <= 0f))
+			{
+				playerMovement.PushPlayer(dc.direction * dc.knockback);
+				Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), ignore: true);
+				damageCooldownOverAtTime = MyTime.time + 0.15f;
+				isInvincible = true;
+			}
 		}
 
 		private void DamageCooldownOver()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EB567) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), ignore: false);
+			isInvincible = false;
 		}
 
 		public void OnLevelUp()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EB751) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(lastCalledTime >= MyTime.time))
+			{
+				lastCalledTime = MyTime.time;
+				CalculateBaseDamage();
+				levelupParticles.gameObject.SetActive(value: true);
+				levelupParticles.Play();
+				levelupSfx.Stop();
+				levelupSfx.Play();
+				CancelInvoke("StopLevelupParticles");
+				Invoke("StopLevelupParticles", 2f);
+			}
 		}
 
 		private void StopLevelupParticles()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EB94B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			levelupParticles.Stop();
+			levelupParticles.gameObject.SetActive(value: false);
 		}
 
 		private void OnCollisionStay(Collision other)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EBB15) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			A_Collided?.Invoke();
+			if (isTeleporting || MyTime.paused || other.gameObject.layer != enemyLayer || (enemyCooldowns.ContainsKey(other.gameObject) && enemyCooldowns[other.gameObject] > MyTime.time) || !EnemyManager.Instance.GetEnemy(other.collider, out var enemy))
+			{
+				return;
+			}
+			enemyCooldowns[other.gameObject] = MyTime.time + enemyAttackCooldown;
+			Vector3 direction = base.transform.position - other.GetContact(0).point;
+			GameManager.Instance.GetPlayerInventory().playerHealth.DamagePlayer(enemy, direction);
+			List<GameObject> list = new List<GameObject>();
+			foreach (KeyValuePair<GameObject, float> enemyCooldown in enemyCooldowns)
+			{
+				if (MyTime.time >= enemyCooldown.Value)
+				{
+					list.Add(enemyCooldown.Key);
+				}
+			}
+			foreach (GameObject item in list)
+			{
+				enemyCooldowns.Remove(item);
+			}
+			A_CollidedEnemy?.Invoke();
 		}
 
 		private void OnGUI()
@@ -191,87 +283,114 @@ namespace Assets.Scripts.Actors.Player
 
 		private bool CanTakeDamage()
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x22EC1B7) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return !isTeleporting;
 		}
 
 		public void UpdateSpawnDirectionBias()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EAC91) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (playerMovement.GetVelocity().magnitude >= 4f)
+			{
+				averageMovingDirection += VectorExtensions.XZVector(playerMovement.GetVelocity().normalized * 0.04f);
+				averageMovingDirectionShooting += VectorExtensions.XZVector(playerMovement.GetVelocity().normalized * 0.14f);
+				if (averageMovingDirection.magnitude > maxVectorSize)
+				{
+					averageMovingDirection = averageMovingDirection.normalized * maxVectorSize;
+				}
+				if (averageMovingDirectionShooting.magnitude > maxVectorSizeShooting)
+				{
+					averageMovingDirectionShooting = averageMovingDirectionShooting.normalized * maxVectorSizeShooting;
+				}
+				movingDirectionBias = Mathf.Clamp(movingDirectionBias + biasMoveSpeed, 0f, 1f);
+			}
+			else
+			{
+				averageMovingDirection = Vector3.Lerp(averageMovingDirection, Vector3.zero, 0.02f);
+				averageMovingDirectionShooting = Vector3.Lerp(averageMovingDirectionShooting, Vector3.zero, 0.06f);
+				movingDirectionBias = Mathf.Clamp(movingDirectionBias - biasMoveSpeed, 0f, 1f);
+			}
 		}
 
 		public float GetSpawnDirectionBias()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EC332) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+			if (averageMovingDirection.magnitude <= 1f)
+			{
+				return 0f;
+			}
+			return Mathf.Clamp((averageMovingDirection.magnitude - 1f) / (maxVectorSize - 1f), 0f, 0.4f);
 		}
 
 		public Vector3 GetAverageMovingDirection()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EC350) is corrupt (Return value is missing) and cannot be created as IL.");
+			return averageMovingDirection;
 		}
 
 		public Vector3 GetAverageMovingDirectionTarget()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EC370) is corrupt (Return value is missing) and cannot be created as IL.");
+			return averageMovingDirectionShooting;
 		}
 
 		public bool IsDead()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E713B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return inventory.playerHealth.IsDead();
 		}
 
 		private void OnPlayerDied()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EC3F3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			Physics.IgnoreLayerCollision(LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("Enemy"), ignore: false);
+			Leaderboards.UploadScore(RunStats.GetStat(EMyStat.kills));
+			SaveManager.Instance.progression.menuMeta.GetMapProgress(MapController.currentMap.eMap).SetKills(RunStats.GetStat(EMyStat.kills));
 		}
 
 		public void TeleportPlayerNextStage()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EC640) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type Assets.Scripts.Actors.Player.MyPlayer)}) and cannot be created as IL.");
+			teleportEffect.SetActive(value: true);
+			isTeleporting = true;
+			Invoke("TeleportEnd", 1f);
 		}
 
 		public void TeleportPlayerImmediate(Vector3 position, Vector3 dir, Vector3 cameraDir, float cameraPitch = 20f)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EC69B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			playerMovement.TeleportPlayer(position);
+			playerRenderer.ForceRotation(dir);
+			playerInput.SetSpawnDirection(cameraDir, cameraPitch);
 		}
 
 		private void TeleportEnd()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EC6FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			inventory.statusEffects.RemoveAllStatusEffects();
+			teleportEffect.transform.SetParent(null);
+			base.gameObject.SetActive(value: false);
 		}
 
 		public void PauseInventory(bool b)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EC76B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			inventory.pause = b;
 		}
 
 		public Vector3 GetFeetPosition()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EC78A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return base.transform.position + Vector3.down * (height * 0.5f);
 		}
 
 		private void CalculateBaseDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22EA791) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			baseDamage = defaultBaseDamage + (float)inventory.GetCharacterLevel();
 		}
 
 		public float GetBaseDamage()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22EC838) is corrupt (Return value is missing) and cannot be created as IL.");
+			return baseDamage;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22EC91C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-		}
-
-		public MyPlayer()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22ECC15) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-
-		static MyPlayer()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22ECCDE) is corrupt (Instance or field is null) and cannot be created as IL.");
+			if (!(Instance != this))
+			{
+				LevelupScreen.A_LevelUpClose -= OnLevelUp;
+				PlayerHealth.A_TakeDamage -= OnDamage;
+				PlayerHealth.A_CooldownOver -= DamageCooldownOver;
+				PlayerHealth.A_Died -= OnPlayerDied;
+			}
 		}
 	}
 }

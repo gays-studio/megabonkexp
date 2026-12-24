@@ -1,10 +1,8 @@
-using Cpp2IlInjected;
-
 namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 {
 	public class DebuffIce : EnemyDebuff
 	{
-		public static float slowMultiplier;
+		public static float slowMultiplier = 0.3f;
 
 		public static int numFrozenEnemies;
 
@@ -24,12 +22,14 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations
 
 		public override void OnAdded()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E3940) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			numFrozenEnemies++;
+			enemy.enemyMovement.FindNextPosition();
 		}
 
 		public override void OnRemove(bool fromDeath)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E39B0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			numFrozenEnemies--;
+			enemy.enemyMovement.FindNextPosition();
 		}
 
 		protected override void OnResetState()

@@ -1,6 +1,11 @@
+using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Audio.Music;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
+using Assets.Scripts._Data.MapsAndStages;
 using UnityEngine;
 
 public class MusicController : MonoBehaviour
@@ -11,13 +16,13 @@ public class MusicController : MonoBehaviour
 
 	public AudioLowPassFilter lowpassFilter;
 
-	private float volumeMultiplier;
+	private float volumeMultiplier = 1f;
 
-	private float desiredVolumeMultiplier;
+	private float desiredVolumeMultiplier = 1f;
 
-	private float desiredVolume;
+	private float desiredVolume = 1f;
 
-	private float desiredLowpass;
+	private float desiredLowpass = 22000f;
 
 	public MusicTrack menuMusicTrack;
 
@@ -27,80 +32,207 @@ public class MusicController : MonoBehaviour
 
 	private float introLength;
 
-	private float defaultPitch;
+	private float defaultPitch = 1f;
 
 	private float nextCheckTime;
 
-	private float checkCooldown;
+	private float checkCooldown = 0.05f;
 
 	private FinalFightController finalFightController;
 
-	private int lowpassLow;
+	private int lowpassLow = 600;
 
-	private float currentDangerPitch;
+	private float currentDangerPitch = 1f;
 
-	private Dictionary<MusicPauseZone, float> zoneInfluences;
+	private Dictionary<MusicPauseZone, float> zoneInfluences = new Dictionary<MusicPauseZone, float>();
 
-	private float zoneMultiplier;
+	private float zoneMultiplier = 1f;
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217F126) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Instance != null)
+		{
+			UnityEngine.Object.Destroy(base.gameObject);
+			return;
+		}
+		Instance = this;
+		PlayerHealth.A_Died = (Action)Delegate.Combine(PlayerHealth.A_Died, new Action(OnPlayerDied));
+		CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Combine(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+		ChestWindowUi.A_Open = (Action)Delegate.Combine(ChestWindowUi.A_Open, new Action(OnChestOpening));
+		ChestWindowUi.A_Close = (Action)Delegate.Combine(ChestWindowUi.A_Close, new Action(OnChestClosed));
+		GameManager.A_StageStarted = (Action)Delegate.Combine(GameManager.A_StageStarted, new Action(OnStageStarted));
+		MainMenu.A_MenuOpened = (Action)Delegate.Combine(MainMenu.A_MenuOpened, new Action(OnMainMenu));
+		TransitionUI.A_MapTransitionStart = (Action)Delegate.Combine(TransitionUI.A_MapTransitionStart, new Action(OnSceneTransitionStart));
+		MyTime.A_Pause = (Action<bool>)Delegate.Combine(MyTime.A_Pause, new Action<bool>(OnPause));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217F7F6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (!(Instance != this))
+		{
+			PlayerHealth.A_Died = (Action)Delegate.Remove(PlayerHealth.A_Died, new Action(OnPlayerDied));
+			CurrentSettings.A_SettingUpdated = (Action<string, object, object>)Delegate.Remove(CurrentSettings.A_SettingUpdated, new Action<string, object, object>(OnSettingUpdated));
+			ChestWindowUi.A_Open = (Action)Delegate.Remove(ChestWindowUi.A_Open, new Action(OnChestOpening));
+			ChestWindowUi.A_Close = (Action)Delegate.Remove(ChestWindowUi.A_Close, new Action(OnChestClosed));
+			GameManager.A_StageStarted = (Action)Delegate.Remove(GameManager.A_StageStarted, new Action(OnStageStarted));
+			MainMenu.A_MenuOpened = (Action)Delegate.Remove(MainMenu.A_MenuOpened, new Action(OnMainMenu));
+			TransitionUI.A_transitionStart = (Action)Delegate.Remove(TransitionUI.A_transitionStart, new Action(OnSceneTransitionStart));
+			MyTime.A_Pause = (Action<bool>)Delegate.Remove(MyTime.A_Pause, new Action<bool>(OnPause));
+		}
 	}
 
 	private void OnStageStarted()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217FD6F) is corrupt (Instance or field is null) and cannot be created as IL.");
+		desiredVolumeMultiplier = 0f;
+		zoneInfluences.Clear();
+		zoneMultiplier = 1f;
+		if (!MapController.IsFinalBossStage())
+		{
+			PlayStageMusic();
+		}
 	}
 
 	private void OnSceneTransitionStart()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217FF13) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		zoneInfluences.Clear();
+		zoneMultiplier = 1f;
+		desiredVolumeMultiplier = 0f;
 	}
 
 	public void StopMusic()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x217FF30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		desiredVolumeMultiplier = 0f;
 	}
 
 	public void PlayStageMusic()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217FEA2) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+		MusicTrack musicTrackToPlay = MusicUtility.GetMusicTrackToPlay(MapController.runConfig);
+		PlayMusicTrack(musicTrackToPlay);
+		desiredVolume = 1f;
+		musicSource.volume = 1f;
 	}
 
 	public void PlayMenuTrack()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2180153) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		zoneInfluences.Clear();
+		zoneMultiplier = 1f;
+		PlayMusicTrack(menuMusicTrack);
+		desiredVolume = 0.75f;
+		musicSource.volume = 0.75f;
 	}
 
 	public void PlayMusicTrack(MusicTrack musicTrack)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x217FF93) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (currentTrack != null && currentTrack != musicTrack)
+		{
+			currentTrack.UnloadFromMemory();
+		}
+		if (!(currentTrack == musicTrack) || desiredVolumeMultiplier == 0f)
+		{
+			currentTrack = musicTrack;
+			musicTrack.LoadToMemory();
+			if (musicTrack.intro != null)
+			{
+				musicSource.clip = musicTrack.intro;
+				musicSource.loop = false;
+				isPlayingIntro = true;
+				introLength = musicTrack.intro.length;
+			}
+			else
+			{
+				musicSource.loop = true;
+				isPlayingIntro = false;
+				musicSource.clip = musicTrack.loop;
+			}
+			musicSource.Play();
+			desiredVolumeMultiplier = 1f;
+		}
 	}
 
 	private void OnMainMenu()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2180219) is corrupt (Instance or field is null) and cannot be created as IL.");
+		currentDangerPitch = 1f;
+		PlayMenuTrack();
+		foreach (MusicTrack item in DataManager.Instance.unsortedMusic)
+		{
+			if (item != menuMusicTrack)
+			{
+				item.UnloadFromMemory();
+			}
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218039B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (isPlayingIntro && (musicSource.time >= introLength - 0.02f || !musicSource.isPlaying))
+		{
+			musicSource.clip = currentTrack.loop;
+			musicSource.loop = true;
+			musicSource.Play();
+			isPlayingIntro = false;
+		}
+		UpdateZoneInfluences();
+		volumeMultiplier = Mathf.Lerp(volumeMultiplier, desiredVolumeMultiplier, Time.deltaTime * 3f);
+		musicSource.volume = volumeMultiplier * desiredVolume * zoneMultiplier;
+		UpdateDesiredLowpass();
+		lowpassFilter.cutoffFrequency = Mathf.Lerp(lowpassFilter.cutoffFrequency, desiredLowpass, Time.deltaTime * 8f);
+		UpdatePitch();
 	}
 
 	private void UpdatePitch()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2180C15) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (MyPlayer.Instance == null || SaveManager.Instance.config.cfVisualsSettings.low_hp_effects == 0)
+		{
+			if (musicSource.pitch != defaultPitch)
+			{
+				musicSource.pitch = defaultPitch;
+			}
+			return;
+		}
+		float dangerRatioMusic = MyPlayer.Instance.playerEffects.GetDangerRatioMusic();
+		if (dangerRatioMusic > 0.01f)
+		{
+			float b = (1f - dangerRatioMusic * 0.25f) * defaultPitch;
+			currentDangerPitch = Mathf.Lerp(currentDangerPitch, b, Time.deltaTime * 0.5f);
+		}
+		else if (currentDangerPitch < 0.99f)
+		{
+			currentDangerPitch = Mathf.Lerp(currentDangerPitch, 1f, Time.deltaTime * 2f);
+		}
+		else
+		{
+			currentDangerPitch = 1f;
+		}
+		musicSource.pitch = currentDangerPitch;
 	}
 
 	private void UpdateDesiredLowpass()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21807D6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		if (Time.time < nextCheckTime)
+		{
+			return;
+		}
+		nextCheckTime = Time.time + checkCooldown;
+		desiredLowpass = 22000f;
+		if (MyTime.paused)
+		{
+			desiredLowpass = lowpassLow;
+		}
+		if (MapController.currentMap != null && MapController.currentMap.eMap == EMap.Graveyard && RsgController.Instance != null && RsgController.Instance.roomBoss.isBossDefeated && !GameManager.Instance.IsFinalSwarm())
+		{
+			desiredLowpass = lowpassLow;
+		}
+		if (MapController.IsFinalBossStage())
+		{
+			if (finalFightController == null)
+			{
+				finalFightController = UnityEngine.Object.FindAnyObjectByType<FinalFightController>();
+			}
+			else if (finalFightController.isBossDefeated && !GameManager.Instance.IsFinalSwarm())
+			{
+				desiredLowpass = lowpassLow;
+			}
+		}
 	}
 
 	private void OnSettingUpdated(string name, object oldValue, object newValue)
@@ -109,32 +241,40 @@ public class MusicController : MonoBehaviour
 
 	public void SetMusicVolume(float volume)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x218010D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		desiredVolume = volume;
+		musicSource.volume = volume;
 	}
 
 	public void RegisterZoneInfluence(MusicPauseZone zone, float influence)
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2180EBF) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+		zoneInfluences[zone] = influence;
 	}
 
 	private void UpdateZoneInfluences()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21805C9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		zoneMultiplier = Mathf.Lerp(zoneMultiplier, 1f, Time.deltaTime);
+		foreach (float value in zoneInfluences.Values)
+		{
+			if (value < zoneMultiplier)
+			{
+				zoneMultiplier = Mathf.Lerp(zoneMultiplier, value, Time.deltaTime * 7f);
+			}
+		}
 	}
 
 	private void OnPlayerDied()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2180EFD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		GetComponent<AudioSource>().Stop();
 	}
 
 	private void OnChestOpening()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2180F20) is corrupt (Instance or field is null) and cannot be created as IL.");
+		desiredVolumeMultiplier = 0.2f;
 	}
 
 	private void OnChestClosed()
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2180F30) is corrupt (Instance or field is null) and cannot be created as IL.");
+		desiredVolumeMultiplier = 1f;
 	}
 
 	private void OnPause(bool p)
@@ -145,10 +285,5 @@ public class MusicController : MonoBehaviour
 	public void RefreshFilter()
 	{
 		UpdateDesiredLowpass();
-	}
-
-	public MusicController()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2180F9A) is corrupt (Instance or field is null) and cannot be created as IL.");
 	}
 }

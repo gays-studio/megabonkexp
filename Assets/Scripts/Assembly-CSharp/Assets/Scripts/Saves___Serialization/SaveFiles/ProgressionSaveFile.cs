@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Saves___Serialization.Progression;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
 using Assets.Scripts._Data.ShopItems;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Saves___Serialization.SaveFiles
 {
@@ -44,76 +45,175 @@ namespace Assets.Scripts.Saves___Serialization.SaveFiles
 
 		public void Init()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222A959) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			foreach (EShopItem value in Enum.GetValues(typeof(EShopItem)))
+			{
+				if (!shopItems.ContainsKey(value))
+				{
+					shopItems.Add(value, 0);
+				}
+			}
+			if (claimedAchievements == null)
+			{
+				claimedAchievements = new HashSet<string>();
+			}
+			if (purchases == null)
+			{
+				purchases = new HashSet<string>();
+			}
+			if (achievements == null)
+			{
+				achievements = new HashSet<string>();
+			}
+			if (inactivated == null)
+			{
+				inactivated = new HashSet<string>();
+			}
+			if (characterProgression == null)
+			{
+				characterProgression = new Dictionary<ECharacter, CharacterProgression>();
+			}
+			if (gold < 0)
+			{
+				gold = 0;
+			}
+			GameManager.A_GameOver = (Action)Delegate.Combine(GameManager.A_GameOver, new Action(OnGameOver));
 		}
 
 		public void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x222AFA1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_GameOver = (Action)Delegate.Remove(GameManager.A_GameOver, new Action(OnGameOver));
 		}
 
 		public void CompleteAchievement(MyAchievement achievement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B0AD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (achievement.unlockable != null)
+			{
+				UnlockableBase unlockable = achievement.unlockable;
+				if (unlockable is ShopItemData)
+				{
+					newShopItems.Add(unlockable.GetInternalName());
+				}
+				else if (unlockable is MapData)
+				{
+					newMaps.Add(unlockable.GetInternalName());
+				}
+				else if (unlockable is CharacterData || unlockable is WeaponData || unlockable is TomeData || unlockable is ItemData || unlockable is HatData)
+				{
+					newUnlockables.Add(unlockable.GetInternalName());
+				}
+			}
+			hasNewQuestDone = true;
+			achievements.Add(achievement.internalName);
 		}
 
 		public bool PurchaseUnlockable(UnlockableBase unlockable)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B2D4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!unlockable.CanBuy())
+			{
+				return false;
+			}
+			if (purchases.Contains(unlockable.GetInternalName()))
+			{
+				return false;
+			}
+			RemoveSilver(unlockable.GetPrice());
+			purchases.Add(unlockable.GetInternalName());
+			A_UnlockablePurchased?.Invoke(unlockable);
+			return true;
 		}
 
 		public bool HasUnclaimedQuests()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B597) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return claimedAchievements.Count != achievements.Count;
 		}
 
 		public bool PurchaseShopItem(ShopItemData shopItemData)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B5F5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!shopItemData.CanBuy())
+			{
+				return false;
+			}
+			RemoveSilver(shopItemData.GetPrice());
+			shopItems[shopItemData.eShopItem]++;
+			return true;
 		}
 
 		public bool RefundShopItem(ShopItemData shopItemData)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222B6F6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!shopItemData.CanRefund())
+			{
+				return false;
+			}
+			AddSilver(shopItemData.GetRefundPrice());
+			shopItems[shopItemData.eShopItem]--;
+			return true;
 		}
 
 		public void AddSilver(int change)
 		{
-			throw new AnalysisFailedException("An action of type SubtractRegFromRegAction at (0x222B7BF) is corrupt (Missing an argument) and cannot be created as IL.");
+			if (silver > int.MaxValue - change)
+			{
+				silver = int.MaxValue;
+			}
+			else
+			{
+				silver += change;
+			}
+			A_SilverChanged?.Invoke(change);
+			MyStats.SetValueForce(EMyStat.silver.ToString(), silver);
 		}
 
 		public void RemoveSilver(int change)
 		{
+			silver -= change;
+			A_SilverChanged?.Invoke(-change);
 		}
 
 		public void ClaimAchievement(MyAchievement achievement)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222BCF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			claimedAchievements.Add(achievement.internalName);
+			AddSilver(achievement.GetSilverReward());
+			A_AchievementClaimed?.Invoke(achievement);
 		}
 
 		public bool HasShopItem(EShopItem eShopItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222BDD9) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return shopItems[eShopItem] > 0;
 		}
 
 		public int GetShopItemLevel(EShopItem eShopItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222BE2F) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			return shopItems[eShopItem];
 		}
 
 		private void OnGameOver()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x222BE6D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int xp = MyPlayer.Instance.inventory.playerXp.xp;
+			GetCharacterProgression(MyPlayer.Instance.character).OnRunFinished(xp);
+			MyStats.SetValueForce(MyPlayer.Instance.character.ToString().ToLower() + "Rank", GetCharacterProgression(MyPlayer.Instance.character).GetRank());
 		}
 
 		public CharacterProgression GetCharacterProgression(ECharacter character)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222C0B3) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!characterProgression.ContainsKey(character))
+			{
+				characterProgression.Add(character, new CharacterProgression());
+			}
+			return characterProgression[character];
 		}
 
 		public ProgressionSaveFile()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x222C33A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			shopItems = new Dictionary<EShopItem, int>();
+			characterProgression = new Dictionary<ECharacter, CharacterProgression>();
+			achievements = new HashSet<string>();
+			claimedAchievements = new HashSet<string>();
+			purchases = new HashSet<string>();
+			inactivated = new HashSet<string>();
+			menuMeta = new MenuMeta();
+			newUnlockables = new HashSet<string>();
+			newShopItems = new HashSet<string>();
+			newMaps = new HashSet<string>();
 		}
 	}
 }

@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModifiers
@@ -12,7 +13,8 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 
 		public override void Init(ChallengeData challengeData)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x220A40A) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			this.challengeData = challengeData;
+			timeLimit = challengeData.targetValue;
 		}
 
 		public override void Cleanup()
@@ -21,7 +23,10 @@ namespace Assets.Scripts._Data.Progression.Achievements.Challenges.ChallengeModi
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220A4CB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(GameManager.Instance == null) && GameManager.Instance.cryptIndex == 0 && MyTime.cryptTimer >= timeLimit)
+			{
+				MyPlayer.Instance.inventory.playerHealth.KillPlayer();
+			}
 		}
 	}
 }

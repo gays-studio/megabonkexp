@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 public class Pickup : MonoBehaviour
@@ -10,7 +13,7 @@ public class Pickup : MonoBehaviour
 
 	public EPickup ePickup;
 
-	private int value;
+	private int value = 1;
 
 	private bool pickedUp;
 
@@ -30,13 +33,13 @@ public class Pickup : MonoBehaviour
 
 	private bool ignoreMagnetMultiplier;
 
-	public float floatOffset;
+	public float floatOffset = 0.4f;
 
-	public float floatSpeed;
+	public float floatSpeed = 0.25f;
 
 	private float floatRandomOffset;
 
-	public float floatRotationSpeed;
+	public float floatRotationSpeed = 100f;
 
 	public bool animateRotation;
 
@@ -44,76 +47,147 @@ public class Pickup : MonoBehaviour
 
 	private void OnEnable()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23141DB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		A_ValueUpdated?.Invoke(value);
+		pickedUp = false;
+		target = null;
+		speed = 0f;
+		startPosition = base.transform.position;
+		collider.enabled = true;
 	}
 
 	public void Set(Vector3 pos, int value, float pickupDelay)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23142B2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetValue(value);
+		base.transform.position = pos;
+		startPosition = pos;
+		readyForPickupTime = MyTime.time + pickupDelay;
+		ignoreMagnetMultiplier = ePickup != EPickup.Xp && ePickup != EPickup.Gold;
 	}
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2314361) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+		floatRandomOffset = UnityEngine.Random.Range(0f, 100f);
 	}
 
 	public void AddValue(int addValue)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231437D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetValue(value + addValue);
 	}
 
 	public void AddValue(Pickup other)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2314394) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		SetValue(value + other.value);
 	}
 
 	private void SetValue(int v)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231425A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		value = v;
+		A_ValueUpdated?.Invoke(v);
 	}
 
 	private void OnTriggerStay(Collider other)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x231441D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (CanPickup() && !(readyForPickupTime > MyTime.time) && other.gameObject.CompareTag("Player") && (!ignoreMagnetMultiplier || !((other.transform.position - base.transform.position).sqrMagnitude > 16f)))
+		{
+			StartFollowingPlayer(other.transform);
+		}
 	}
 
 	public void StartFollowingPlayer(Transform target)
 	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x230E032) is corrupt (Instance or field is null) and cannot be created as IL.");
+		this.target = target;
+		pickedUp = true;
+		float num = -20f;
+		if (ePickup == EPickup.Xp && MyPlayer.Instance.inventory.itemInventory.items.ContainsKey(EItem.ShatteredWisdom))
+		{
+			num *= 1f + (float)MyPlayer.Instance.inventory.itemInventory.GetAmount(EItem.ShatteredWisdom) * 3f;
+		}
+		speed = num;
+		collider.enabled = false;
 	}
 
 	private void ApplyPickup()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23145CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		switch (ePickup)
+		{
+		case EPickup.Xp:
+			AudioManager.Instance.PlayXp();
+			GameManager.Instance.GetPlayerInventory().AddXp(value);
+			break;
+		case EPickup.Magnet:
+			PickupManager.Instance.PickupAllXp();
+			break;
+		case EPickup.Silver:
+			AudioManager.Instance.PlaySilver();
+			MyPlayer.Instance.inventory.AddSilver(1);
+			break;
+		}
+		ShowUi(ePickup);
+		A_PickupTriggered?.Invoke(this);
+		PickupManager.Instance.PickupTriggered(this);
 	}
 
 	private void ShowUi(EPickup ePickup)
 	{
-		throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x23147AF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (ePickup == EPickup.Nuke || ePickup == EPickup.Time || ePickup == EPickup.Shield || ePickup == EPickup.Rage || ePickup == EPickup.Haste || ePickup == EPickup.Stonks || ePickup == EPickup.Magnet)
+		{
+			string localizedString = LocalizationUtility.GetLocalizedString("Game_ScoreUi", ePickup.ToString().ToUpper() + "_NAME");
+			string localizedString2 = LocalizationUtility.GetLocalizedString("Game_ScoreUi", ePickup.ToString().ToUpper() + "_DESC");
+			UiManager.Instance.scoreUi.AddScore(localizedString2, localizedString);
+		}
 	}
 
 	private void Update()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x23149CC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (animateRotation)
+		{
+			base.transform.rotation = Quaternion.Euler(0f, base.transform.eulerAngles.y + Time.deltaTime * floatRotationSpeed, 0f);
+		}
+		if (animatePosition)
+		{
+			float num = Mathf.PingPong((Time.time + floatRandomOffset) * floatSpeed, floatOffset) - floatOffset * 0.5f;
+			base.transform.position = startPosition + Vector3.up * num;
+		}
+		if (pickedUp)
+		{
+			base.transform.position += (target.position - base.transform.position).normalized * MyTime.deltaTime * speed;
+			bool flag = MyTime.finalSwarmTimer > 10f;
+			float num2 = (flag ? 150f : 50f);
+			if (speed < num2 - 1f)
+			{
+				float num3 = (flag ? 4f : 2.5f);
+				speed = Mathf.Lerp(speed, num2, MyTime.deltaTime * num3);
+			}
+		}
 	}
 
 	private void FixedUpdate()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2314E2C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pickedUp)
+		{
+			float num = ((speed > 50f) ? 1f : 0.25f);
+			if ((target.position - base.transform.position).sqrMagnitude < num)
+			{
+				ApplyPickup();
+			}
+		}
 	}
 
 	public virtual bool CanPickup()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2314F24) is corrupt (One of the arguments is null) and cannot be created as IL.");
+		if (pickedUp)
+		{
+			return false;
+		}
+		if (ePickup == EPickup.Health && !GameManager.Instance.GetPlayerInventory().playerHealth.CanHeal())
+		{
+			return false;
+		}
+		return true;
 	}
 
 	public int GetValue()
 	{
-		throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2314F83) is corrupt (Return value is missing) and cannot be created as IL.");
-	}
-
-	public Pickup()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2314F90) is corrupt (Instance or field is null) and cannot be created as IL.");
+		return value;
 	}
 }

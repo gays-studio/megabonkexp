@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using System;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
@@ -21,20 +21,38 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		public EnemyScanContainer(Vector3 position, float time, float range)
 		{
+			this.position = position;
+			this.time = time;
+			this.range = range;
 		}
 
 		public void Set(Vector3 position, float time, float range)
 		{
+			this.position = position;
+			this.time = time;
+			this.range = range;
 		}
 
 		public bool IsEqual(Vector3 pos, float t, float range)
 		{
-			return 0 != 0;
+			if ((pos - position).sqrMagnitude >= 4f)
+			{
+				return false;
+			}
+			if (Math.Abs(t - time) >= 0.04f)
+			{
+				return false;
+			}
+			if (Math.Abs(this.range - range) >= 1f)
+			{
+				return false;
+			}
+			return true;
 		}
 
 		public bool IsEqual(EnemyScanContainer other)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226539A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return IsEqual(other.position, other.time, other.range);
 		}
 	}
 }

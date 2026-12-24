@@ -1,5 +1,13 @@
 using Assets.Scripts.Actors;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs.Implementations;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using Inventory__Items__Pickups.Xp_and_Levels;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
 {
@@ -33,42 +41,93 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B1486) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			nextInterval = MyTime.time + increaseInterval;
+			PlayerHealth.A_TakeDamage += OnDamage;
+			PlayerXp.A_LevelUp += OnLevelup;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B16B7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_TakeDamage -= OnDamage;
+			PlayerXp.A_LevelUp -= OnLevelup;
 		}
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B18C3) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (CanTick())
+			{
+				TickSpeedIncrease();
+				TickDamageIncrease();
+			}
 		}
 
 		private void TickSpeedIncrease()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B1A73) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			if (!(MyTime.time < nextInterval))
+			{
+				nextInterval = MyTime.time + increaseInterval;
+				float num = speedIncrease;
+				speedIncrease = Mathf.Clamp(speedIncrease + increasePerInterval, 0f, cap);
+				if (speedIncrease != num)
+				{
+					StatModifier statModifier = new StatModifier
+					{
+						modification = 1f + speedIncrease,
+						stat = EStat.MoveSpeedMultiplier,
+						modifyType = EStatModifyType.Multiplication
+					};
+					SetStat(statModifier);
+				}
+			}
 		}
 
 		private void TickDamageIncrease()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B1B97) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!(MyTime.time < nextUpdateDamageTime))
+			{
+				nextUpdateDamageTime = MyTime.time + updateStatsInterval;
+				float num = MyPlayer.Instance.playerMovement.GetSpeedHorizontal() * 0.75f / MyPlayer.Instance.playerMovement.movementValues.GetMaxSpeed();
+				float stat = PlayerStats.GetStat(EStat.MoveSpeedMultiplier);
+				float num2 = (stat - 1f) * damagePerSpeedMultiplier + damagePerLevel * (float)MyPlayer.Instance.inventory.GetCharacterLevel();
+				StatModifier statModifier = new StatModifier
+				{
+					modification = num2 * Mathf.Clamp01(num),
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Flat
+				};
+				SetStat(statModifier);
+			}
 		}
 
 		private bool CanTick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B1972) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (GameManager.Instance != null)
+			{
+				return !GameManager.Instance.isCrypt;
+			}
+			return false;
 		}
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AddRegToRegAction at (0x22B1D73) is corrupt (Missing an argument) and cannot be created as IL.");
+			int value = hitsToFullyResetSpeedMin + Mathf.FloorToInt((float)level / (float)levelPerHitIncrease);
+			hitsToFullyResetSpeed = Mathf.Clamp(value, hitsToFullyResetSpeedMin, hitsToFullyResetSpeedMax);
 		}
 
 		private void OnDamage(PlayerHealth ph, DamageContainer dc, bool brokeShield)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B1E03) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(dc.damageSource == "fallDamage") && !(dc.damageSource == DebuffPoison.poisonDamageSource) && !(dc.damageSource == ItemKevin.damageSource))
+			{
+				nextInterval = MyTime.time + increaseInterval;
+				speedIncrease = Mathf.Max(0f, speedIncrease - cap / (float)hitsToFullyResetSpeed);
+				StatModifier statModifier = new StatModifier
+				{
+					modification = 1f + speedIncrease,
+					stat = EStat.MoveSpeedMultiplier,
+					modifyType = EStatModifyType.Multiplication
+				};
+				SetStat(statModifier);
+			}
 		}
 
 		public override EPassive GetPassiveType()
@@ -78,7 +137,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public PassiveAbilitySpeedDemon()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A83AE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			increaseInterval = 1f;
+			increasePerInterval = 0.0085f;
+			cap = 1.5f;
+			updateStatsInterval = 0.25f;
+			damagePerSpeedMultiplier = 0.5f;
+			damagePerLevel = 0.0075f;
+			hitsToFullyResetSpeedMin = 4;
+			hitsToFullyResetSpeedMax = 15;
+			hitsToFullyResetSpeed = 4;
+			levelPerHitIncrease = 10;
 		}
 	}
 }

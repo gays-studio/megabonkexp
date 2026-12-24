@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat.EnemyDebuffs;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -9,26 +14,52 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		public float readyAtTime;
 
-		private float cooldown;
+		private float cooldown = 10f;
 
-		private float baseDamageMultiplier;
+		private float baseDamageMultiplier = 3f;
 
-		private float baseRadius;
+		private float baseRadius = 8f;
 
 		private static string damageSource;
 
-		private DamageContainer reuseDc;
+		private DamageContainer reuseDc = new DamageContainer(0f, damageSource);
 
 		private EffectPlayer fx;
 
-		public ItemGlovesLightning(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemGlovesLightning(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2290E75) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2290FC4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.time < readyAtTime || dc.enemy.IsDeadOrDyingNextFrame())
+			{
+				return;
+			}
+			readyAtTime = MyTime.time + 0.02f;
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, dc.enemy.transform.position, baseRadius, out var buffer);
+			if (enemiesInRadiusSafe <= 0)
+			{
+				return;
+			}
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					reuseDc = WeaponUtility.GetDamageContainer(reuseDc, GetDamage(), 0f, damageSource, Vector3.zero, enemy);
+					enemy.DamageFromPlayerOther(reuseDc);
+					enemy.AddDebuff(EDebuff.Stun, reuseDc, 3f);
+				}
+			}
+			readyAtTime = MyTime.time + cooldown;
+			if (fx == null)
+			{
+				fx = UnityEngine.Object.Instantiate(EffectManager.Instance.gloveLightning).GetComponent<EffectPlayer>();
+			}
+			fx.gameObject.SetActive(value: true);
+			fx.transform.position = dc.enemy.transform.position;
+			fx.Play();
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -38,12 +69,16 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22914E0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return baseDamageMultiplier * (float)amount * MyPlayer.Instance.GetBaseDamage();
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x229156D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object> { 
+			{
+				"time_seconds",
+				$"{cooldown}s"
+			} };
 		}
 
 		protected override void OnInitOrAmountChanged()
@@ -68,12 +103,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		static ItemGlovesLightning()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22916A0) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.GloveLightning.ToString();
 		}
 	}
 }

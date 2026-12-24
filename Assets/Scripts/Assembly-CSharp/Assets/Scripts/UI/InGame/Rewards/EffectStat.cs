@@ -1,7 +1,15 @@
 using System;
+using System.Collections.Generic;
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.UI.InGame.Rewards.Effects;
-using Cpp2IlInjected;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.UI.Mouse;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.UI.InGame.Rewards
 {
@@ -22,57 +30,159 @@ namespace Assets.Scripts.UI.InGame.Rewards
 
 		public string GetDescription()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22146F6) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			string color = GetColor();
+			switch (effectType)
+			{
+			case EEncounterEffect.StatChange:
+				return GetStatDescription(color);
+			case EEncounterEffect.EGold:
+			{
+				if (value >= 0f)
+				{
+					Dictionary<string, string> keys = new Dictionary<string, string>
+					{
+						{ "gold_icon", "<size=110%><sprite name=gold></size>" },
+						{
+							"gold_amount",
+							GetValue().ToString() ?? ""
+						}
+					};
+					return LocalizationUtility.GetLocalizedString("Game_Ui", "SHRINE_GREEDY_GOLD", keys);
+				}
+				string text = StatUtility.EncapsulateNumber(value, color);
+				return "Lose " + text + " gold";
+			}
+			case EEncounterEffect.EHealth:
+			{
+				string text2 = StatUtility.EncapsulateNumber(value * 100f + "%", color);
+				return ((value >= 0f) ? "Heal " : "Lose ") + text2 + " HP of max HP";
+			}
+			case EEncounterEffect.StatChangeBalanceShrine:
+			{
+				string tooltipString = Tooltip.GetTooltipString(statModifier.stat, "#ffe88a");
+				if (statModifier.modification >= 1f)
+				{
+					return "Double " + tooltipString + " <color=green>(+2.0x)</color>";
+				}
+				return "Halve " + tooltipString + " <color=red>(-0.5x)</color>";
+			}
+			default:
+				return "No description defined u oh";
+			}
 		}
 
 		private float GetValue()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2214AD4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (effectType == EEncounterEffect.EGold)
+			{
+				return Mathf.Max((float)MoneyUtility.GetChestPrice() * value);
+			}
+			return value;
 		}
 
 		private string GetStatDescription(string color)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2214A43) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			string upgradeDescriptionStat = StatUtility.GetUpgradeDescriptionStat(statModifier, color);
+			if (permanent)
+			{
+				return upgradeDescriptionStat ?? "";
+			}
+			return $"{upgradeDescriptionStat} for {duration} seconds";
 		}
 
 		public string GetShortDescription()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2214C89) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			string color = GetColor();
+			switch (effectType)
+			{
+			case EEncounterEffect.StatChange:
+				return StatUtility.EncapsulateNumber(StatUtility.GetModificationString(statModifier), color) + " " + EnumUtility.EnumToReadable(statModifier.stat);
+			case EEncounterEffect.EGold:
+			case EEncounterEffect.EHealth:
+				return "";
+			default:
+				return "No description defined u oh";
+			}
 		}
 
 		public string GetEffectNumber()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2214D71) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			string color = GetColor();
+			if (effectType == EEncounterEffect.StatChange)
+			{
+				return StatUtility.EncapsulateNumber(StatUtility.GetModificationString(statModifier), color) ?? "";
+			}
+			return "";
 		}
 
 		public string GetEffectName()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2214DE4) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (effectType == EEncounterEffect.StatChange)
+			{
+				return EnumUtility.EnumToReadable(statModifier.stat) ?? "";
+			}
+			return "";
 		}
 
 		public void ApplyEffect()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanAction at (0x2214E4A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (effectType)
+			{
+			case EEncounterEffect.StatChange:
+			case EEncounterEffect.StatChangeBalanceShrine:
+				MyPlayer.Instance.inventory.statInventory.ChangeStat(statModifier, permanent, duration, addToShrineLog: true);
+				break;
+			case EEncounterEffect.EGold:
+				MyPlayer.Instance.inventory.ChangeGold((int)GetValue());
+				break;
+			case EEncounterEffect.EHealth:
+				HealthEffect();
+				break;
+			}
 		}
 
 		private string GetColor()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22149DC) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return MyColorUtility.GetStatTextColor(isPositiveEffect);
 		}
 
 		private void HealthEffect()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2214F68) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float num = (float)MyPlayer.Instance.inventory.playerHealth.maxHp * Mathf.Abs(value);
+			if (value > 0f)
+			{
+				MyPlayer.Instance.inventory.playerHealth.Heal((int)num);
+			}
+			else
+			{
+				MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(num, 0f, Vector3.zero, ignoreShield: false, "Enemy", DcFlags.None, EDamageEffect.None, null);
+			}
 		}
 
 		public bool CanApplyEffect(out string reason)
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x22152E2) is corrupt (FieldRead was null) and cannot be created as IL.");
+			reason = "";
+			if (effectType == EEncounterEffect.EHealth)
+			{
+				float num = (float)MyPlayer.Instance.inventory.playerHealth.maxHp * Mathf.Abs(value);
+				if (value < 0f)
+				{
+					reason = "Not enough HP";
+					return (float)MyPlayer.Instance.inventory.playerHealth.hp > num;
+				}
+			}
+			else if (effectType == EEncounterEffect.EGold && value < 0f)
+			{
+				reason = "Not enough gold";
+				return MyPlayer.Instance.inventory.gold >= 0f - value;
+			}
+			return true;
 		}
 
 		public EffectStat()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2215310) is corrupt (Instance or field is null) and cannot be created as IL.");
+			permanent = true;
+			isPositiveEffect = true;
 		}
 	}
 }

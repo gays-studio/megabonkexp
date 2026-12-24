@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace RetroArsenal
@@ -9,12 +9,25 @@ namespace RetroArsenal
 
 		private void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F88FE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			mainCamera = UnityEngine.Camera.main;
+			if (mainCamera == null)
+			{
+				MyLogger.LogError("Main Camera not found in the scene!");
+			}
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22F89A9) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (mainCamera != null)
+			{
+				Vector3 vector = mainCamera.transform.position - base.transform.position;
+				vector.y = 0f;
+				if (vector != Vector3.zero)
+				{
+					float y = Mathf.Atan2(vector.x, vector.z) * Mathf.Rad2Deg;
+					base.transform.rotation = Quaternion.Euler(-90f, y, 0f);
+				}
+			}
 		}
 	}
 }

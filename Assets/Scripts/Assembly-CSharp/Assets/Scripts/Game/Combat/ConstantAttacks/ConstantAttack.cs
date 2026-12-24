@@ -1,6 +1,7 @@
+using System;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Game.Combat.ConstantAttacks
@@ -11,17 +12,20 @@ namespace Assets.Scripts.Game.Combat.ConstantAttacks
 
 		public void Set(WeaponBase weaponBase)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22E4D84) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			this.weaponBase = weaponBase;
+			Init();
 		}
 
 		protected void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E4E1E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerStatsNew.A_StatUpdate = (Action<EStat>)Delegate.Combine(PlayerStatsNew.A_StatUpdate, new Action<EStat>(OnStatUpdate));
+			WeaponBase.A_WeaponStatUpdate = (Action<EStat, EWeapon>)Delegate.Combine(WeaponBase.A_WeaponStatUpdate, new Action<EStat, EWeapon>(OnWeaponStatUpdate));
 		}
 
 		protected void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22E500E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerStatsNew.A_StatUpdate = (Action<EStat>)Delegate.Remove(PlayerStatsNew.A_StatUpdate, new Action<EStat>(OnStatUpdate));
+			WeaponBase.A_WeaponStatUpdate = (Action<EStat, EWeapon>)Delegate.Remove(WeaponBase.A_WeaponStatUpdate, new Action<EStat, EWeapon>(OnWeaponStatUpdate));
 		}
 
 		protected abstract void Init();
@@ -34,7 +38,7 @@ namespace Assets.Scripts.Game.Combat.ConstantAttacks
 
 		public virtual bool IsManualRotation()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Assets.Scripts._Data.MapsAndStages;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Game.Other
 {
@@ -13,43 +14,82 @@ namespace Assets.Scripts.Game.Other
 
 		public ChallengeData challenge;
 
-		public int musicTrackIndex;
+		public int musicTrackIndex = -1;
 
-		private Dictionary<int, float> tierSilverMultipliers;
+		private Dictionary<int, float> tierSilverMultipliers = new Dictionary<int, float>
+		{
+			{ 0, 1f },
+			{ 1, 1.1f },
+			{ 2, 1.2f }
+		};
 
 		public float GetEnemyHp(float hp)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C0E18) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (GetIndexToMultiplier())
+			{
+			case 0:
+				return hp * 0.8f;
+			case 1:
+				return hp * 0.95f;
+			case 2:
+				return hp * 1.05f;
+			default:
+				return hp;
+			}
 		}
 
 		public float GetEnemySpeed(float speed)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C0E88) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (GetIndexToMultiplier())
+			{
+			case 0:
+				return speed * 0.85f;
+			case 1:
+				return speed * 0.98f;
+			case 2:
+				return speed * 1.065f;
+			default:
+				return speed;
+			}
 		}
 
 		public float GetEnemyDamage(float value)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C0ED8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (GetIndexToMultiplier())
+			{
+			case 0:
+				return value * 0.75f;
+			case 1:
+				return value * 0.95f;
+			case 2:
+				return value * 1.1f;
+			default:
+				return value;
+			}
 		}
 
 		private int GetIndexToMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C0E73) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (mapData.eMap == EMap.Graveyard)
+			{
+				return 2;
+			}
+			return mapTierIndex;
 		}
 
 		public float GetSilverMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C0F65) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			float num = tierSilverMultipliers[mapTierIndex];
+			if (challenge != null)
+			{
+				num += challenge.silverMultiplier - 1f;
+			}
+			return num;
 		}
 
 		public string GetFormattedSilverMultiplier()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C0FD1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-		}
-
-		public RunConfig()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22C101C) is corrupt (Instance or field is null) and cannot be created as IL.");
+			return MyStringUtil.ShowOnlyDecimals(GetSilverMultiplier());
 		}
 	}
 }

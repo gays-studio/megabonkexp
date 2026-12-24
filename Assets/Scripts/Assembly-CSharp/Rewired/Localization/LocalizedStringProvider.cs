@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using Rewired.Utils.Libraries.TinyJson;
 using UnityEngine;
 
 namespace Rewired.Localization
@@ -22,11 +22,11 @@ namespace Rewired.Localization
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EAF34) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _dictionary;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EAF44) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_dictionary = value;
 			}
 		}
 
@@ -34,11 +34,12 @@ namespace Rewired.Localization
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EAF54) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _localizedStringsFile;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21EAF64) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_localizedStringsFile = value;
+				Reload();
 			}
 		}
 
@@ -46,28 +47,39 @@ namespace Rewired.Localization
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EAF93) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _initialized;
 			}
 		}
 
 		protected override bool Initialize()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21EAFB8) is corrupt (Return value is missing) and cannot be created as IL.");
+			_initialized = TryLoadLocalizedStringData();
+			return _initialized;
 		}
 
 		protected virtual bool TryLoadLocalizedStringData()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21EB02B) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			_dictionary.Clear();
+			if (_localizedStringsFile != null)
+			{
+				_dictionary = JsonParser.FromJson<Dictionary<string, string>>(_localizedStringsFile.text);
+			}
+			return _dictionary.Count > 0;
 		}
 
 		protected override bool TryGetLocalizedString(string key, out string result)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EB1CE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!_initialized)
+			{
+				result = null;
+				return false;
+			}
+			return _dictionary.TryGetValue(key, out result);
 		}
 
 		public LocalizedStringProvider()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EB259) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			_dictionary = new Dictionary<string, string>();
 		}
 	}
 }

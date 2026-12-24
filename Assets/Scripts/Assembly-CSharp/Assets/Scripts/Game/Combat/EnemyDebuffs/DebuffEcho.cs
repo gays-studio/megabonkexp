@@ -1,5 +1,3 @@
-using Cpp2IlInjected;
-
 namespace Assets.Scripts.Game.Combat.EnemyDebuffs
 {
 	public class DebuffEcho : EnemyDebuff
@@ -20,7 +18,7 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs
 
 		public override void OnRemove(bool fromDeath)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22E2B78) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			enemy.ReleaseEcho();
 		}
 
 		protected override void OnResetState()

@@ -1,5 +1,7 @@
 using System.ComponentModel;
-using Cpp2IlInjected;
+using System.Text.RegularExpressions;
+using Rewired.Platforms;
+using Rewired.Utils;
 using Rewired.Utils.Interfaces;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,7 +26,17 @@ namespace Rewired
 
 		protected override void DetectPlatform()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x21C6734) is corrupt (Instance or field is null) and cannot be created as IL.");
+			scriptingBackend = ScriptingBackend.Mono;
+			scriptingAPILevel = ScriptingAPILevel.Net20;
+			editorPlatform = EditorPlatform.None;
+			platform = Platform.Unknown;
+			webplayerPlatform = WebplayerPlatform.None;
+			isEditor = false;
+			_ = SystemInfo.deviceName;
+			_ = SystemInfo.deviceModel;
+			platform = Platform.Linux;
+			scriptingBackend = ScriptingBackend.IL2CPP;
+			scriptingAPILevel = ScriptingAPILevel.NetStandard20;
 		}
 
 		protected override void CheckRecompile()
@@ -33,22 +45,27 @@ namespace Rewired
 
 		protected override IExternalTools GetExternalTools()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C67B7) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new ExternalTools();
 		}
 
 		private bool CheckDeviceName(string searchPattern, string deviceName, string deviceModel)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21C6833) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (3)) and cannot be created as IL.");
+			if (!Regex.IsMatch(deviceName, searchPattern, RegexOptions.IgnoreCase))
+			{
+				return Regex.IsMatch(deviceModel, searchPattern, RegexOptions.IgnoreCase);
+			}
+			return true;
 		}
 
 		private void SubscribeEvents()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C663D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			UnsubscribeEvents();
+			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
 
 		private void UnsubscribeEvents()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21C66E5) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SceneManager.sceneLoaded -= OnSceneLoaded;
 		}
 
 		private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

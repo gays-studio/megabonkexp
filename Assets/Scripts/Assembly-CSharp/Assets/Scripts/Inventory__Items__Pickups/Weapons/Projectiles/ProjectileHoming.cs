@@ -1,5 +1,4 @@
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
@@ -10,22 +9,39 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		protected override bool TryInit(int projectileIndex)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x226F324) is corrupt (Instance or field is null) and cannot be created as IL.");
+			enemyTarget = null;
+			FindMovementDirection();
+			return !(enemyTarget == null);
 		}
 
 		protected override void FindMovementDirection()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x226F3EB) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (enemyTarget != null)
+			{
+				_ = enemyTarget.gameObject;
+			}
+			int projectileIndex = ((bounces > 0) ? 1 : 0);
+			Enemy enemy = EnemyTargeting.GetEnemy(base.transform.position, WeaponUtility.GetWeaponRange(weaponBase), projectileIndex, weaponBase.weaponData.useVision, null);
+			if (enemy != null)
+			{
+				enemyTarget = enemy;
+				direction = GetMovementDirection();
+			}
+			else
+			{
+				DestroySelf();
+				direction = Vector3.zero;
+			}
 		}
 
 		private bool HasBounces()
 		{
-			throw new AnalysisFailedException("An action of type LessThanRegisterSetAction at (0x226F586) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return bounces < maxBounces;
 		}
 
 		protected override Vector3 GetMovementDirection()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226F59F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return (enemyTarget.GetCenterPosition() - base.transform.position).normalized;
 		}
 
 		protected override void MyFixedUpdate()
@@ -43,7 +59,6 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 
 		public ProjectileHoming()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x226F73E) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 	}
 }

@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.MapGeneration.ProceduralTiles
@@ -37,11 +36,19 @@ namespace Assets.Scripts.MapGeneration.ProceduralTiles
 
 		private void OnValidate()
 		{
+			scaledTileHeight = scale * tileHeight;
+			scaledTileWidth = tileWidth * scale;
 		}
 
 		public MapParameters()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2250DB0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			volatility = 1f;
+			size = 15;
+			scale = 20;
+			tileWidth = 2;
+			tileHeight = 1;
+			scaledTileWidth = 2;
+			scaledTileHeight = 1;
 		}
 	}
 }

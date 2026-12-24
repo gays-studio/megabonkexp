@@ -1,25 +1,27 @@
 using System.Collections.Generic;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Settings___Saves.SaveFiles.ConfigSettingsTypes
 {
 	public class CFAudioSettings : CFSettings
 	{
-		public float master_volume;
+		public float master_volume = 0.69f;
 
-		public float music;
+		public float music = 0.48f;
 
-		public float game_sfx;
+		public float game_sfx = 1f;
 
-		public float ambience;
+		public float ambience = 1f;
 
-		public float ui;
+		public float ui = 1f;
 
-		public float xp_and_gold;
+		public float xp_and_gold = 1f;
 
 		public List<SettingHeader> GetHeaders()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2229BEB) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new List<SettingHeader>
+			{
+				new SettingHeader(0, "AUDIO")
+			};
 		}
 	}
 }

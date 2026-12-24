@@ -1,5 +1,5 @@
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Objects.Pooling;
 using UnityEngine;
 
 namespace Actors.Enemies
@@ -12,12 +12,17 @@ namespace Actors.Enemies
 
 		public void Set(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x220945C) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.gameObject.SetActive(value: true);
+			base.transform.position = enemy.GetFeetPosition();
+			ps.Play();
+			audio.Play();
+			Invoke("Release", 2f);
 		}
 
 		public void Release()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2209534) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			base.gameObject.SetActive(value: false);
+			PoolManager.Instance.enemySpawnFxPool.Release(base.gameObject);
 		}
 	}
 }

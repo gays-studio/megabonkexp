@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using TMPro;
 
 namespace Assets.Scripts.UI.DynamicWindows
@@ -13,17 +12,19 @@ namespace Assets.Scripts.UI.DynamicWindows
 
 		public void Set(string header, string content, string buttonText = "Okey")
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221904F) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			t_header.text = header;
+			t_content.text = content;
+			t_button.text = buttonText;
+			QueueRebuild();
 		}
 
 		public void Close()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22190F5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Destroy(base.gameObject);
 		}
 
 		public DWindow()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2219130) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

@@ -1,5 +1,7 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 
 namespace Inventory__Items__Pickups.Xp_and_Levels
 {
@@ -9,7 +11,7 @@ namespace Inventory__Items__Pickups.Xp_and_Levels
 
 		public int level;
 
-		public static float maxXpMultiplier;
+		public static float maxXpMultiplier = 10f;
 
 		public static Action<int> A_LevelUp;
 
@@ -19,12 +21,28 @@ namespace Inventory__Items__Pickups.Xp_and_Levels
 
 		public void AddXp(int amount)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22056D0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			float num = Mathf.Clamp(PlayerStats.GetStat(EStat.XpIncreaseMultiplier), 0f, maxXpMultiplier) * (float)amount;
+			int num2 = Mathf.FloorToInt(num);
+			leftOverXp += num - (float)num2;
+			int num3 = Mathf.FloorToInt(leftOverXp);
+			if (num3 > 0)
+			{
+				num2 += num3;
+				leftOverXp -= num3;
+			}
+			xp += num2;
+			A_XpAdded?.Invoke(this, num2);
+			int num4 = XpUtility.XpToLevel(xp);
+			if (num4 > level)
+			{
+				level = num4;
+				A_LevelUp?.Invoke(level);
+			}
 		}
 
 		public int GetXpInt()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205980) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return Mathf.FloorToInt(xp);
 		}
 	}
 }

@@ -1,130 +1,16 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.SaveFiles;
+using Assets.Scripts.UI.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.UIElements.Experimental;
 
 public class ItemPurchasedUI : MonoBehaviour
 {
-	[CompilerGenerated]
-	private sealed class _003CShowNewItem_003Ed__24 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public ItemPurchasedUI _003C_003E4__this;
-
-		public UnlockableBase unlockable;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x239ED74) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x239EDC4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CShowNewItem_003Ed__24(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239EA4F) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239ED90) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003CShowNewItem_003Ed__25 : IEnumerator<object>, IEnumerator, IDisposable
-	{
-		private int _003C_003E1__state;
-
-		private object _003C_003E2__current;
-
-		public ItemPurchasedUI _003C_003E4__this;
-
-		public MyAchievement achievement;
-
-		object IEnumerator<object>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x239F074) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		object IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x239F0C4) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-		}
-
-		[DebuggerHidden]
-		public _003CShowNewItem_003Ed__25(int _003C_003E1__state)
-		{
-		}
-
-		[DebuggerHidden]
-		void IDisposable.Dispose()
-		{
-		}
-
-		private bool MoveNext()
-		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239EE3B) is corrupt (One of the arguments is null) and cannot be created as IL.");
-		}
-
-		bool IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		void IEnumerator.Reset()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239F090) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
-		}
-	}
-
 	public GameObject content;
 
 	public RawImage background;
@@ -139,21 +25,21 @@ public class ItemPurchasedUI : MonoBehaviour
 
 	private bool hasClaimedAchievement;
 
-	private float fadeInTime;
+	private float fadeInTime = 0.6f;
 
-	private float fadeOutTime;
+	private float fadeOutTime = 0.2f;
 
 	private float cardDesiredScale;
 
 	private float textDesiredScale;
 
-	private float desiredAlpha;
+	private float desiredAlpha = 0.99f;
 
-	private float yRotation;
+	private float yRotation = 1000f;
 
 	private float animatorTime;
 
-	private float animatorSpeed;
+	private float animatorSpeed = 0.8f;
 
 	public AudioSource sfx;
 
@@ -161,22 +47,26 @@ public class ItemPurchasedUI : MonoBehaviour
 
 	private void Awake()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239DDFA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnlocksFooter.A_Purchased = (Action<UnlockableBase>)Delegate.Combine(UnlocksFooter.A_Purchased, new Action<UnlockableBase>(OnItemPurchased));
+		ProgressionSaveFile.A_AchievementClaimed = (Action<MyAchievement>)Delegate.Combine(ProgressionSaveFile.A_AchievementClaimed, new Action<MyAchievement>(OnAchievementClaimed));
+		SkinContainer.A_Purchased = (Action<SkinData>)Delegate.Combine(SkinContainer.A_Purchased, new Action<SkinData>(OnSkinPurchased));
 	}
 
 	private void OnDestroy()
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239E0EA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		UnlocksFooter.A_Purchased = (Action<UnlockableBase>)Delegate.Remove(UnlocksFooter.A_Purchased, new Action<UnlockableBase>(OnItemPurchased));
+		ProgressionSaveFile.A_AchievementClaimed = (Action<MyAchievement>)Delegate.Remove(ProgressionSaveFile.A_AchievementClaimed, new Action<MyAchievement>(OnAchievementClaimed));
+		SkinContainer.A_Purchased = (Action<SkinData>)Delegate.Remove(SkinContainer.A_Purchased, new Action<SkinData>(OnSkinPurchased));
 	}
 
 	private void OnSkinPurchased(SkinData skinData)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239E361) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		StartCoroutine(ShowNewItem(skinData));
 	}
 
 	private void OnItemPurchased(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239E471) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		StartCoroutine(ShowNewItem(unlockable));
 	}
 
 	private void OnAchievementClaimed(MyAchievement achievement)
@@ -194,28 +84,62 @@ public class ItemPurchasedUI : MonoBehaviour
 
 	private void Animate()
 	{
-		throw new AnalysisFailedException("An action of type MultiplyRegByGlobalAction at (0x239E53C) is corrupt (Operand we were multiplying by is null or local made was stripped) and cannot be created as IL.");
+		float t = Mathf.Clamp01(animatorTime * 0.85f);
+		float t2 = Mathf.Clamp01(animatorTime * 0.5f);
+		float num = Easing.OutElastic(t);
+		float num2 = Easing.OutElastic(t2);
+		itemDisplay.transform.localScale = Vector3.one * num;
+		itemDisplay.transform.localRotation = Quaternion.Euler(0f, 0f, (num2 - 1f) * 10f);
+		float t3 = Mathf.Clamp01((animatorTime - 0.1f) * 0.5f);
+		yRotation = Mathf.Lerp(yRotation, 0f, Time.deltaTime * 3f);
+		float num3 = Easing.OutPower(t3, 20);
+		float num4 = Easing.OutElastic(t3);
+		itemNameText.transform.localScale = Vector3.one * num3;
+		itemNameText.transform.localRotation = Quaternion.Euler(0f, 0f, (num4 - 1f) * 5f);
+		float t4 = Mathf.Clamp01(animatorTime - 0.5f);
+		float num5 = Easing.OutPower(t4, 10);
+		extraText.transform.localScale = Vector3.one * num5;
+		animatorTime += Time.deltaTime * animatorSpeed;
 	}
 
-	[IteratorStateMachine(typeof(_003CShowNewItem_003Ed__24))]
 	private IEnumerator ShowNewItem(UnlockableBase unlockable)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239E3F1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return new WaitForSeconds(0.1f);
+		content.SetActive(value: true);
+		sfx.Play();
+		ps.Play();
+		background.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		background.CrossFadeAlpha(desiredAlpha, fadeInTime, ignoreTimeScale: false);
+		itemDisplay.texture = unlockable.GetIcon();
+		itemNameText.text = unlockable.GetName();
+		itemNameText.transform.localScale = Vector3.zero;
+		Dictionary<string, string> dictionary = new Dictionary<string, string>();
+		dictionary.Add("item", unlockable.GetUnlockableTypeDisplayString());
+		extraText.text = LocalizationUtility.GetLocalizedStringReference("MainMenuOther", "ITEM_PURCHASED").GetLocalizedString(dictionary) + " <size=130%><sprite name=\"Check\" color=#04ff00>";
+		yRotation = 720f;
+		animatorTime = 0f;
 	}
 
-	[IteratorStateMachine(typeof(_003CShowNewItem_003Ed__25))]
 	private IEnumerator ShowNewItem(MyAchievement achievement)
 	{
-		throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x239E8D1) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+		yield return new WaitForSeconds(0.1f);
+		content.SetActive(value: true);
+		sfx.Play();
+		ps.Play();
+		background.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		background.CrossFadeAlpha(desiredAlpha, fadeInTime, ignoreTimeScale: false);
+		itemDisplay.texture = silverIcon;
+		itemNameText.text = achievement.GetRewardString() ?? "";
+		itemNameText.transform.localScale = Vector3.zero;
+		extraText.text = LocalizationUtility.GetLocalizedStringReference("MainMenuOther", "JUICE").GetLocalizedString() + " <size=130%><sprite name=\"Check\" color=#04ff00>";
+		yRotation = 720f;
+		animatorTime = 0f;
 	}
 
 	public void Close()
 	{
-		throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x239E952) is corrupt (One of the arguments is null) and cannot be created as IL.");
-	}
-
-	public ItemPurchasedUI()
-	{
-		throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x239E99C) is corrupt (Instance or field is null) and cannot be created as IL.");
+		StopAllCoroutines();
+		content.SetActive(value: false);
+		ps.Stop();
 	}
 }

@@ -1,7 +1,7 @@
 using System;
-using System.Runtime.CompilerServices;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Other;
-using Cpp2IlInjected;
+using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Managers
 {
@@ -9,131 +9,151 @@ namespace Assets.Scripts.Managers
 	{
 		private static PlayerInventory inventory;
 
-		public static int index;
+		public static int index = 0;
 
-		private static bool isFinalBossStage;
+		private static bool isFinalBossStage = false;
 
 		private const string finalBossMapName = "FinalBossMap";
 
-		private static bool reseting;
+		private static bool reseting = false;
 
 		public static Action A_NewRunStarted;
 
 		public static RunConfig runConfig;
 
-		private static string mainMenuSceneName;
+		private static string mainMenuSceneName = "MainMenu";
 
-		public static MapData currentMap
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2256FFB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2257099) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public static MapData currentMap { get; private set; }
 
-		public static StageData currentStage
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22570CB) is corrupt (One of the arguments is null) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x2257169) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-			}
-		}
+		public static StageData currentStage { get; private set; }
 
 		public static void RestartRun()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22571BF) is corrupt (Instance or field is null) and cannot be created as IL.");
+			reseting = true;
+			StartNewMap(runConfig);
 		}
 
 		public static void StartNewMap(RunConfig newRunConfig)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22571F6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			TryCleanupInventory();
+			inventory = null;
+			runConfig = newRunConfig;
+			currentMap = runConfig.mapData;
+			index = -1;
+			isFinalBossStage = false;
+			LoadNextStage();
+			A_NewRunStarted?.Invoke();
 		}
 
 		private static void TryCleanupInventory()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22573FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (inventory != null)
+			{
+				inventory.Cleanup();
+			}
 		}
 
 		public static void LoadNextStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22574A3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!reseting && MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+			{
+				inventory = GameManager.Instance.GetPlayerInventory();
+			}
+			reseting = false;
+			index++;
+			currentStage = currentMap.stages[index];
+			TransitionUI.Instance.StartLoadingMap("LoadingScreen");
 		}
 
 		public static void LoadFinalStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257793) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!reseting && MyPlayer.Instance != null && MyPlayer.Instance.inventory != null)
+			{
+				inventory = GameManager.Instance.GetPlayerInventory();
+			}
+			isFinalBossStage = true;
+			reseting = false;
+			TransitionUI.Instance.StartLoadingMap("LoadingScreen");
 		}
 
 		public static bool IsFirstStage()
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x22579C3) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return index == 0;
 		}
 
 		public static int GetStageIndex()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22579EB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return index;
 		}
 
 		public static bool IsLastStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257A5D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return index == currentMap.stages.Length - 1;
 		}
 
 		public static bool IsFinalBossStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257B5B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return isFinalBossStage;
 		}
 
 		public static void TestFinalBoss()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x2257BEF) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isFinalBossStage = true;
+			index = 2;
 		}
 
 		public static bool IsTierFinalStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257C1B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return index == runConfig.mapTierIndex;
 		}
 
 		public static PlayerInventory GetPlayerInventory(CharacterData data)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257CE2) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (inventory == null)
+			{
+				inventory = new PlayerInventory(data);
+			}
+			return inventory;
 		}
 
 		public static bool HasPlayerInventory()
 		{
-			throw new AnalysisFailedException("An action of type NotEqualRegisterSetAction at (0x2257E03) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return inventory != null;
 		}
 
 		public static void TestMap(MapData mapData, StageData stageData)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2257E40) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			currentMap = mapData;
+			currentStage = stageData;
+			for (int i = 0; i < mapData.stages.Length; i++)
+			{
+				if (mapData.stages[i] == stageData)
+				{
+					index = i;
+				}
+			}
+			runConfig = new RunConfig
+			{
+				mapData = mapData,
+				stageData = stageData,
+				mapTierIndex = 2
+			};
 		}
 
 		public static void TestMap(RunConfig testConfig)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2258118) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			CharacterData characterData = DataManager.Instance.GetCharacterData(CharacterMenu.selectedCharacter);
+			inventory = new PlayerInventory(characterData);
+			index = 2;
+			isFinalBossStage = true;
+			runConfig = testConfig;
+			currentMap = runConfig.mapData;
+			currentStage = runConfig.stageData;
 		}
 
 		public static bool IsMainMenu()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22582DD) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
-		}
-
-		static MapController()
-		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x225837A) is corrupt (Instance or field is null) and cannot be created as IL.");
+			return SceneManager.GetActiveScene().name == mainMenuSceneName;
 		}
 	}
 }

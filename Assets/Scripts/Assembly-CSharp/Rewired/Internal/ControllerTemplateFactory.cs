@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 
 namespace Rewired.Internal
 {
@@ -13,7 +12,7 @@ namespace Rewired.Internal
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DF8FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				return _defaultTemplateTypes;
 			}
 		}
 
@@ -21,18 +20,59 @@ namespace Rewired.Internal
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21DF96B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				return _defaultTemplateInterfaceTypes;
 			}
 		}
 
 		public static IControllerTemplate Create(Guid typeGuid, object payload)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21DFA5C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (typeGuid == GamepadTemplate.typeGuid)
+			{
+				return new GamepadTemplate(payload);
+			}
+			if (typeGuid == RacingWheelTemplate.typeGuid)
+			{
+				return new RacingWheelTemplate(payload);
+			}
+			if (typeGuid == HOTASTemplate.typeGuid)
+			{
+				return new HOTASTemplate(payload);
+			}
+			if (typeGuid == FlightYokeTemplate.typeGuid)
+			{
+				return new FlightYokeTemplate(payload);
+			}
+			if (typeGuid == FlightPedalsTemplate.typeGuid)
+			{
+				return new FlightPedalsTemplate(payload);
+			}
+			if (typeGuid == SixDofControllerTemplate.typeGuid)
+			{
+				return new SixDofControllerTemplate(payload);
+			}
+			return null;
 		}
 
 		static ControllerTemplateFactory()
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x21DFD23) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+			_defaultTemplateTypes = new Type[6]
+			{
+				typeof(GamepadTemplate),
+				typeof(RacingWheelTemplate),
+				typeof(HOTASTemplate),
+				typeof(FlightYokeTemplate),
+				typeof(FlightPedalsTemplate),
+				typeof(SixDofControllerTemplate)
+			};
+			_defaultTemplateInterfaceTypes = new Type[6]
+			{
+				typeof(IGamepadTemplate),
+				typeof(IRacingWheelTemplate),
+				typeof(IHOTASTemplate),
+				typeof(IFlightYokeTemplate),
+				typeof(IFlightPedalsTemplate),
+				typeof(ISixDofControllerTemplate)
+			};
 		}
 	}
 }

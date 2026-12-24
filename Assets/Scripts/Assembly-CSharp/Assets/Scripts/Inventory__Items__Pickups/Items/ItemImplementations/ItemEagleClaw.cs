@@ -1,30 +1,35 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemEagleClaw : ItemBase
 	{
-		public float procChancePerAmount;
+		public float procChancePerAmount = 0.08f;
 
 		private float procChance;
 
-		public float damageAddition;
+		public float damageAddition = 0.66f;
 
-		public float damageAdditionPerAmount;
+		public float damageAdditionPerAmount = 0.66f;
 
-		private float knockupForce;
+		private float knockupForce = 3.5f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x228C4D9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			procChance = StatScaling.HyperbolicScaling((float)amount * procChancePerAmount);
+			damageAddition = (float)amount * damageAdditionPerAmount;
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228C559) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.enemy?.enemyMovement?.grounded != true)
+			{
+				itemAttackModifier.AddAdditive(damageAddition);
+			}
 		}
 
 		public override bool HasPreAttackProc()
@@ -34,7 +39,11 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void ProcOnHitEffects(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228C5EC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.enemy.enemyMovement.grounded && ItemUtility.TryProc(dc.procCoefficient, procChance))
+			{
+				dc.enemy.enemyMovement.KnockUp(knockupForce * PlayerStats.GetStat(EStat.KnockbackMultiplier));
+				dc.enemy.enemyMovement.Knockback(dc.direction, knockupForce * PlayerStats.GetStat(EStat.KnockbackMultiplier));
+			}
 		}
 
 		public override bool HasOnHitEffectProc()
@@ -42,9 +51,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 			return true;
 		}
 
-		public ItemEagleClaw(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemEagleClaw(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228C710) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -61,7 +70,21 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228C7FA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+				},
+				{
+					"value1",
+					$"{damageAdditionPerAmount * 100f}%"
+				},
+				{
+					"value2",
+					$"{100f * procChancePerAmount}%"
+				}
+			};
 		}
 	}
 }

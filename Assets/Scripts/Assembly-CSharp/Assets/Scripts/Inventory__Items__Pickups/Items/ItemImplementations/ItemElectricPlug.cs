@@ -1,6 +1,13 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory.Stats;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Weapons;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
@@ -8,41 +15,61 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 	{
 		public static string damageSource;
 
-		private DamageContainer reuseDc;
+		private DamageContainer reuseDc = new DamageContainer(0.5f, EItem.ElectricPlug.ToString());
 
-		private float radius;
+		private float radius = 13f;
 
-		private float radiusPerAmount;
+		private float radiusPerAmount = 4f;
 
-		private int targets;
+		private int targets = 15;
 
-		private int targetsPerAmount;
+		private int targetsPerAmount = 4;
 
-		private int targetsDefault;
+		private int targetsDefault = 6;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228CC8A) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			radius = 12f + radiusPerAmount * PlayerStats.GetStat(EStat.SizeMultiplier);
+			targets = targetsDefault + targetsPerAmount * (amount - 1);
 		}
 
 		private float GetDamage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228CCDB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.GetBaseDamage() * 0.8f;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228CDC3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_DamagePlayerCalled += OnPlayerHit;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228CEB3) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerHealth.A_DamagePlayerCalled -= OnPlayerHit;
 		}
 
 		private void OnPlayerHit()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228CFDC) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemElectricPlug)}) and cannot be created as IL.");
+			int enemiesInRadiusSafe = EnemyTargeting.GetEnemiesInRadiusSafe(this, MyPlayer.Instance.transform.position, radius, out var buffer);
+			int num = 0;
+			for (int i = 0; i < enemiesInRadiusSafe; i++)
+			{
+				if (EnemyManager.Instance.GetEnemy(buffer[i], out var enemy))
+				{
+					Vector3 normalized = (enemy.transform.position - MyPlayer.Instance.transform.position).normalized;
+					reuseDc = WeaponUtility.GetDamageContainer(reuseDc, GetDamage(), 0.5f, damageSource, normalized, enemy);
+					reuseDc.element = EElement.Lightning;
+					reuseDc.knockback = PlayerStats.GetStat(EStat.KnockbackMultiplier) * 1.5f;
+					enemy.DamageFromPlayerOther(reuseDc);
+					EffectManager.Instance.EnemyHitEffect(enemy.GetCenterPosition(), Vector3.zero, hitEnemy: true, damageSource, null, useSfx: true);
+					num++;
+					if (num >= targets)
+					{
+						break;
+					}
+				}
+			}
+			EffectManager.Instance.ElectricalPlugEffect();
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -51,12 +78,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
-		public ItemElectricPlug(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemElectricPlug(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228D59D) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemElectricPlug)}) and cannot be created as IL.");
 		}
 
 		public override void Tick()
@@ -69,12 +96,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		static ItemElectricPlug()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228D690) is corrupt (Mismatched instance parameter. Expecting an instance of System.Enum, actually {'il2cppMethodInfo' (type System.Reflection.MethodInfo)}) and cannot be created as IL.");
+			damageSource = EItem.ElectricPlug.ToString();
 		}
 	}
 }

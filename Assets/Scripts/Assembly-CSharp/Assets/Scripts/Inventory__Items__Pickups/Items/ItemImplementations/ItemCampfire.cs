@@ -1,13 +1,17 @@
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemCampfire : ItemBase
 	{
-		private float healthRegenPerMinutePerAmount;
+		private float healthRegenPerMinutePerAmount = 1100f;
 
 		private float healthRegen;
 
@@ -15,9 +19,9 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		private Vector3 campfirePos;
 
-		private float setupTime;
+		private float setupTime = 0.6f;
 
-		private float distThreshold;
+		private float distThreshold = 1.75f;
 
 		private float startCampfireTime;
 
@@ -25,12 +29,12 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2287675) is corrupt (FieldRead was null) and cannot be created as IL.");
+			healthRegen = (float)amount * healthRegenPerMinutePerAmount;
 		}
 
-		public ItemCampfire(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemCampfire(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x227F3C0) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Init()
@@ -44,17 +48,58 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override void Tick()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22877B6) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.Component, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations.ItemCampfire)}) and cannot be created as IL.");
+			if (Vector3.Distance(campfirePos, MyPlayer.Instance.transform.position) > distThreshold)
+			{
+				campfirePos = MyPlayer.Instance.transform.position;
+				startCampfireTime = MyTime.time + setupTime;
+				if (isCampActive)
+				{
+					RemoveCamp();
+				}
+			}
+			if (!isCampActive && MyTime.time > startCampfireTime)
+			{
+				CreateCamp();
+			}
 		}
 
 		private void CreateCamp()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2287A49) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector3 pos = campfirePos + MyPlayer.Instance.playerRenderer.transform.forward * 4f;
+			Vector3 vector = RaycastUtility.RayToGround(pos, 5f);
+			if (vector == SpawnPositions.INVALID_POS)
+			{
+				campfirePos = MyPlayer.Instance.transform.position;
+				startCampfireTime = MyTime.time + setupTime;
+				return;
+			}
+			isCampActive = true;
+			if (campfire == null)
+			{
+				campfire = UnityEngine.Object.Instantiate(EffectManager.Instance.campfire).GetComponent<Campfire>();
+			}
+			campfire.StartFire(vector);
+			SetStat(new StatModifier
+			{
+				stat = EStat.HealthRegen,
+				modifyType = EStatModifyType.Flat,
+				modification = healthRegen
+			});
 		}
 
 		private void RemoveCamp()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22876C8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (isCampActive)
+			{
+				isCampActive = false;
+				campfire.EndFire();
+				SetStat(new StatModifier
+				{
+					stat = EStat.HealthRegen,
+					modifyType = EStatModifyType.Flat,
+					modification = 0f
+				});
+			}
 		}
 
 		public override void PreAttack(DamageContainer dc, StatComponents itemAttackModifier)
@@ -63,7 +108,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -72,7 +117,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 	}
 }

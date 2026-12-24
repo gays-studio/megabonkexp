@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items
 {
@@ -31,82 +33,237 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		public ItemInventory()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x227FCC6) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			items = new Dictionary<EItem, ItemBase>();
+			itemsWithOnHitProcs = new HashSet<EItem>();
+			itemsWithPreAttackProcs = new HashSet<EItem>();
+			itemsWithOnHitSorted = new List<EItem>();
+			itemsSorted = new List<EItem>();
+			itemToStringCache = new Dictionary<EItem, string>();
+			postDamageDc = new DamageContainer(0f, "");
+			LateFixedUpdate.A_LateUpdate += OnLateFixedUpdate;
 		}
 
 		public void AddItem(EItem eItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x227FF78) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (ChallengesTracker.HasChallengeModifier("no_items") && eItem != EItem.CryptKey && eItem != EItem.CageKey)
+			{
+				return;
+			}
+			if (!items.ContainsKey(eItem))
+			{
+				ItemBase itemBase = ItemFactory.CreateItem(eItem, this);
+				itemBase.Init();
+				items.Add(eItem, itemBase);
+			}
+			items[eItem].AddAmount();
+			if (!itemsSorted.Contains(eItem))
+			{
+				itemsSorted.Add(eItem);
+				SortItems();
+			}
+			if (items[eItem].HasOnHitEffectProc() && !itemsWithOnHitProcs.Contains(eItem))
+			{
+				itemsWithOnHitProcs.Add(eItem);
+				if (!itemsWithOnHitSorted.Contains(eItem))
+				{
+					itemsWithOnHitSorted.Add(eItem);
+					SortOnHitItems();
+				}
+			}
+			if (items[eItem].HasPreAttackProc() && !itemsWithPreAttackProcs.Contains(eItem))
+			{
+				itemsWithPreAttackProcs.Add(eItem);
+			}
+			A_ItemAdded?.Invoke(eItem);
 		}
 
 		public void AddItem(EItem eItem, int count)
 		{
-			if (eItem > EItem.Key)
+			for (int i = 0; i < count; i++)
 			{
 				AddItem(eItem);
-				while (eItem != EItem.Key)
-				{
-				}
 			}
 		}
 
 		public ItemBase GetItem(EItem eItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2280445) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!items.ContainsKey(eItem))
+			{
+				return null;
+			}
+			return items[eItem];
 		}
 
 		public void RemoveItem(EItem eItem, bool showEffect = true)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x228051B) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!items.ContainsKey(eItem))
+			{
+				return;
+			}
+			items[eItem].RemoveAmount();
+			if (items[eItem].amount <= 0)
+			{
+				if (items[eItem].HasOnHitEffectProc() && itemsWithOnHitProcs.Contains(eItem))
+				{
+					itemsWithOnHitProcs.Remove(eItem);
+					if (itemsWithOnHitSorted.Contains(eItem))
+					{
+						itemsWithOnHitSorted.Remove(eItem);
+						SortOnHitItems();
+					}
+				}
+				if (items[eItem].HasPreAttackProc() && itemsWithPreAttackProcs.Contains(eItem))
+				{
+					itemsWithPreAttackProcs.Remove(eItem);
+				}
+				items[eItem].Cleanup();
+				items.Remove(eItem);
+				if (itemsSorted.Contains(eItem))
+				{
+					itemsSorted.Remove(eItem);
+					SortItems();
+				}
+			}
+			A_ItemRemoved?.Invoke(eItem, showEffect);
 		}
 
 		private void SortItems()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22802FA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			itemsSorted.Sort(delegate(EItem a, EItem b)
+			{
+				ItemData item = DataManager.Instance.GetItem(a);
+				ItemData item2 = DataManager.Instance.GetItem(b);
+				if ((UnityEngine.Object)item != (UnityEngine.Object)null && (UnityEngine.Object)item2 != (UnityEngine.Object)null)
+				{
+					int num = item.itemTickPriority.CompareTo(item2.itemTickPriority);
+					if (num != 0)
+					{
+						return num;
+					}
+				}
+				if (!itemToStringCache.ContainsKey(a))
+				{
+					itemToStringCache[a] = a.ToString();
+				}
+				if (!itemToStringCache.ContainsKey(b))
+				{
+					itemToStringCache[b] = b.ToString();
+				}
+				return string.Compare(itemToStringCache[a], itemToStringCache[b], StringComparison.Ordinal);
+			});
 		}
 
 		private void SortOnHitItems()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228038A) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			itemsWithOnHitSorted.Sort(delegate(EItem a, EItem b)
+			{
+				if (!itemToStringCache.ContainsKey(a))
+				{
+					itemToStringCache[a] = a.ToString();
+				}
+				if (!itemToStringCache.ContainsKey(b))
+				{
+					itemToStringCache[b] = b.ToString();
+				}
+				return string.Compare(itemToStringCache[a], itemToStringCache[b], StringComparison.Ordinal);
+			});
 		}
 
 		public void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2280897) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.paused)
+			{
+				return;
+			}
+			foreach (EItem item in itemsSorted)
+			{
+				items[item].Tick();
+			}
 		}
 
 		public StatComponents PreAttack(DamageContainer dc, StatComponents itemModifierStatComponents)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2280A7C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			itemModifierStatComponents.Recycle();
+			foreach (EItem itemsWithPreAttackProc in itemsWithPreAttackProcs)
+			{
+				items[itemsWithPreAttackProc].PreAttack(dc, itemModifierStatComponents);
+			}
+			return itemModifierStatComponents;
 		}
 
 		public void PostDamage(DamageContainer dc)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2280C5C) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (dc.procCoefficient <= 0f)
+			{
+				return;
+			}
+			postDamageDc.Copy(dc);
+			int num = 1;
+			if (items.ContainsKey(EItem.OverpoweredLamp))
+			{
+				num += items[EItem.OverpoweredLamp].amount;
+			}
+			for (int i = 0; i < num; i++)
+			{
+				foreach (EItem item in itemsWithOnHitSorted)
+				{
+					ItemBase itemBase = items[item];
+					if ((UnityEngine.Object)dc.enemy == (UnityEngine.Object)null)
+					{
+						return;
+					}
+					itemBase.ProcOnHitEffects(postDamageDc);
+				}
+			}
 		}
 
 		private void OnLateFixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x2280F86) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyTime.paused)
+			{
+				return;
+			}
+			foreach (KeyValuePair<EItem, ItemBase> item in items)
+			{
+				item.Value.LateFixedUpdate();
+			}
 		}
 
 		public void StatWasModified(EStat stat)
 		{
+			A_StatsChanged?.Invoke(stat);
 		}
 
 		public int GetAmount(EItem eItem)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2274195) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (!items.ContainsKey(eItem))
+			{
+				return 0;
+			}
+			return items[eItem].amount;
 		}
 
 		public int GetUniqueItemsInRarity(EItemRarity itemRarity)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2281150) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			int num = 0;
+			foreach (EItem key in items.Keys)
+			{
+				if (DataManager.Instance.GetItem(key).rarity == itemRarity)
+				{
+					num++;
+				}
+			}
+			return num;
 		}
 
 		public void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228134B) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			LateFixedUpdate.A_LateUpdate -= OnLateFixedUpdate;
+			foreach (ItemBase value in items.Values)
+			{
+				value.Cleanup();
+			}
+			itemsWithOnHitProcs.Clear();
 		}
 	}
 }

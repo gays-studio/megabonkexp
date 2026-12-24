@@ -1,5 +1,4 @@
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
@@ -10,12 +9,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2267089) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			target = EnemyTargeting.GetEnemy(base.transform.position, 100f, 0, true, null);
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2267146) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!(target == null) && target.IsDead())
+			{
+				target = null;
+			}
 		}
 	}
 }

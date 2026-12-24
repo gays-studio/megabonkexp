@@ -1,4 +1,8 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
+using Steamworks;
+using UnityEngine;
 
 namespace Assets.Scripts.Steam
 {
@@ -28,82 +32,158 @@ namespace Assets.Scripts.Steam
 
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22214EC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted += UpdateDisplayInGame;
+			MainMenu.A_MenuOpened += MainMenuOpened;
+			SteamManager.A_UpdateComponents += Update;
 		}
 
 		private static void MainMenuOpened()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222170C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			SetKeyValue("steam_display", "#Status_AtMainMenu");
+			SetKeyValue("menu_string", GetRandomMenuStatus());
 		}
 
 		public static void UpdateDisplayInGame()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2221C0F) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			SetKeyValue("steam_display", "#Status_InGame");
+			SetKeyValue("lvl", GetPlayerLevel());
+			SetKeyValue("character", GetCharacter());
+			SetKeyValue("map", "🏃" + GetMapString());
+			SetKeyValue("time", GetTime());
 		}
 
 		public static string GetPlayerLevel()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2221EB6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance?.inventory == null)
+			{
+				return "0";
+			}
+			return MyPlayer.Instance.inventory.GetCharacterLevel().ToString();
 		}
 
 		private static void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2222358) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(GameManager.Instance == null) && !(Time.time - previousSecond < 1f))
+			{
+				UpdateTimer();
+				CheckUpdateLevel();
+				CheckUpdateStage();
+				previousSecond = Time.time;
+			}
 		}
 
 		private static void UpdateTimer()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222241B) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (GameManager.Instance != null)
+			{
+				SetKeyValue("time", GetTime());
+			}
 		}
 
 		private static void CheckUpdateLevel()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2222529) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(MyPlayer.Instance == null) && MyPlayer.Instance.inventory != null)
+			{
+				int characterLevel = MyPlayer.Instance.inventory.GetCharacterLevel();
+				if (characterLevel != lastSetLevel)
+				{
+					lastSetLevel = characterLevel;
+					SetKeyValue("lvl", GetPlayerLevel());
+				}
+			}
 		}
 
 		private static void CheckUpdateStage()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2222672) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int stageIndex = MapController.GetStageIndex();
+			if (stageIndex != lastSetStage)
+			{
+				lastSetStage = stageIndex;
+				SetKeyValue("map", "🏃" + GetMapString());
+			}
 		}
 
 		private static void SetKeyValue(string key, string value)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22217FA) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!SteamFriends.SetRichPresence(key, value))
+			{
+				MyLogger.LogError("Failed to set rich presence. key " + key + ", value " + value);
+			}
 		}
 
 		public static string GetCharacter()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2221F60) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return EnumUtility.EnumToReadable(GetEnumCharacter().ToString());
 		}
 
 		public static ECharacter GetEnumCharacter()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22227FB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MyPlayer.Instance?.inventory != null)
+			{
+				return MyPlayer.Instance.character;
+			}
+			return CharacterMenu.selectedCharacter;
 		}
 
 		public static string GetMapString()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2221FC5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			string arg = EnumUtility.EnumToReadable(MapController.currentMap.eMap.ToString());
+			int num = MapController.GetStageIndex() + 1;
+			return $"{arg} {num}";
 		}
 
 		private static string GetTime()
 		{
-			throw new AnalysisFailedException("Writing IL for DivideRegByGlobalAction is not implemented.");
+			float runTimer = MyTime.runTimer;
+			int num = Mathf.FloorToInt(runTimer / 60f);
+			int num2 = Mathf.FloorToInt(runTimer % 60f);
+			return $"{num}:{num2:00}";
 		}
 
 		public static string GetRandomMenuStatus()
 		{
-			throw new AnalysisFailedException("An action of type AllocateArrayAction at (0x2221924) is corrupt (Missing created local or type of array) and cannot be created as IL.");
+			string[] array = new string[15]
+			{
+				"im bonking",
+				"help",
+				"one more run",
+				"im cooking",
+				"doing menu things",
+				"thinking...",
+				"honk honk",
+				"oh no",
+				"oh yes",
+				"a cry for help",
+				"brb",
+				"trust the process",
+				"hmmm",
+				"this is the run",
+				"let me cook"
+			};
+			return array[UnityEngine.Random.Range(0, array.Length)];
 		}
 
 		private static void Refresh()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222292C) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (GameManager.Instance != null)
+			{
+				UpdateDisplayInGame();
+			}
+			else
+			{
+				MainMenuOpened();
+			}
 		}
 
 		public static void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22229DC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_RunStarted -= UpdateDisplayInGame;
+			MainMenu.A_MenuOpened -= MainMenuOpened;
+			SteamManager.A_UpdateComponents -= Update;
+			if (SteamManager.IsInitialized())
+			{
+				SteamFriends.ClearRichPresence();
+			}
 		}
 	}
 }

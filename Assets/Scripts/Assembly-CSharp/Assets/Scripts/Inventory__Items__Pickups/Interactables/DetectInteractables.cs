@@ -1,7 +1,9 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Utility;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements.Experimental;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Interactables
 {
@@ -33,42 +35,126 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Interactables
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A55B8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			uiParent.transform.parent.SetParent(null);
 		}
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A563A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Collider[] array = Physics.OverlapSphere(base.transform.position, interactableRange, whatIsInteractable);
+			if ((UnityEngine.Object)currentInteractable != null && !currentInteractable.CompareTag(tagInteractable))
+			{
+				StopHovering();
+			}
+			GameObject gameObject = null;
+			float num = float.MaxValue;
+			Collider[] array2 = array;
+			foreach (Collider collider in array2)
+			{
+				if (collider.gameObject.CompareTag(tagInteractable))
+				{
+					float num2 = Vector3.Distance(base.transform.position, collider.ClosestPoint(base.transform.position));
+					if (num2 < num)
+					{
+						BaseInteractable component = collider.gameObject.GetComponent<BaseInteractable>();
+						if (!((UnityEngine.Object)component == null) && component.CanInteract())
+						{
+							gameObject = collider.gameObject;
+							num = num2;
+						}
+					}
+				}
+			}
+			if ((UnityEngine.Object)currentInteractable != null && (UnityEngine.Object)gameObject != (UnityEngine.Object)currentInteractable.gameObject)
+			{
+				StopHovering();
+			}
+			if ((UnityEngine.Object)gameObject != null)
+			{
+				if ((UnityEngine.Object)currentInteractable == null || (UnityEngine.Object)currentInteractable.gameObject != (UnityEngine.Object)gameObject)
+				{
+					StartHovering(gameObject);
+				}
+			}
+			else
+			{
+				currentInteractable = null;
+			}
 		}
 
 		public void TryInteract()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A5DB2) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (CanInteract() && !((UnityEngine.Object)currentInteractable == null))
+			{
+				bool arg = currentInteractable.Interact();
+				if ((UnityEngine.Object)currentInteractable == null)
+				{
+					StopHovering();
+				}
+				A_Interacted?.Invoke(currentInteractable, arg);
+			}
 		}
 
 		private bool CanInteract()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22A5F07) is corrupt (FieldRead is null) and cannot be created as IL.");
+			if (UiManager.Instance.encounterWindows.encounterInProgress)
+			{
+				return false;
+			}
+			return !MyPlayer.Instance.isTeleporting;
 		}
 
 		private void Update()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A5FE8) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (animationTime < animateOverTime)
+			{
+				animationTime = Mathf.Clamp(animationTime + MyTime.deltaTime, 0f, animateOverTime);
+				if (animationTime >= animateOverTime && (UnityEngine.Object)currentInteractable == null)
+				{
+					uiParent.gameObject.SetActive(false);
+					return;
+				}
+			}
+			if ((UnityEngine.Object)currentInteractable != null)
+			{
+				Vector3 vector = currentInteractable.GetOffset() + new Vector3(0f, 3f, 0f);
+				uiParent.transform.position = currentInteractable.transform.position + vector;
+			}
+			float t = Easing.InOutCirc(animationTime / animateOverTime);
+			uiParent.transform.localScale = Vector3.Lerp(fromScale, toScale, t);
 		}
 
 		private void StartHovering(GameObject newObject)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A5C3A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			currentInteractable = newObject.GetComponent<BaseInteractable>();
+			currentInteractable.StartHover(this);
+			animationTime = 0f;
+			RefreshGlyphContainer();
+			uiParent.gameObject.SetActive(true);
+			uiParent.transform.localScale = Vector3.zero;
+			fromScale = uiParent.transform.localScale;
+			toScale = Vector3.one;
 		}
 
 		public void RefreshCurrentInteractable()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A6236) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!((UnityEngine.Object)currentInteractable == null))
+			{
+				RefreshGlyphContainer();
+			}
 		}
 
 		private void StopHovering()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A5B07) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!((UnityEngine.Object)uiParent == null) && !((UnityEngine.Object)uiParent.gameObject == null))
+			{
+				fromScale = uiParent.transform.localScale;
+				toScale = Vector3.zero;
+				if ((UnityEngine.Object)currentInteractable != null)
+				{
+					currentInteractable.StopHover();
+				}
+				animationTime = 0f;
+			}
 		}
 
 		public void InteractableDestroyed()
@@ -78,12 +164,15 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Interactables
 
 		private void RefreshGlyphContainer()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A61A5) is corrupt (Mismatched instance parameter. Expecting an instance of MyGlyphDisplay, actually {'this' (function parameter, type Assets.Scripts.Inventory__Items__Pickups.Interactables.DetectInteractables)}) and cannot be created as IL.");
+			glyphContainer.SetAction("Interact");
+			t_interact.text = currentInteractable.GetInteractString();
 		}
 
 		public DetectInteractables()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A6290) is corrupt (Instance or field is null) and cannot be created as IL.");
+			interactableRange = 5f;
+			tagInteractable = "Interactable";
+			animateOverTime = 0.3f;
 		}
 	}
 }

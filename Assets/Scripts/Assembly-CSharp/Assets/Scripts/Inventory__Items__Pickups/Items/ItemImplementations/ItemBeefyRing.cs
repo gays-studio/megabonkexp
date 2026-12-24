@@ -1,15 +1,17 @@
 using System.Collections.Generic;
 using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemBeefyRing : ItemBase
 	{
-		private int maxHpPerStack;
+		private int maxHpPerStack = 10;
 
-		private float powerPerHpPerAmount;
+		private float powerPerHpPerAmount = 0.002f;
 
 		private int lastStoredMaxHp;
 
@@ -17,16 +19,37 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2283509) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.MaxHealth,
+				modifyType = EStatModifyType.Flat,
+				modification = maxHpPerStack * amount
+			});
+			nextUpdateTime = MyTime.time + 1f;
 		}
 
 		private void RefreshPower()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22835B5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			int combinedMaxHp = MyPlayer.Instance.inventory.playerHealth.GetCombinedMaxHp();
+			if (combinedMaxHp != lastStoredMaxHp)
+			{
+				SetStat(new StatModifier
+				{
+					stat = EStat.DamageMultiplier,
+					modifyType = EStatModifyType.Addition,
+					modification = (float)amount * ((float)combinedMaxHp * powerPerHpPerAmount)
+				});
+				lastStoredMaxHp = combinedMaxHp;
+			}
 		}
 
 		public override void Tick()
 		{
+			if (!(MyTime.time < nextUpdateTime))
+			{
+				nextUpdateTime = MyTime.time + 1f;
+				RefreshPower();
+			}
 		}
 
 		public override void Init()
@@ -52,17 +75,35 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228384D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return new Dictionary<string, object>
+			{
+				{
+					"stat1",
+					EnumUtility.EnumToReadable(EStat.DamageMultiplier) ?? ""
+				},
+				{
+					"stat2",
+					EnumUtility.EnumToReadable(EStat.MaxHealth) ?? ""
+				},
+				{
+					"value1",
+					$"+{powerPerHpPerAmount * 100f * 100f}%"
+				},
+				{
+					"value2",
+					$"{100}"
+				}
+			};
 		}
 	}
 }

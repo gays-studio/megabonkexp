@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Linq;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Spawning.New.Summoners;
 using Assets.Scripts.Game.Spawning.New.Timelines;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Game.Spawning.New
 {
@@ -24,7 +27,7 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		private int id;
 
-		private int currentTimelineEvent;
+		private int currentTimelineEvent = -1;
 
 		private StageTimeline timeline;
 
@@ -42,127 +45,258 @@ namespace Assets.Scripts.Game.Spawning.New
 
 		private float swarmOverAtTime;
 
-		private List<EEnemy> minibossPool;
+		private List<EEnemy> minibossPool = new List<EEnemy>();
 
 		private bool isFinalSwarmStarted;
 
-		private float bossDeadGracePeriod;
+		private float bossDeadGracePeriod = 10f;
 
 		private bool isFinalBossDead;
 
 		private bool areSummonersDestroyed;
 
-		public int minibossCount
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BE173) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			private set
-			{
-			}
-		}
+		public int minibossCount { get; private set; }
 
 		public SummonerController()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BB9F6) is corrupt (Instance or field is null) and cannot be created as IL.");
+			summoners = new List<BaseSummoner>();
+			timeline = MapController.currentStage.stageTimeline;
+			if (!MapController.IsFinalBossStage())
+			{
+				stageSummoner = new StageSummoner(id++, timeline.startEnemies);
+				specialSkeletonSummoner = new SpecialSkeletonSummoner(id++, new List<EEnemy>());
+				AddSummoner(stageSummoner);
+				AddSummoner(specialSkeletonSummoner);
+			}
+			InteractableBossSpawner.A_BossDefeated += OnBossDied;
 		}
 
 		public void Tick()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BC42B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!GameManager.Instance.IsPlaying())
+			{
+				return;
+			}
+			TickTimeline();
+			foreach (BaseSummoner summoner in summoners)
+			{
+				summoner.Tick();
+			}
 		}
 
 		public float GetMaxTimeLength()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BC84B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return timeline.GetStageTime();
 		}
 
 		private void TickTimeline()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BC56F) is corrupt (Instance or field is null) and cannot be created as IL.");
+			hadEventThisTick = false;
+			if (MyTime.stageTimer >= GetStageTimeMax() && !isFinalSwarmStarted)
+			{
+				StartFinalSwarm();
+			}
+			if (AreEventsDisabled() || MapController.IsFinalBossStage() || isFinalSwarmStarted || isFinalBossDead)
+			{
+				return;
+			}
+			if (swarmSummoner != null && MyTime.stageTimer >= swarmOverAtTime)
+			{
+				DestroySummoner(swarmSummoner);
+				swarmSummoner = null;
+			}
+			int num = currentTimelineEvent + 1;
+			if (num < timeline.events.Count && MyTime.stageTimer >= timeline.events[num].GetTimeSeconds())
+			{
+				StartEvent(num);
+				hadEventThisTick = true;
+			}
+			if (MyTime.stageTimer >= lastAddedNewEnemyTime + timeline.checkNewEnemyInterval)
+			{
+				TryAddNewEnemyCard();
+			}
 		}
 
 		public float GetStageTimeMax()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BCA32) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type Assets.Scripts.Game.Spawning.New.SummonerController)}) and cannot be created as IL.");
+			if (GameManager.Instance.HasEnteredBossRoom())
+			{
+				return 600f;
+			}
+			return timeline.GetStageTime();
 		}
 
 		private bool AreEventsDisabled()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BCCEB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsFinalBossStage())
+			{
+				return true;
+			}
+			return GameManager.Instance.HasEnteredBossRoom();
 		}
 
 		private void TryAddNewEnemyCard()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22BD1AF) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			lastAddedNewEnemyTime = Mathf.RoundToInt(MyTime.stageTimer);
+			if (CanAddNewEnemyCard() && stageSummoner.AddEnemyToPoolAndPickNewCard(null, out var selectedEnemy))
+			{
+				stageSummoner.SetWaveMode(new List<EEnemy> { selectedEnemy }, timeline.checkNewEnemyInterval * 0.5f);
+			}
 		}
 
 		public void StartEvent(int eventIndex)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BCF6E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			currentTimelineEvent = eventIndex;
+			TimelineEvent timelineEvent = timeline.events[eventIndex];
+			switch (timelineEvent.eTimelineEvent)
+			{
+				case ETimelineEvent.EAddEnemyCard:
+					throw new Exception("Not added yet");
+				case ETimelineEvent.EMiniBoss:
+					EventMiniboss(timelineEvent);
+					break;
+				case ETimelineEvent.ESwarm:
+					EventSwarm(timelineEvent);
+					break;
+			}
 		}
 
 		private void EventSwarm(TimelineEvent timelineEvent)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BD90A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			swarmSummoner = new SwarmSummoner(id++, timelineEvent.enemies);
+			AddSummoner(swarmSummoner);
+			stageSummoner.SetSlowmode(0f, timelineEvent.duration);
+			swarmOverAtTime = timelineEvent.GetTimeSeconds() + timelineEvent.duration - 1f;
+			A_SwarmStarted?.Invoke();
 		}
 
 		public void EventMiniboss(TimelineEvent timelineEvent)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BDB54) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (minibossPool.Count <= 0)
+			{
+				foreach (EEnemy miniboss in timeline.minibosses)
+				{
+					minibossPool.Add(miniboss);
+				}
+			}
+			int index = MyRandom.random.Next(0, minibossPool.Count);
+			EEnemy enemy = minibossPool[index];
+			minibossPool.RemoveAt(index);
+			EnemyData enemyData = DataManager.Instance.GetEnemyData(enemy);
+			int num = 1 + GameManager.Instance.bossCurses;
+			for (int i = 0; i < num; i++)
+			{
+				Vector3 vector = SpawnPositions.GetEnemySpawnPosition(null, 50, useDirectionBias: true, 15f);
+				if (vector == SpawnPositions.INVALID_POS)
+				{
+					vector = MyPlayer.Instance.transform.position;
+				}
+				if (EnemyManager.Instance.SpawnBoss(enemyData.enemyName, id, EEnemyFlag.SummonerMiniboss, vector) == null)
+				{
+					Debug.LogError("Boss is null, failed to spawn mini boss, NOT GOOD UH OHH FUCKkkk");
+				}
+			}
+			stageSummoner.SetSlowmode(0.25f, 20f);
+			minibossCount++;
+			A_MiniBoss?.Invoke();
 		}
 
 		private bool CanAddNewEnemyCard()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22BD334) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!hadEventThisTick && !isFinalSwarmStarted)
+			{
+				return swarmSummoner == null;
+			}
+			return false;
 		}
 
 		public bool IsFinalSwarm()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BE193) is corrupt (Return value is missing) and cannot be created as IL.");
+			return isFinalSwarmStarted;
 		}
 
 		private void StartFinalSwarm()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BCBAC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!isFinalSwarmStarted)
+			{
+				isFinalSwarmStarted = true;
+				TryStopSummoners();
+				finalSwarmSummoner = new SwarmSummoner(id++, new List<EEnemy> { EEnemy.Ghost });
+				AddSummoner(finalSwarmSummoner);
+				A_FinalSwarmStarted?.Invoke();
+			}
 		}
 
 		public void StopFinalSwarm()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BE3F7) is corrupt (Instance or field is null) and cannot be created as IL.");
+			isFinalSwarmStarted = false;
+			areSummonersDestroyed = false;
+			TryStopSummoners();
+			stageSummoner = new StageSummoner(id++, timeline.startEnemies);
+			AddSummoner(stageSummoner);
+			areSummonersDestroyed = false;
 		}
 
 		private void AddSummoner(BaseSummoner summoner)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22BC349) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			summoners.Add(summoner);
 		}
 
 		private void DestroySummoner(BaseSummoner summoner)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22BCDEC) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			summoners.Remove(summoner);
+			summoner.Cleanup();
 		}
 
 		public List<Enemy> SpawnStageBoss(Vector3 pos)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BE4DD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (stageSummoner != null)
+			{
+				stageSummoner.SetSlowmode(0.5f, 30f);
+			}
+			List<Enemy> list = new List<Enemy>();
+			int num = 1 + GameManager.Instance.bossCurses;
+			for (int i = 0; i < num; i++)
+			{
+				pos += VectorExtensions.XZVector(UnityEngine.Random.insideUnitSphere) * 7f;
+				Enemy item = EnemyManager.Instance.SpawnBoss(timeline.boss.enemyName, -1, EEnemyFlag.StageBoss, pos);
+				list.Add(item);
+			}
+			return list;
 		}
 
 		private void OnBossDied(bool isLastStage)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22BE7AB) is corrupt (Instance or field is null) and cannot be created as IL.");
+			TryStopSummoners();
+			isFinalBossDead = true;
+			if (MyTime.stageTimer < GetStageTimeMax() - bossDeadGracePeriod)
+			{
+				MyTime.stageTimer = GetStageTimeMax() - bossDeadGracePeriod;
+			}
 		}
 
 		private void TryStopSummoners()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22BE229) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (areSummonersDestroyed)
+			{
+				return;
+			}
+			areSummonersDestroyed = true;
+			foreach (BaseSummoner item in summoners.ToList())
+			{
+				DestroySummoner(item);
+			}
+			summoners = new List<BaseSummoner>();
 		}
 
 		public void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BE8AC) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			InteractableBossSpawner.A_BossDefeated -= OnBossDied;
+			BaseSummoner[] array = summoners.ToArray();
+			foreach (BaseSummoner summoner in array)
+			{
+				DestroySummoner(summoner);
+			}
 		}
 	}
 }

@@ -1,43 +1,58 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemFlappyFeathers : ItemBase
 	{
-		private float speedBoostPerAmount;
+		private float speedBoostPerAmount = 2.2f;
 
-		private float jumpHeightAdditionPerAmount;
+		private float jumpHeightAdditionPerAmount = 0.15f;
 
 		private float speedBoost;
 
-		private int extraJumpsPerAmount;
+		private int extraJumpsPerAmount = 1;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228DC9E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			SetStat(new StatModifier
+			{
+				stat = EStat.JumpHeight,
+				modifyType = EStatModifyType.Addition,
+				modification = (float)amount * jumpHeightAdditionPerAmount
+			});
+			SetStat(new StatModifier
+			{
+				stat = EStat.ExtraJumps,
+				modifyType = EStatModifyType.Flat,
+				modification = extraJumpsPerAmount * amount
+			});
+			speedBoost = (float)amount * speedBoostPerAmount;
 		}
 
 		private void OnJumped(PlayerMovement pm)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x228DD5A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Vector3 normalized = VectorExtensions.XZVector(pm.GetWishDir()).normalized;
+			pm.GetRb().velocity += normalized * speedBoost;
 		}
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228DF42) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerMovement.A_Jumped += OnJumped;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228E052) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerMovement.A_Jumped -= OnJumped;
 		}
 
-		public ItemFlappyFeathers(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemFlappyFeathers(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x228E10E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 
 		public override void Tick()
@@ -50,7 +65,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -59,12 +74,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x228E1DA) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.ExtraJumps) ?? "");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

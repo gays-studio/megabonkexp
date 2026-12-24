@@ -1,4 +1,7 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -17,22 +20,43 @@ namespace Assets.Scripts.UI.InGame.Rewards
 
 		public string GetName()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2215328) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return localizedName.GetLocalizedString();
 		}
 
 		public string GetDescription()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2215348) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return localizedDescription.GetLocalizedString();
 		}
 
 		public EncounterOffer[] GetOffers()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22153C0) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (encounterType == EEncounter.BalanceShrine)
+			{
+				return EncounterUtility.GetBalanceShrineOffers(2).ToArray();
+			}
+			if (encounterType == EEncounter.RandomStats)
+			{
+				EncounterOffer[] array = EncounterUtility.GetRandomStatOffers(3, ChargeShrine.lastRewardShrine.isGolden, useShrineStats: true).ToArray();
+				if (MyPlayer.Instance.inventory.itemInventory.GetItem(EItem.Wrench) is ItemWrench itemWrench)
+				{
+					EncounterOffer[] array2 = array;
+					for (int i = 0; i < array2.Length; i++)
+					{
+						EffectStat[] effects = array2[i].effects;
+						for (int j = 0; j < effects.Length; j++)
+						{
+							effects[j].statModifier.modification *= itemWrench.GetChargeRewardMultiplier();
+						}
+					}
+				}
+				return array;
+			}
+			return offers;
 		}
 
 		public bool HasRarity()
 		{
-			throw new AnalysisFailedException("An action of type EqualRegisterSetAction at (0x2215624) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return encounterType == EEncounter.RandomStats;
 		}
 	}
 }

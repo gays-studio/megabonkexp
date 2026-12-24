@@ -1,5 +1,4 @@
 using System;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Assets.Scripts.Objects
@@ -14,12 +13,18 @@ namespace Assets.Scripts.Objects
 
 		private void OnTriggerEnter(Collider c)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2249505) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (c.gameObject.CompareTag("MainCamera"))
+			{
+				A_FilterEnter?.Invoke(this);
+			}
 		}
 
 		private void OnTriggerExit(Collider c)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22495A5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (c.gameObject.CompareTag("MainCamera"))
+			{
+				A_FilterExit?.Invoke(this);
+			}
 		}
 	}
 }

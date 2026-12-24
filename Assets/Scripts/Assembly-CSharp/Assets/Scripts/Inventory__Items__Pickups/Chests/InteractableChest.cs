@@ -1,7 +1,14 @@
 using System;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory__Items__Pickups.Items;
+using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
+using Assets.Scripts.UI.Localization;
+using Assets.Scripts.Utility;
 using UnityEngine;
+using Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Chests
 {
@@ -31,87 +38,175 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Chests
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22A2011) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ChestWindowUi.A_Close += OnChestWindowClose;
 		}
 
 		private new void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x22A20E5) is corrupt (FieldRead is null) and cannot be created as IL.");
+			base.OnDestroy();
+			ChestWindowUi.A_Close -= OnChestWindowClose;
 		}
 
 		private new void Start()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A21E0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			base.Start();
+			if (ChallengesTracker.HasChallengeModifier("no_items"))
+			{
+				base.gameObject.SetActive(false);
+			}
+			if (chestType != EChest.FreeCrypt)
+			{
+				base.transform.Rotate(new Vector3(0f, 0f, UnityEngine.Random.Range(0, 360)));
+				base.transform.Rotate(new Vector3(UnityEngine.Random.Range(0f - rotation, rotation), UnityEngine.Random.Range(0f - rotation, rotation), UnityEngine.Random.Range(0f - rotation, rotation)));
+				icon.transform.rotation = Quaternion.LookRotation(Vector3.up);
+			}
 		}
 
 		public override bool Interact()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A239A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!CanAfford())
+			{
+				AlwaysUi.Instance.UiTextPopup.SetText(LocalizationUtility.GetLocalizedString("PopupText", "CANT_AFFORD"), new Vector3((float)UnityEngine.Device.Screen.width * 0.55f, (float)UnityEngine.Device.Screen.height * 0.55f, 0f), MyColorUtility.interactDisabledOutlineColor, 0.75f);
+				return false;
+			}
+			opening = true;
+			OpenChestImplementation();
+			if (chestType != EChest.Free && chestType != EChest.FreeCrypt)
+			{
+				A_ChestBought?.Invoke();
+			}
+			A_ChestOpened?.Invoke();
+			return true;
 		}
 
 		private void OpenChestImplementation()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A2645) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (SaveManager.Instance.config.cfGameSettings.skip_chest_animation == 1)
+			{
+				ChestUtility.OpenChestNoAnimation(chestType);
+				OnChestWindowClose();
+			}
+			else
+			{
+				UiManager.Instance.encounterWindows.AddEncounter(ChestUtility.ChestTypeToEncounter(chestType));
+			}
 		}
 
 		private void OnChestWindowClose()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A29AD) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!opening)
+			{
+				return;
+			}
+			if (MyPlayer.Instance.inventory.itemInventory.items.ContainsKey(EItem.Key))
+			{
+				float chance = ((ItemKey)MyPlayer.Instance.inventory.itemInventory.items[EItem.Key]).GetChance();
+				if (MyRandom.random.NextDouble() < (double)chance)
+				{
+					UnityEngine.Object.Instantiate(EffectManager.Instance.wuiFreeChest, base.transform.position + Vector3.up * 1.5f, Quaternion.identity);
+					UnityEngine.Object.Destroy(base.gameObject);
+					return;
+				}
+			}
+			MyPlayer.Instance.inventory.ChangeGold(-GetPrice());
+			if (chestType != EChest.Free && chestType != EChest.FreeCrypt)
+			{
+				MoneyUtility.IncreaseChestPrice();
+			}
+			UnityEngine.Object.Destroy(base.gameObject);
 		}
 
 		public override string GetInteractString()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A2FB1) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			bool flag = CanAfford();
+			int price = GetPrice();
+			if (flag)
+			{
+				return string.Format("{0}<sprite name=gold></color>", price);
+			}
+			return string.Format("<color=red>{0}<sprite name=gold></color>", price);
 		}
 
 		private void FixedUpdate()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A30A6) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!((UnityEngine.Object)detectInteractables == null))
+			{
+				if (!CanAfford())
+				{
+					isHoveringAndCantAfford = true;
+				}
+				if (isHoveringAndCantAfford && CanAfford())
+				{
+					isHoveringAndCantAfford = false;
+					RefreshInteractable();
+				}
+			}
 		}
 
 		public override Color GetColor()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A3126) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			if (!CanAfford())
+			{
+				return MyColorUtility.interactDisabledOutlineColor;
+			}
+			return MyColorUtility.interactOutlineColor;
 		}
 
 		private int GetPrice()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22A2ED6) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (chestType == EChest.Free || chestType == EChest.FreeCrypt)
+			{
+				return 0;
+			}
+			return MoneyUtility.GetChestPrice();
 		}
 
 		private bool CanAfford()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A2535) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return MyPlayer.Instance.inventory.gold >= (float)GetPrice();
 		}
 
 		public override bool ShowInDebug()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22A3543) is corrupt (Return value is missing) and cannot be created as IL.");
+			return isShownInDebug;
 		}
 
 		public override string GetDebugName()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22A35A7) is corrupt (Return value is missing) and cannot be created as IL.");
+			if (!isInCrypt)
+			{
+				return debugName;
+			}
+			return debugNameCrypt;
 		}
 
 		private void OnDisable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A35E8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ShowInDebug() && !opening)
+			{
+				BaseInteractable.A_DebugDisable?.Invoke(GetDebugName());
+			}
 		}
 
 		public override bool CanInteract()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22A3690) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			if (ChallengesTracker.HasChallengeModifier("no_items"))
+			{
+				return false;
+			}
+			return base.CanInteract();
 		}
 
 		public InteractableChest()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A36B0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			rotation = 10f;
+			isShownInDebug = true;
 		}
 
 		static InteractableChest()
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x22A3724) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			debugName = "Chests";
+			debugNameCrypt = "Crypt Chests";
 		}
 	}
 }

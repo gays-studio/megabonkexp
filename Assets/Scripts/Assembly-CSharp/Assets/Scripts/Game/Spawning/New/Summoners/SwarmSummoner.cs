@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Utility;
+using UnityEngine;
 
 namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
 	public class SwarmSummoner : BaseSummoner
 	{
-		private List<EEnemy> finalSwarmEnemies;
+		private List<EEnemy> finalSwarmEnemies = new List<EEnemy> { EEnemy.Ghost };
 
 		public const float swarmSummonInterval = 0.5f;
 
@@ -15,11 +19,11 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		private bool hasSwappedEnemy;
 
-		private List<Enemy> spawnedEnemies;
+		private List<Enemy> spawnedEnemies = new List<Enemy>();
 
-		private float swarmHpMultiplier;
+		private float swarmHpMultiplier = 1.3f;
 
-		private float swarmSpeedMultiplier;
+		private float swarmSpeedMultiplier = 1.2f;
 
 		protected override void Init()
 		{
@@ -27,22 +31,49 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override void TickExtra()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22C01DC) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!hasSwappedEnemy)
+			{
+				if (MyTime.finalSwarmTimer > 60f && ghostTier == 0)
+				{
+					GenerateCardsForSummoner(new List<EEnemy> { EEnemy.GreaterGhost });
+					ghostTier = 1;
+				}
+				if (MyTime.finalSwarmTimer > 360f && ghostTier == 1)
+				{
+					GenerateCardsForSummoner(new List<EEnemy> { EEnemy.GhostPurple });
+					ghostTier = 2;
+				}
+				if (MyTime.finalSwarmTimer > 720f && ghostTier == 2)
+				{
+					GenerateCardsForSummoner(new List<EEnemy> { EEnemy.GhostRed });
+					ghostTier = 3;
+				}
+			}
 		}
 
 		protected override List<EEnemy> GetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C055B) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type Assets.Scripts.Game.Spawning.New.Summoners.SwarmSummoner)}) and cannot be created as IL.");
+			if (GameManager.Instance.IsFinalSwarm())
+			{
+				return finalSwarmEnemies;
+			}
+			return currentEnemies;
 		}
 
 		public override float GetSummonInterval()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22C0588) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.UnknownGlobalAddr) and cannot be created as IL.");
+			return swarmSummonInterval;
 		}
 
 		public override float GetBaseCreditsPerSecond()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C060E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			float num = 0f;
+			foreach (EEnemy currentEnemy in currentEnemies)
+			{
+				num += DataManager.Instance.GetEnemyData(currentEnemy).creditCost;
+			}
+			float num2 = num / (float)currentEnemies.Count;
+			return (float)GetNumTargetEnemies() * num2 * 0.05f;
 		}
 
 		public override float GetInitialCredits()
@@ -52,7 +83,14 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		public override int GetNumTargetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C0829) is corrupt (Mismatched instance parameter. Expecting an instance of GameManager, actually {'this' (function parameter, type Assets.Scripts.Game.Spawning.New.Summoners.SwarmSummoner)}) and cannot be created as IL.");
+			if (GameManager.Instance.IsFinalSwarm())
+			{
+				float num = Mathf.Clamp(MyTime.finalSwarmTimer * 2.5f, 0f, EnemyManager.Instance.GetNumMaxEnemies()) + 50f;
+				return Mathf.RoundToInt(GetMultiplier() * num);
+			}
+			int stageIndex = MapController.GetStageIndex();
+			float stat = PlayerStats.GetStat(EStat.Difficulty);
+			return Mathf.RoundToInt((float)(240 + 65 * stageIndex) * (1f + stat));
 		}
 
 		protected override bool UseDirectionBias()
@@ -62,17 +100,46 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		public override List<Enemy> SpendCredits(bool useWeights = true)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22C0BBB) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			spawnedEnemies.Clear();
+			if (EnemyManager.Instance.HasMaxEnemies())
+			{
+				return spawnedEnemies;
+			}
+			int num = 0;
+			while (credits > 0f && enemiesThisSecond < 500)
+			{
+				EnemyCard randomCard = GetRandomCard(useWeights);
+				if (randomCard == null)
+				{
+					break;
+				}
+				credits -= randomCard.cost;
+				EEnemyFlag flag = randomCard.isElite ? EEnemyFlag.Elite : EEnemyFlag.None;
+				Enemy enemy = EnemyManager.Instance.SpawnEnemy(randomCard.enemy, id, forceSpawn: false, flag, UseDirectionBias());
+				if (enemy == null)
+				{
+					break;
+				}
+				enemy.SetSpeedMultiplier(swarmSpeedMultiplier);
+				enemy.SetSwarmMultiplierHp(swarmHpMultiplier);
+				spawnedEnemies.Add(enemy);
+				enemiesThisSecond++;
+				num++;
+				if (num >= 200)
+				{
+					break;
+				}
+			}
+			return spawnedEnemies;
 		}
 
 		protected override bool ForceSpawn()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public SwarmSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BE086) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 	}
 }

@@ -1,4 +1,5 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Menu.Shop.Rank
@@ -13,7 +14,12 @@ namespace Assets.Scripts.Menu.Shop.Rank
 
 		public static void GetRankTextures(int rank, out Texture frame, out Texture rankIcon, out Color rankColor, out Color frameColor)
 		{
-			throw new AnalysisFailedException("An action of type FieldToLocalAction at (0x220F0C1) is corrupt (FieldRead is null) and cannot be created as IL.");
+			rank = Mathf.Clamp(rank, 0, 240);
+			int num = rank % IconManager.Instance.rankIcons.Length;
+			rankIcon = IconManager.Instance.rankIcons[num];
+			frame = IconManager.Instance.rankFrameIcon;
+			frameColor = MyColorUtility.GetRankColor(rank);
+			rankColor = Color.Lerp(frameColor, Color.white, 0.6f);
 		}
 	}
 }

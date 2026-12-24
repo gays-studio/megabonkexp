@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Actors.Enemies;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Game.Spawning
 {
@@ -14,25 +13,24 @@ namespace Assets.Scripts.Game.Spawning
 
 		public List<EnemyData> enemyDatas;
 
-		public int waveTime;
+		public int waveTime = 60;
 
-		public int minNumEnemies;
+		public int minNumEnemies = 50;
 
-		public float spawnInterval;
+		public float spawnInterval = 5f;
 
 		public override string ToString()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B57D0) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (4)) and cannot be created as IL.");
+			return string.Format("{0} | waveTime: {1} | minNumEnemies: {2}", eWaveType, waveTime, minNumEnemies);
 		}
 
 		public float EnemiesPerSecond()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22B57FA) is corrupt (Return value is missing) and cannot be created as IL.");
+			return (float)minNumEnemies / spawnInterval;
 		}
 
 		public EnemyWave()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22B580E) is corrupt (Instance or field is null) and cannot be created as IL.");
 		}
 	}
 }

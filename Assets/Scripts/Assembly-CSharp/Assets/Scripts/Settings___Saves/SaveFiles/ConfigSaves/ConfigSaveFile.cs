@@ -2,7 +2,6 @@ using System;
 using Assets.Scripts.Saves___Serialization.SaveFiles.Configs;
 using Assets.Scripts.Saves___Serialization.SaveFiles.Configs.ConfigSettingsTypes;
 using Assets.Scripts.Settings___Saves.SaveFiles.ConfigSettingsTypes;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Settings___Saves.SaveFiles.ConfigSaves
 {
@@ -31,12 +30,20 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles.ConfigSaves
 
 		public void Init()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2229CD8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			preferences.Init();
 		}
 
 		public ConfigSaveFile()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x222A547) is corrupt (Instance or field is null) and cannot be created as IL.");
+			settingsVersion = 2;
+			cfGameSettings = new CFGameSettings();
+			cfVideoSettings = new CFVideoSettings();
+			cfAudioSettings = new CFAudioSettings();
+			cfControlSettings = new CFControlSettings();
+			cfVisualsSettings = new CFVisualsSettings();
+			cfOtherSettings = new CFOtherSettings();
+			otherSettings = new ConfigSettingsExtra();
+			preferences = new Preferences();
 		}
 	}
 }

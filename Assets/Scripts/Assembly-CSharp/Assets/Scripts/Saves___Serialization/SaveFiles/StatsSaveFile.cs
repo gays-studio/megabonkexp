@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Saves___Serialization.Progression;
 using Assets.Scripts.Saves___Serialization.Progression.Stats;
-using Cpp2IlInjected;
 
 namespace Assets.Scripts.Saves___Serialization.SaveFiles
 {
@@ -18,12 +17,27 @@ namespace Assets.Scripts.Saves___Serialization.SaveFiles
 
 		public void Init()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x222C6E6) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			foreach (EMyStat value in Enum.GetValues(typeof(EMyStat)))
+			{
+				if (!stats.ContainsKey(value.ToString()))
+				{
+					stats.Add(value.ToString(), new MyStat(value.ToString(), 0f));
+				}
+			}
+			foreach (ESpeedrunTime value2 in Enum.GetValues(typeof(ESpeedrunTime)))
+			{
+				if (!times.ContainsKey(value2))
+				{
+					times.Add(value2, 0f);
+				}
+			}
 		}
 
 		public StatsSaveFile()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x222CF59) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			stats = new Dictionary<string, MyStat>();
+			enemyLogs = new Dictionary<EEnemy, EnemyLog>();
+			times = new Dictionary<ESpeedrunTime, float>();
 		}
 	}
 }

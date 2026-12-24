@@ -1,29 +1,30 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
-using Cpp2IlInjected;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 {
 	public class ItemKey : ItemBase
 	{
-		private float chancePerStack;
+		private float chancePerStack = 0.1f;
 
-		private float currentChance;
+		private float currentChance = 0.1f;
 
 		protected override void OnInitOrAmountChanged()
 		{
-			throw new AnalysisFailedException("An action of type MultiplyRegByFieldAction at (0x2297BE9) is corrupt (FieldRead was null) and cannot be created as IL.");
+			currentChance = (float)amount * chancePerStack;
+			currentChance = StatScaling.HyperbolicScaling(currentChance, 1f, 1f);
 		}
 
 		public float GetChance()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2297C15) is corrupt (Return value is missing) and cannot be created as IL.");
+			return currentChance;
 		}
 
-		public ItemKey(ItemInventory itemInventoryRef) : base(itemInventoryRef)
+		public ItemKey(ItemInventory itemInventoryRef)
+			: base(itemInventoryRef)
 		{
-			//IL_0009: Expected O, but got I4
 		}
 
 		public override void Init()
@@ -44,7 +45,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasPreAttackProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override void ProcOnHitEffects(DamageContainer dc)
@@ -53,12 +54,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations
 
 		public override bool HasOnHitEffectProc()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2297D20) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("value1", $"+{chancePerStack * 100f}%");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 	}
 }

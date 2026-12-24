@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -15,21 +14,37 @@ namespace Rewired.Integration.UnityUI
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21E04E3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _alwaysUpdate;
 			}
 			set
 			{
+				_alwaysUpdate = value;
 			}
 		}
 
 		protected override void Update()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E053A) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (_alwaysUpdate)
+			{
+				EventSystem current = EventSystem.current;
+				if (current != this)
+				{
+					EventSystem.current = this;
+				}
+				base.Update();
+				if (current != this)
+				{
+					EventSystem.current = current;
+				}
+			}
+			else
+			{
+				base.Update();
+			}
 		}
 
 		public RewiredEventSystem()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21E06EE) is corrupt (One of the arguments is null) and cannot be created as IL.");
 		}
 	}
 }

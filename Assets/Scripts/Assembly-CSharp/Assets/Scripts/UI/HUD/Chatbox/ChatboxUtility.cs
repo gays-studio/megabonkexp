@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
-using Cpp2IlInjected;
+using Unity.VisualScripting;
+using UnityEngine;
 
 namespace Assets.Scripts.UI.HUD.Chatbox
 {
@@ -13,27 +14,46 @@ namespace Assets.Scripts.UI.HUD.Chatbox
 
 		public static string ColorPlayerName(ulong steamId)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x221887A) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			return steamId.ToString();
 		}
 
 		public static string SanitizePlayerName(string name)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22188F5) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			string text = RemoveRichEmbedding(name);
+			if (string.IsNullOrWhiteSpace(text))
+			{
+				text = $"Gamer#{UnityEngine.Random.Range(0, 9999)}";
+			}
+			if (text.Length > maxNameLength)
+			{
+				text.Truncate(maxNameLength, "");
+			}
+			return text;
 		}
 
 		public static string SanitizeString(string input)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x2218AE3) is corrupt (Return value is missing) and cannot be created as IL.");
+			return input;
 		}
 
 		public static string RemoveRichEmbedding(string text)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2218A21) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (rich.IsMatch(text))
+			{
+				return rich.Replace(text, string.Empty);
+			}
+			return text;
 		}
 
 		static ChatboxUtility()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2218C1E) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			rich = new Regex("<[^>]*>");
+			maxNameLength = 20;
+			censoredWords = new string[17]
+			{
+				"cock", "cunt", "dick", "dyke", "fag", "faggot", "fagg", "fuck", "homo", "jizz",
+				"nigger", "n1gger", "nlgger", "nigg3r", "nigga", "n1gga", "queer"
+			};
 		}
 	}
 }

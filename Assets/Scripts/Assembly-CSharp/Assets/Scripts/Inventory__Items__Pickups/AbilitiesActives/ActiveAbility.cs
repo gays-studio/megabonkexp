@@ -1,4 +1,4 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesActives
 {
@@ -8,14 +8,18 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesActives
 
 		public void Use()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22B4CAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (IsReady())
+			{
+				readyAtTime = MyTime.time + GetCooldown();
+				UseImplementation();
+			}
 		}
 
 		public abstract void Tick();
 
 		private bool IsReady()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22B4DD8) is corrupt (Return value is missing) and cannot be created as IL.");
+			return MyTime.time >= readyAtTime;
 		}
 
 		public abstract void Init();

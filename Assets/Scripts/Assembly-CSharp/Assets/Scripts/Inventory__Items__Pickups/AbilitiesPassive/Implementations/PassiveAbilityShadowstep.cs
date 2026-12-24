@@ -1,6 +1,11 @@
+using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Combat;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.Localization;
+using Inventory__Items__Pickups.Xp_and_Levels;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementations
@@ -15,12 +20,14 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B0B17) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp += OnLevelup;
+			PlayerHealth.A_Evaded += OnEvade;
 		}
 
 		public override void Cleanup()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B0D57) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			PlayerXp.A_LevelUp -= OnLevelup;
+			PlayerHealth.A_Evaded -= OnEvade;
 		}
 
 		public override void Tick()
@@ -29,12 +36,24 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		private void OnLevelup(int level)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B0F40) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			StatModifier statModifier = new StatModifier
+			{
+				modification = (float)level * evadePerLevel,
+				stat = EStat.Evasion,
+				modifyType = EStatModifyType.Flat
+			};
+			SetStat(statModifier);
 		}
 
 		private void OnEvade(Enemy enemy)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22B0FEE) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (2)) and cannot be created as IL.");
+			if (!(enemy == null))
+			{
+				reuseDc.Reuse(0.1f, "Shadowstep");
+				reuseDc.enemy = enemy;
+				DamageUtility.ApplyExecute(reuseDc);
+				enemy.DamageFromPlayerOther(reuseDc);
+			}
 		}
 
 		public override EPassive GetPassiveType()
@@ -44,12 +63,17 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive.Implementati
 
 		public override string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22B1215) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("stat1", EnumUtility.EnumToReadable(EStat.Evasion) ?? "");
+			dictionary.Add("value1", $"{evadePerLevel * 100f}%");
+			dictionary.Add("Execute", LocalizationUtility.GetLocalizedString("DamageSources", EDamageEffect.Execute.ToString()) ?? "");
+			return localizedString.GetLocalizedString(dictionary);
 		}
 
 		public PassiveAbilityShadowstep()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A893F) is corrupt (Instance or field is null) and cannot be created as IL.");
+			evadePerLevel = 0.005f;
+			reuseDc = new DamageContainer(0.1f, "Shadowstep");
 		}
 	}
 }

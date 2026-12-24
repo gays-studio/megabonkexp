@@ -1,5 +1,5 @@
 using System;
-using Cpp2IlInjected;
+using Assets.Scripts.Utility;
 using UnityEngine;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Interactables
@@ -18,21 +18,38 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Interactables
 
 		private void Awake()
 		{
+			readyForPickupTime = MyTime.time + delay;
 		}
 
 		private void OnTriggerStay(Collider other)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x22A52CA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (CanPickup() && other.gameObject.layer == LayerMask.NameToLayer("Player"))
+			{
+				if (SaveManager.Instance.config.cfGameSettings.skip_chest_animation == 1)
+				{
+					ChestUtility.OpenChestNoAnimation(chestType);
+				}
+				else
+				{
+					UiManager.Instance.encounterWindows.AddEncounter(ChestUtility.ChestTypeToEncounter(chestType));
+				}
+				base.gameObject.SetActive(false);
+				A_Open?.Invoke();
+			}
 		}
 
 		private bool CanPickup()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22A5557) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (pickedup)
+			{
+				return false;
+			}
+			return MyTime.time > readyForPickupTime;
 		}
 
 		public OpenChest()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22A55A0) is corrupt (Instance or field is null) and cannot be created as IL.");
+			delay = 0.6f;
 		}
 	}
 }

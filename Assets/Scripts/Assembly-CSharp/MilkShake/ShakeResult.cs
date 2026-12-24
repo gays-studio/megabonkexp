@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace MilkShake
@@ -11,7 +10,10 @@ namespace MilkShake
 
 		public static ShakeResult operator +(ShakeResult a, ShakeResult b)
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x220314A) is corrupt (Return value is missing) and cannot be created as IL.");
+			ShakeResult result = default(ShakeResult);
+			result.PositionShake = a.PositionShake + b.PositionShake;
+			result.RotationShake = a.RotationShake + b.RotationShake;
+			return result;
 		}
 	}
 }

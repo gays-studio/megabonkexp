@@ -1,40 +1,75 @@
 using System.Collections.Generic;
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Managers;
+using Assets.Scripts._Data.MapsAndStages;
 using UnityEngine;
 
 namespace Assets.Scripts.Game.Spawning.New.Summoners
 {
 	public class ChallengeSummoner : BaseSummoner
 	{
-		private List<EEnemy> enemyPool;
+		private List<EEnemy> enemyPool = new List<EEnemy>();
 
 		private Vector3 pos;
 
 		public ChallengeSummoner(int id, List<EEnemy> defaultEnemies) : base(id, defaultEnemies)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BECE2) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
 		}
 
 		protected override void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BEDF5) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			enemyPool = new List<EEnemy>();
+			int stageIndex = MapController.GetStageIndex();
+			EMap eMap = MapController.currentMap.eMap;
+			float num = GetInitialCredits() * 0.5f;
+			List<EEnemy> list = new List<EEnemy>();
+			foreach (EnemyData unsortedEnemy in DataManager.Instance.unsortedEnemies)
+			{
+				if ((unsortedEnemy.maps & eMap) == eMap && unsortedEnemy.minStage <= stageIndex && unsortedEnemy.creditCost <= num)
+				{
+					list.Add(unsortedEnemy.enemyName);
+				}
+			}
+			enemyPool.Add(list[UnityEngine.Random.Range(0, list.Count)]);
 		}
 
 		public List<Enemy> SpawnEnemies(bool onlyElites, Vector3 position)
 		{
-			throw new AnalysisFailedException("No IL was generated.");
+			pos = position;
+			return SpendCredits(!onlyElites);
 		}
 
 		public override List<Enemy> SpendCredits(bool useWeights = true)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22BF289) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			List<Enemy> list = new List<Enemy>();
+			while (credits > 0f)
+			{
+				EnemyCard randomCard = GetRandomCard(useWeights);
+				if (randomCard == null)
+				{
+					break;
+				}
+				credits -= randomCard.cost;
+				Vector3 enemySpawnPositionAroundPoint = SpawnPositions.GetEnemySpawnPositionAroundPoint(pos, 0f, 8f);
+				if (enemySpawnPositionAroundPoint == SpawnPositions.INVALID_POS)
+				{
+					enemySpawnPositionAroundPoint = pos;
+				}
+				EEnemyFlag eEnemyFlag = EEnemyFlag.Challenge;
+				if (randomCard.isElite)
+				{
+					eEnemyFlag |= EEnemyFlag.Elite;
+				}
+				Enemy item = EnemyManager.Instance.SpawnEnemy(randomCard.enemy, enemySpawnPositionAroundPoint, id, forceSpawn: true, eEnemyFlag);
+				list.Add(item);
+			}
+			return list;
 		}
 
 		protected override List<EEnemy> GetEnemies()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22BF4E4) is corrupt (Return value is missing) and cannot be created as IL.");
+			return enemyPool;
 		}
 
 		public override float GetSummonInterval()
@@ -49,7 +84,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		public override float GetInitialCredits()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22BF533) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			return EnemyManager.Instance.summonerController.stageSummoner.GetBaseCreditsPerSecondUncapped() * UnityEngine.Random.Range(3f, 5f);
 		}
 
 		public override int GetNumTargetEnemies()
@@ -59,7 +94,7 @@ namespace Assets.Scripts.Game.Spawning.New.Summoners
 
 		protected override bool UseDirectionBias()
 		{
-			return 0 != 0;
+			return false;
 		}
 
 		protected override bool ForceSpawn()

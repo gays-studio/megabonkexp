@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Menu.Shop;
-using Cpp2IlInjected;
 using UnityEngine.Localization;
 
 namespace Assets.Scripts.Inventory__Items__Pickups.Items
@@ -16,7 +15,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		private ItemInventory itemInventoryRef;
 
-		public Dictionary<EStat, StatModifiersContainer> statModifiers;
+		public Dictionary<EStat, StatModifiersContainer> statModifiers = new Dictionary<EStat, StatModifiersContainer>();
 
 		public static Action<ItemBase> A_ItemAdded;
 
@@ -24,20 +23,34 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		protected ItemBase(ItemInventory itemInventoryRef)
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x227DA8D) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			this.itemInventoryRef = itemInventoryRef;
 		}
 
 		protected void SetStat(StatModifier statModifier)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227DB36) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (itemInventoryRef != null)
+			{
+				if (!statModifiers.ContainsKey(statModifier.stat))
+				{
+					statModifiers.Add(statModifier.stat, new StatModifiersContainer());
+				}
+				statModifiers[statModifier.stat].SetModifier(statModifier);
+				itemInventoryRef.StatWasModified(statModifier.stat);
+			}
 		}
 
 		public void AddAmount()
 		{
+			amount++;
+			OnInitOrAmountChanged();
+			A_ItemAdded?.Invoke(this);
 		}
 
 		public void RemoveAmount()
 		{
+			amount--;
+			OnInitOrAmountChanged();
+			A_ItemRemoved?.Invoke(this);
 		}
 
 		public abstract void Init();
@@ -62,12 +75,17 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Items
 
 		protected virtual Dictionary<string, object> GetLocalizationKeys()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x227DF12) is corrupt (Return value has a type of System.Int32, expecting an object of type System.Collections.Generic.Dictionary`2<System.String, System.Object>) and cannot be created as IL.");
+			return null;
 		}
 
 		public virtual string GetDescription(LocalizedString localizedString)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x227DF69) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			Dictionary<string, object> localizationKeys = GetLocalizationKeys();
+			if (localizationKeys != null && localizationKeys.Count > 0)
+			{
+				return localizedString.GetLocalizedString(localizationKeys);
+			}
+			return localizedString.GetLocalizedString();
 		}
 	}
 }

@@ -1,7 +1,8 @@
-using System.Runtime.CompilerServices;
 using Assets.Scripts.Actors;
 using Assets.Scripts.Actors.Enemies;
-using Cpp2IlInjected;
+using Assets.Scripts.Inventory.Stats;
+using Assets.Scripts.Menu.Shop;
+using UnityEngine;
 
 namespace Assets.Scripts.Game.Combat.EnemyDebuffs
 {
@@ -9,18 +10,7 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs
 	{
 		protected Enemy enemy;
 
-		public int ticksLeft
-		{
-			[CompilerGenerated]
-			get
-			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x22E28E3) is corrupt (Return value is missing) and cannot be created as IL.");
-			}
-			[CompilerGenerated]
-			protected set
-			{
-			}
-		}
+		public int ticksLeft { get; protected set; }
 
 		public EnemyDebuff()
 		{
@@ -28,36 +18,47 @@ namespace Assets.Scripts.Game.Combat.EnemyDebuffs
 
 		public void Set(Enemy enemy, DamageContainer dc, float duration, int stacks = 1)
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E216E) is corrupt (Instance or field is null) and cannot be created as IL.");
+			ticksLeft = 0;
+			this.enemy = enemy;
+			Refresh(duration, stacks);
+			OnAdded();
 		}
 
 		public virtual void Tick()
 		{
+			MyTick();
+			ticksLeft--;
 		}
 
 		public bool IsDone()
 		{
-			throw new AnalysisFailedException("An action of type LessThanOrEqualRegisterSetAction at (0x22E2994) is corrupt (Missing a comparison argument) and cannot be created as IL.");
+			return ticksLeft <= 0;
 		}
 
 		public void Refresh(float duration, int stacks)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E2934) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			AddStacks(stacks);
+			if (GetTicks(duration) > ticksLeft)
+			{
+				RefreshTimeout(duration);
+			}
+			OnRefresh();
 		}
 
 		private int GetTicks(float duration)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E29FD) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			return Mathf.RoundToInt((float)DebuffUtility.debuffTicksPerSecond * duration * PlayerStats.GetStat(EStat.DurationMultiplier));
 		}
 
 		private void RefreshTimeout(float duration)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22E2B34) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			ticksLeft = GetTicks(duration);
 		}
 
 		public void ResetState()
 		{
-			throw new AnalysisFailedException("An action of type ImmediateToFieldAction at (0x22E2710) is corrupt (Instance or field is null) and cannot be created as IL.");
+			ticksLeft = 0;
+			OnResetState();
 		}
 
 		public abstract void AddStacks(int numStacks);

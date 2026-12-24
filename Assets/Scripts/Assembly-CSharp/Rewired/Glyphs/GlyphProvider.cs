@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
+using System.Text;
 using Rewired.Interfaces;
+using Rewired.Utils;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -26,11 +27,15 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ED2C3) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _prefetch;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ED2FE) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+				_prefetch = value;
+				if (isActiveAndEnabled && ReInput.isReady && ReInput.glyphs.glyphProvider == this)
+				{
+					ReInput.glyphs.prefetch = value;
+				}
 			}
 		}
 
@@ -38,11 +43,12 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ED414) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphSetCollections;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21ED424) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphSetCollections = value;
+				Reload();
 			}
 		}
 
@@ -50,18 +56,26 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21ED594) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphs;
 			}
 		}
 
 		protected virtual void OnEnable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfNonZeroOrNonNullAction at (0x21ED5A8) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!_initialized)
+			{
+				Initialize();
+			}
+			TrySetGlyphProvider();
 		}
 
 		protected virtual void OnDisable()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21ED606) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (ReInput.isReady && ReInput.glyphs.glyphProvider == this)
+			{
+				ReInput.glyphs.glyphProvider = null;
+			}
+			ReInput.InitializedEvent -= TrySetGlyphProvider;
 		}
 
 		protected virtual void Update()
@@ -70,27 +84,100 @@ namespace Rewired.Glyphs
 
 		protected virtual void TrySetGlyphProvider()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21ED7FE) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			ReInput.InitializedEvent -= TrySetGlyphProvider;
+			ReInput.InitializedEvent += TrySetGlyphProvider;
+			if (ReInput.isReady)
+			{
+				if (!UnityTools.IsNullOrDestroyed(ReInput.glyphs.glyphProvider))
+				{
+					Debug.LogWarning("Rewired: A glyph provider is already set. Only one glyph provider can exist at a time.");
+					return;
+				}
+				ReInput.glyphs.glyphProvider = this;
+				ReInput.glyphs.prefetch = _prefetch;
+			}
 		}
 
 		protected virtual bool Initialize()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EDAAA) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			_initialized = false;
+			if (_glyphSetCollections == null)
+			{
+				return false;
+			}
+			_glyphs.Clear();
+			StringBuilder stringBuilder = new StringBuilder();
+			for (int i = 0; i < _glyphSetCollections.Count; i++)
+			{
+				GlyphSetCollection glyphSetCollection = _glyphSetCollections[i];
+				if (glyphSetCollection == null)
+				{
+					continue;
+				}
+				foreach (GlyphSet item in glyphSetCollection.IterateSetsRecursively())
+				{
+					if (item == null || item.baseKeys == null)
+					{
+						continue;
+					}
+					int num = item.baseKeys.Length;
+					for (int j = 0; j < num; j++)
+					{
+						if (string.IsNullOrEmpty(item.baseKeys[j]))
+						{
+							continue;
+						}
+						int glyphCount = item.glyphCount;
+						for (int k = 0; k < glyphCount; k++)
+						{
+							GlyphSet.EntryBase entry = item.GetEntry(k);
+							if (entry == null || string.IsNullOrEmpty(entry.key) || entry.GetValue() == null)
+							{
+								continue;
+							}
+							stringBuilder.Append(item.baseKeys[j]);
+							stringBuilder.Append('/');
+							stringBuilder.Append(entry.key);
+							string key = stringBuilder.ToString();
+							stringBuilder.Length = 0;
+							if (_glyphs.ContainsKey(key))
+							{
+								Debug.LogError("Rewired: Duplicate glyph key found: " + key);
+							}
+							else
+							{
+								_glyphs.Add(key, entry.GetValue());
+							}
+						}
+					}
+				}
+			}
+			_initialized = true;
+			return true;
 		}
 
 		public void Reload()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21ED47B) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			Initialize();
+			if (isActiveAndEnabled && ReInput.isReady && ReInput.glyphs.glyphProvider == this)
+			{
+				ReInput.glyphs.Reload();
+			}
 		}
 
 		bool IGlyphProvider.TryGetGlyph(string key, out object result)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21EE37E) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (!_initialized)
+			{
+				result = null;
+				return false;
+			}
+			return _glyphs.TryGetValue(key, out result);
 		}
 
 		public GlyphProvider()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x21EE409) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			_glyphs = new Dictionary<string, object>();
 		}
 	}
 }

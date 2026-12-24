@@ -1,4 +1,7 @@
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning.New;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Managers;
+using Steamworks;
 
 namespace Assets.Scripts.Steam
 {
@@ -6,47 +9,68 @@ namespace Assets.Scripts.Steam
 	{
 		public static void Init()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x2224028) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted += OnStageStarted;
+			PlayerHealth.A_Died += OnPlayerDied;
+			InteractableBossSpawner.A_BossSpawned += OnBossSpawned;
+			SummonerController.A_MiniBoss += OnMiniBoss;
+			SummonerController.A_SwarmStarted += OnSwarmStarted;
+			SummonerController.A_FinalSwarmStarted += OnFinalSwarmStarted;
+			MainMenu.A_MenuOpened += OnMainMenu;
+			OnMainMenu();
 		}
 
 		public static void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x22244C8) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			GameManager.A_StageStarted -= OnStageStarted;
+			PlayerHealth.A_Died -= OnPlayerDied;
+			InteractableBossSpawner.A_BossSpawned -= OnBossSpawned;
+			SummonerController.A_MiniBoss -= OnMiniBoss;
+			SummonerController.A_SwarmStarted -= OnSwarmStarted;
+			SummonerController.A_FinalSwarmStarted -= OnFinalSwarmStarted;
+			MainMenu.A_MenuOpened -= OnMainMenu;
 		}
 
 		private static void OnStageStarted()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x22248A7) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (MapController.IsFirstStage())
+			{
+				SteamTimeline.SetTimelineGameMode(ETimelineGameMode.k_ETimelineGameMode_Playing);
+				SteamTimeline.AddTimelineEvent("steam_bolt", "Run Started", "A new run has been started (" + MapController.currentMap.GetName() + ")", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
+			}
+			else
+			{
+				SteamTimeline.AddTimelineEvent("steam_flag", $"Next Stage ({MapController.GetStageIndex() + 1})", $"Teleported to next stage (Stage {MapController.GetStageIndex() + 1})", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
+			}
 		}
 
 		private static void OnPlayerDied()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2224C28) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (7)) and cannot be created as IL.");
+			SteamTimeline.AddTimelineEvent("steam_death", "Run Ended", "The run is over", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
 		}
 
 		public static void OnMainMenu()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22243E7) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			SteamTimeline.SetTimelineGameMode(ETimelineGameMode.k_ETimelineGameMode_Menus);
 		}
 
 		private static void OnBossSpawned()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2224C98) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (7)) and cannot be created as IL.");
+			SteamTimeline.AddTimelineEvent("steam_attack", "Boss", "A boss has appeared", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
 		}
 
 		private static void OnMiniBoss()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2224D08) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (7)) and cannot be created as IL.");
+			SteamTimeline.AddTimelineEvent("steam_attack", "Mini Boss", "A miniboss has appeared", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
 		}
 
 		private static void OnSwarmStarted()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2224D78) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (7)) and cannot be created as IL.");
+			SteamTimeline.AddTimelineEvent("steam_caution", "Swarm", "A swarm has started", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
 		}
 
 		private static void OnFinalSwarmStarted()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2224DE8) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (7)) and cannot be created as IL.");
+			SteamTimeline.AddTimelineEvent("steam_caution", "Final Swarm", "The final swarm has started", 0u, 0f, 0f, ETimelineEventClipPriority.k_ETimelineEventClipPriority_Standard);
 		}
 	}
 }

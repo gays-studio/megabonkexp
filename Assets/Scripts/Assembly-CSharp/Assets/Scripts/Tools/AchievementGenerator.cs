@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Assets.Scripts.Saves___Serialization.Progression;
 using Assets.Scripts._Data;
 using Assets.Scripts._Data.Progression;
-using Cpp2IlInjected;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -30,46 +29,121 @@ namespace Assets.Scripts.Tools
 
 		public DataManager dataManager;
 
-		private static Dictionary<(ECharacter, ESkinType), string> skinAchievementNameCache;
+		private static Dictionary<(ECharacter, ESkinType), string> skinAchievementNameCache = new Dictionary<(ECharacter, ESkinType), string>();
 
 		private string GetPath()
 		{
-			throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x221BF38) is corrupt (ConstantDefinition: Don't know how to get IL to load a Cpp2IL.Analysis.ResultModels.Il2CppString) and cannot be created as IL.");
+			return "Assets/Scripts/_Data/Progression/Achievements/Skins";
 		}
 
 		public static int GetSkinAchValue(ESkinType skinType)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x221BF40) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			return skinType switch
+			{
+				ESkinType.Kills => 15000,
+				ESkinType.Speedrun => 6,
+				ESkinType.FinalBoss => 0,
+				ESkinType.Gold => 100,
+				ESkinType.Extra1 => 50000,
+				ESkinType.Extra2 => 100000,
+				ESkinType.Extra3 => 250000,
+				ESkinType.Extra4 => 500000,
+				_ => 0,
+			};
 		}
 
 		private string GetSkinAchValueStat(ESkinType skinType, ECharacter character)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x221BFBE) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			switch (skinType)
+			{
+			case ESkinType.Kills:
+			case ESkinType.Extra1:
+			case ESkinType.Extra2:
+				return char.ToLower(character.ToString()[0]) + character.ToString().Substring(1) + "Kills";
+			case ESkinType.Gold:
+				return character.ToString().ToLower() + "Rank";
+			default:
+				return "";
+			}
 		}
 
 		private LocalizedString GetLocalizedDescription(ESkinType skinType)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x221C100) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			return skinType switch
+			{
+				ESkinType.Kills => localizedKills,
+				ESkinType.Extra1 => localizedKills,
+				ESkinType.Extra2 => localizedKills,
+				ESkinType.Speedrun => localizedSpeedrun,
+				ESkinType.FinalBoss => localizedFinalBoss,
+				ESkinType.Gold => localizedGold,
+				_ => null,
+			};
 		}
 
 		private List<LocalizationKey> GetLocalizedKeys(ESkinType skinType, CharacterData characterData)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x221C1CF) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+			return skinType switch
+			{
+				ESkinType.Kills => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName)
+				},
+				ESkinType.Extra1 => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName)
+				},
+				ESkinType.Extra2 => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName)
+				},
+				ESkinType.Speedrun => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName),
+					new LocalizationKey("stage_boss", stageBossLocalizedKey)
+				},
+				ESkinType.FinalBoss => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName),
+					new LocalizationKey("tier", tierLocalizedKey),
+					new LocalizationKey("final_boss", finalBossLocalizedKey)
+				},
+				ESkinType.Gold => new List<LocalizationKey>
+				{
+					new LocalizationKey("character", characterData.localizedName),
+					new LocalizationKey("rank", rankLocalizedKey)
+				},
+				_ => null,
+			};
 		}
 
 		public static string GetSkinAchievementName(ECharacter character, ESkinType skinType)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x221C712) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			(ECharacter, ESkinType) key = (character, skinType);
+			if (skinAchievementNameCache.TryGetValue(key, out var value))
+			{
+				return value;
+			}
+			string arg = char.ToLower(character.ToString()[0]) + character.ToString().Substring(1);
+			value = $"a_skin_{arg}{skinType}";
+			skinAchievementNameCache[key] = value;
+			return value;
 		}
 
 		private static EAchievementDifficulty GetSkinDifficulty(ESkinType skinType)
 		{
-			throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x221C8C0) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
-		}
-
-		static AchievementGenerator()
-		{
-			throw new AnalysisFailedException("An action of type AllocateInstanceAction at (0x221C92F) is corrupt (Local being returned, or type being allocated, couldn't be determined.) and cannot be created as IL.");
+			return skinType switch
+			{
+				ESkinType.Kills => EAchievementDifficulty.Easy,
+				ESkinType.Speedrun => EAchievementDifficulty.Hard,
+				ESkinType.FinalBoss => EAchievementDifficulty.Hard,
+				ESkinType.Gold => EAchievementDifficulty.Hard,
+				ESkinType.Extra1 => EAchievementDifficulty.Medium,
+				ESkinType.Extra2 => EAchievementDifficulty.Medium,
+				ESkinType.Extra3 => EAchievementDifficulty.Medium,
+				ESkinType.Extra4 => EAchievementDifficulty.Hard,
+				_ => EAchievementDifficulty.Medium,
+			};
 		}
 	}
 }

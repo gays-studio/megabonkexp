@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Rewired.Glyphs
@@ -13,7 +12,6 @@ namespace Rewired.Glyphs
 		{
 			public Entry()
 			{
-				throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F032E) is corrupt (Mismatched instance parameter. Expecting an instance of Rewired.Glyphs.GlyphSet+EntryBase`1, actually {'this' (function parameter, type Rewired.Glyphs.SpriteGlyphSet+Entry)}) and cannot be created as IL.");
 			}
 		}
 
@@ -25,11 +23,11 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type ReturnFromFunctionAction at (0x21F01E4) is corrupt (Return value is missing) and cannot be created as IL.");
+				return _glyphs;
 			}
 			set
 			{
-				throw new AnalysisFailedException("An action of type AddConstantToRegAction at (0x21F01F4) is corrupt (Local being added to is null / doesn't have a type) and cannot be created as IL.");
+				_glyphs = value;
 			}
 		}
 
@@ -37,13 +35,25 @@ namespace Rewired.Glyphs
 		{
 			get
 			{
-				throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x21F0227) is corrupt (One of the arguments is null) and cannot be created as IL.");
+				if (_glyphs == null)
+				{
+					return 0;
+				}
+				return _glyphs.Count;
 			}
 		}
 
 		public override EntryBase GetEntry(int index)
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x21F0290) is corrupt (Don't know what method is being called) and cannot be created as IL.");
+			if (_glyphs == null)
+			{
+				return null;
+			}
+			if ((uint)index >= (uint)_glyphs.Count)
+			{
+				throw new ArgumentOutOfRangeException("index");
+			}
+			return _glyphs[index];
 		}
 	}
 }

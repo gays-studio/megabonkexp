@@ -1,4 +1,3 @@
-using Cpp2IlInjected;
 using UnityEngine;
 
 namespace Inventory__Items__Pickups.Pickups
@@ -30,12 +29,13 @@ namespace Inventory__Items__Pickups.Pickups
 
 		private void Awake()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205A6D) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			pickup.A_ValueUpdated += OnValueUpdated;
+			psMain = ps.main;
 		}
 
 		private void OnDestroy()
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205B7B) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			pickup.A_ValueUpdated -= OnValueUpdated;
 		}
 
 		private void Update()
@@ -44,17 +44,44 @@ namespace Inventory__Items__Pickups.Pickups
 
 		public void SetEchoXp()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x2205C5D) is corrupt (Couldn't get arguments, or actual count (-1) is not equal to expected count (1)) and cannot be created as IL.");
+			psMain.startColor = c_echo;
 		}
 
 		private void OnValueUpdated(int newValue)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfZeroOrNullAction at (0x2205CF5) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			XpTier xpTier = GetXpTier(newValue);
+			if (xpTier != currentXpTier)
+			{
+				currentXpTier = xpTier;
+				switch (xpTier)
+				{
+				case XpTier.Low:
+					psMain.startColor = c_low;
+					base.transform.localScale = Vector3.one;
+					break;
+				case XpTier.Medium:
+					psMain.startColor = c_mid;
+					base.transform.localScale = Vector3.one * 1.25f;
+					break;
+				case XpTier.High:
+					psMain.startColor = c_high;
+					base.transform.localScale = Vector3.one * 1.5f;
+					break;
+				}
+			}
 		}
 
 		private XpTier GetXpTier(int value)
 		{
-			throw new AnalysisFailedException("An action of type JumpIfGreaterThanOrEqualToAction at (0x2205FE3) is corrupt (One of the arguments is null) and cannot be created as IL.");
+			if (value < 10)
+			{
+				return XpTier.Low;
+			}
+			if (value < 50)
+			{
+				return XpTier.Medium;
+			}
+			return XpTier.High;
 		}
 	}
 }

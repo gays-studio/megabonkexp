@@ -1,5 +1,7 @@
+using Assets.Scripts.Actors;
+using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Combat.EnemySpecialAttacks.Implementations;
-using Cpp2IlInjected;
+using Assets.Scripts.Game.Spawning;
 using UnityEngine;
 
 namespace Assets.Scripts.Game.Combat.EnemySpecialAttacks
@@ -20,12 +22,42 @@ namespace Assets.Scripts.Game.Combat.EnemySpecialAttacks
 
 		protected override void Init()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C4068) is corrupt (Mismatched instance parameter. Expecting an instance of UnityEngine.GameObject, actually {'this' (function parameter, type Assets.Scripts.Game.Combat.EnemySpecialAttacks.EnemyProjectileMud)}) and cannot be created as IL.");
+			hitEffect.SetActive(value: false);
+			preParticles.gameObject.SetActive(value: true);
+			Vector3 vector = MyPlayer.Instance.transform.position;
+			if (predictive)
+			{
+				vector += MyPlayer.Instance.playerMovement.GetVelocity() * base.specialAttack.attackChargeTime;
+			}
+			if (grounded)
+			{
+				RaycastHit[] array = Physics.RaycastAll(vector + Vector3.up * 99f, Vector3.down, 999f, GameManager.Instance.whatIsGround);
+				if (array.Length != 0)
+				{
+					vector = SpawnPositions.FindHitClosestToPlayerY(array, out var _).point;
+				}
+			}
+			CreateWarningSphere(vector, SpawnHitEffect);
+			base.transform.position = vector;
+			slamParticles.transform.localScale = Vector3.one * base.specialAttack.attackRadius;
+			preParticles.transform.localScale = Vector3.one * base.specialAttack.attackRadius;
+			ParticleSystem.ShapeModule shape = mudParticles.shape;
+			shape.radius = base.specialAttack.attackRadius;
 		}
 
 		private void SpawnHitEffect()
 		{
-			throw new AnalysisFailedException("An action of type CallManagedFunctionAction at (0x22C4507) is corrupt (Returned local is null but non-void) and cannot be created as IL.");
+			preParticles.gameObject.SetActive(value: false);
+			hitEffect.SetActive(value: true);
+			float attackRadius = base.specialAttack.attackRadius;
+			if (Physics.CheckSphere(base.transform.position, attackRadius, GameManager.Instance.whatIsPlayer))
+			{
+				float damage = base.specialAttack.GetDamage(enemy);
+				Vector3 normalized = (MyPlayer.Instance.transform.position - base.transform.position).normalized;
+				MyPlayer.Instance.inventory.playerHealth.DamagePlayerExternal(damage, 8f, normalized, ignoreShield: false, "Enemy", DcFlags.BypassEvade | DcFlags.BossDamage);
+				MyPlayer.Instance.inventory.statusEffects.SlowPlayer(3f);
+			}
+			Invoke("ReturnToPool", 2f);
 		}
 	}
 }
