@@ -664694,7 +664694,7 @@ VideoPlayer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3106}
   m_Enabled: 1
-  m_VideoClip: {fileID: 32900000, guid: 06169b6a50adbc04cb69de2e6523be6a, type: 3}
+  m_VideoClip: {fileID: 0}
   m_TargetCameraAlpha: 1
   m_TargetCamera3DLayout: 0
   m_TargetCamera: {fileID: 0}
@@ -664704,13 +664704,13 @@ VideoPlayer:
   m_TargetMaterialProperty: '<noninit>'
   m_RenderMode: 2
   m_AspectRatio: 2
-  m_DataSource: 0
+  m_DataSource: 1
   m_TimeUpdateMode: 2
   m_PlaybackSpeed: 1
   m_AudioOutputMode: 0
   m_TargetAudioSources: []
   m_DirectAudioVolumes: []
-  m_Url:
+  m_Url: StreamingAssets/Buffering3.webm
   m_EnabledAudioTracks:
   m_DirectAudioMutes:
   m_ControlledAudioTrackCount: 0
