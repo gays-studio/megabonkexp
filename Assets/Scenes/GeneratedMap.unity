@@ -721982,6 +721982,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6094935e45bbc47bfe77a763dbc2f8ee, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  debugSeed: 0
+  stairsMesh: {fileID: 1709254077376921, guid: 991d7dbe711c1b24a914d68276284cfc, type: 2}
+  flatTile: {fileID: 1709254077376921, guid: 6b665215888ce30449f730c7b1e6f5dc, type: 2}
+  slopeTile: {fileID: 1709254077376921, guid: f8befd7b7b52c274f926acbe14a3dfd5, type: 2}
+  ceilingTile: {fileID: 1709254077376921, guid: d738353350f7c944bb999635fc71046b, type: 2}
+  wallFlat: {fileID: 1709254077376921, guid: c0f49bed93862a245ae7cc3cd154ada7, type: 2}
+  wallLeftUp: {fileID: 1709254077376921, guid: 1a42f8844dc94ef418f2b99b9798b2aa, type: 2}
+  wallLeftDown: {fileID: 1709254077376921, guid: adb231248ec8c0c46920870ebc8ec2f3, type: 2}
+  wallLeftCross: {fileID: 1709254077376921, guid: 41660a4dc759c3f479e1f8b3a0387b5c, type: 2}
+  tiles: []
+  flatTiles: []
+  fillTiles: []
+  collider: {fileID: 0}
+  testStage: {fileID: 0}
+  testMapParameters: {fileID: 0}
+  newRoot: {fileID: 0}
+  tilesParent: {fileID: 0}
+  proceduralTiles: []
 --- !u!114 &13407
 MonoBehaviour:
   m_ObjectHideFlags: 0

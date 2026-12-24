@@ -174,6 +174,11 @@ public class GrassChunkManager : MonoBehaviour
 
 	private void RenderGrass()
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// WebGL does not support DrawMeshInstancedIndirect or StructuredBuffer-backed
+		// compute buffers; skip rendering to avoid an exception every frame.
+		return;
+#else
 		if (allGrassBuffer != null && allGrassDataList.Count != 0)
 		{
 			MaterialPropertyBlock materialPropertyBlock = new MaterialPropertyBlock();
@@ -182,6 +187,7 @@ public class GrassChunkManager : MonoBehaviour
 			Bounds bounds = new Bounds(base.transform.position, new Vector3(renderDistance * chunkSize * 2, 50f, renderDistance * chunkSize * 2));
 			Graphics.DrawMeshInstancedIndirect(grassMesh, 0, grassMaterial, bounds, argsBuffer, 0, materialPropertyBlock);
 		}
+#endif
 	}
 
 	private bool GetTerrainHeight(float x, float z, out float height)

@@ -237,18 +237,20 @@ namespace Webworks.SNetInternal
 			return value.Trim('/');
 		}
 
-		/// <summary>Server addresses to try at boot, in config order, with the scheme
-		/// that matches the page tried first (https on an https page, http otherwise).</summary>
+		/// <summary>Server addresses to try at boot, in config order, with HTTPS/WSS
+		/// endpoints tried first. Unity WebGL disables non-secure network connections
+		/// in Player Settings, so an HTTP LAN endpoint can complete the synchronous
+		/// GuestSession probe and then fail every async API request. Trying the
+		/// secure public endpoints first works from both HTTP and HTTPS pages.</summary>
 		public static string[] ServerUrlCandidates()
 		{
 			Load();
 			var list = new List<string>(_candidateUrls);
 			if (list.Count == 0) list.Add(ServerUrl);
 #if UNITY_WEBGL && !UNITY_EDITOR
-			bool securePage = WebworksNative.Webworks_PageIsSecure() == 1;
 			var ordered = new List<string>();
-			foreach (var url in list) if (IsSecureUrl(url) == securePage) ordered.Add(url);
-			foreach (var url in list) if (IsSecureUrl(url) != securePage) ordered.Add(url);
+			foreach (var url in list) if (IsSecureUrl(url)) ordered.Add(url);
+			foreach (var url in list) if (!IsSecureUrl(url)) ordered.Add(url);
 			list = ordered;
 #endif
 			return list.ToArray();
