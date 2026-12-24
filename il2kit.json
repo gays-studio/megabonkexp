@@ -1,0 +1,13 @@
+{
+  "extends": "/home/aj/il2kit/projects/megabonk/il2kit.json",
+  "#": "Megabonk (Unity 2023.2.22f1, Linux x86_64 IL2CPP v29). Ground truth is read-only; work cache on local disk.",
+  "decomp": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK",
+  "binary": "/home/aj/.local/share/Steam/steamapps/common/Megabonk/GameAssembly.so",
+  "metadata": "/home/aj/.local/share/Steam/steamapps/common/Megabonk/Megabonk_Data/il2cpp_data/Metadata/global-metadata.dat",
+  "dump": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/dump.cs",
+  "dumps": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/rodroid/Dump0/DiffableCs/Assembly-CSharp",
+  "assemport": "/media/aj/Extreme Pro/a/decomps/IL2CPP/MEGABONK/Assemport",
+  "project": ".",
+  "src": "Assets/Scripts/Assembly-CSharp",
+  "work": "/home/aj/megabonk-work/il2kit-work"
+}
