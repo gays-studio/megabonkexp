@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/BootScene.unity
+    guid: e2d9ec0acbd86624e882d0de044d511e
+  - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: c746c4af1167e304590a7f8f46aa803d
+  - enabled: 1
+    path: Assets/Scenes/GeneratedMap.unity
+    guid: 2407da918231b9249825e28983d8412f
+  - enabled: 1
+    path: Assets/Scenes/LoadingScreen.unity
+    guid: 7a46857a899926a4284d890a968719f8
+  - enabled: 1
+    path: Assets/Scenes/FinalBossMap.unity
+    guid: 24d64242e7786df4cac8304a7bac369d
+  m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: Skeleton animations
+  m_EditorClassIdentifier:
+  AnimationFPS: 8
+  Animations:
+  - Name: Moving
+    Meshes:
+    - {fileID: 4300000, guid: 0155834ffb11bba46bc7124b54d07040, type: 2}
+    - {fileID: 4300000, guid: a32052147f915be42b3de6f124e7efc5, type: 2}
+    - {fileID: 4300000, guid: fa9526255c164274bb1e88c74fc1ae9e, type: 2}
+    - {fileID: 4300000, guid: ccfde9fbea543504c956d56a61b16c45, type: 2}
+    - {fileID: 4300000, guid: c5762a95be496f64f8b34a1811a80a57, type: 2}
+    - {fileID: 4300000, guid: 82e16f8a684ecfa4eb41400f594dd606, type: 2}
+    - {fileID: 4300000, guid: dbe72ece267cd924c88f3bb0e735e649, type: 2}
+    - {fileID: 4300000, guid: a230cba2a1a535f418eb1d1fe09f3b16, type: 2}

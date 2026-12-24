@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: Tumblebone
+  m_EditorClassIdentifier:
+  AnimationFPS: 15
+  Animations:
+  - Name: TumebleboneMove
+    Meshes:
+    - {fileID: 4300000, guid: 8083b31eab103134881e954c5d3cfda1, type: 2}
+    - {fileID: 4300000, guid: ae9e82b54ce975741aa94df8fff274e8, type: 2}
+    - {fileID: 4300000, guid: f1bad6572d5644c45b5ec1d40680e9c6, type: 2}
+    - {fileID: 4300000, guid: 3ebf5ed7d64cdbb40beaf65effb780be, type: 2}
+    - {fileID: 4300000, guid: e261cd0e4ae79514fb7bac6cb4f435e2, type: 2}
+    - {fileID: 4300000, guid: 0bb5bc35ecdb7a8438345494a8272564, type: 2}
+    - {fileID: 4300000, guid: 8f8e64076edfef947969427a845d9c38, type: 2}
+    - {fileID: 4300000, guid: 252687134024dc84cac41203bfa1fb85, type: 2}
+    - {fileID: 4300000, guid: b6ca117de3616f840a53a1bdd4abb4f4, type: 2}
+    - {fileID: 4300000, guid: 64eda93586f2e774580f2a38f389815a, type: 2}
+    - {fileID: 4300000, guid: a817395d5d8580f439d6f7c5e8be96a1, type: 2}
+    - {fileID: 4300000, guid: 30b75fc4aa954484a9451153a0309ced, type: 2}

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: ScorpionBoss
+  m_EditorClassIdentifier:
+  AnimationFPS: 6
+  Animations:
+  - Name: Scorpion
+    Meshes:
+    - {fileID: 4300000, guid: 7351076658359ad42af66d960899dbae, type: 2}
+    - {fileID: 4300000, guid: a4bd806ef5855a1409c7fdaf386cb79c, type: 2}
+    - {fileID: 4300000, guid: 3eb29718d116aa94b9383b9a9b485986, type: 2}
+    - {fileID: 4300000, guid: 7653998a1a8361245acf34d02c8f9453, type: 2}
+    - {fileID: 4300000, guid: 9d8d8a65bc4e1f141bfc911bd9852d35, type: 2}
+    - {fileID: 4300000, guid: ab05e66651ee5534f95594f544f735c4, type: 2}
+    - {fileID: 4300000, guid: 0c4c9813f44e4e4448d173581e835345, type: 2}
+    - {fileID: 4300000, guid: 7cf52fb13b8a3fb45bbc0cce607d0e4c, type: 2}

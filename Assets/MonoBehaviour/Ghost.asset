@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: Ghost
+  m_EditorClassIdentifier:
+  AnimationFPS: 6
+  Animations:
+  - Name: Walking
+    Meshes:
+    - {fileID: 4300000, guid: 842a9d6e09097904fbbd5c6d79b1ff51, type: 2}
+    - {fileID: 4300000, guid: 81fe4ebdc199f014782f5ae10fee14ef, type: 2}
+    - {fileID: 4300000, guid: 0f045020a481bfe4eaf566546d5fd8cc, type: 2}
+    - {fileID: 4300000, guid: cc5810a0bdee7fb47a5cb62f12c84375, type: 2}
+    - {fileID: 4300000, guid: 5f56eb0978ce2354aa1652a1a7c25711, type: 2}
+    - {fileID: 4300000, guid: e46640b38c3c38d408e8196994a1cd61, type: 2}
+    - {fileID: 4300000, guid: 7e3103fddea14624cb0b71bca8ddce67, type: 2}
+    - {fileID: 4300000, guid: ade859e0d1750f2499059ca4d53c9f62, type: 2}
+    - {fileID: 4300000, guid: 362f4ebdde4ba754d81d3c598111d417, type: 2}
+    - {fileID: 4300000, guid: 9b51879e301cdcc438544503b0004233, type: 2}
+    - {fileID: 4300000, guid: a1bc3894ec4315c4c85c5f997815dc02, type: 2}
+    - {fileID: 4300000, guid: 1b563adecedd05242b641345e2eb4a90, type: 2}

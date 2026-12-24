@@ -1,0 +1,185 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2474817379160382f23b6bda706e694f, type: 3}
+  m_Name: StageDesert2
+  m_EditorClassIdentifier:
+  localizedName:
+    m_TableReference:
+      m_TableCollectionName: GUID:fdcc2246dda33fc48940435e5f1862b0
+    m_TableEntryReference:
+      m_KeyId: 12346612180353024
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  localizedDescription:
+    m_TableReference:
+      m_TableCollectionName: GUID:fdcc2246dda33fc48940435e5f1862b0
+    m_TableEntryReference:
+      m_KeyId: 12346967676977152
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  mapEdgeFillType: 3
+  waterMaterial: {fileID: 2100000, guid: 2c7def4c3f299684c9f2905668e1749e, type: 2}
+  waterSplashFx: {fileID: 1709254077376921, guid: 53e874295ef496d4a8b545d27b3d5729, type: 2}
+  grassMaterial: {fileID: 2100000, guid: 1993c36c5d279264ea7b52a6bb02cc7f, type: 2}
+  grassPerChunk: 50
+  flatMaterials: []
+  m_fillMiddle: {fileID: 0}
+  m_fillTop: {fileID: 0}
+  m_fillMiddleEdge: {fileID: 0}
+  m_fillTopEdge: {fileID: 0}
+  m_stairs: {fileID: 0}
+  triplanarMaterial: {fileID: 2100000, guid: 303f6732492c5014c81282a8ad166d45, type: 2}
+  particles: {fileID: 1709254077376921, guid: a529ddc451ffa0f4f924fb156ecb2bb6, type: 2}
+  skybox: {fileID: 2100000, guid: 6fbbb12ae38abc14d90dbfaf15f41349, type: 2}
+  fogIntensity: 0.006
+  fogColor: {r: 0.4227483, g: 0.62109035, b: 0.9433962, a: 1}
+  ambienceColor: {r: 0.4655, g: 0.5624, b: 0.95, a: 1}
+  lightColor: {r: 0.3647059, g: 0.63529414, b: 1, a: 1}
+  lightIntensity: 1
+  stageTimeline:
+    stageTime: 540
+    checkNewEnemyInterval: 60
+    startEnemies: 08000000
+    events:
+    - eTimelineEvent: 1
+      enemies: 0f00000007000000
+      timeMinutes: 2
+      duration: 30
+    - eTimelineEvent: 2
+      enemies: 08000000
+      timeMinutes: 3
+      duration: 30
+    - eTimelineEvent: 2
+      enemies: 1a000000
+      timeMinutes: 6
+      duration: 30
+    - eTimelineEvent: 1
+      enemies: 0f00000007000000
+      timeMinutes: 7
+      duration: 30
+    boss: {fileID: 11400000, guid: 1018c740f215a0341889b35aac69264b, type: 2}
+    minibosses: 190000001b000000
+  isWaterDamage: 0
+  mapParameters: {fileID: 0}
+  randomMapObjects:
+  - amount: 8
+    maxAmount: 0
+    checkRadius: 0.5
+    scaleMin: 2
+    scaleMax: 5
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: a8ebfa83a889d6c49b2e918e15939d1f, type: 2}
+    - {fileID: 1709254077376921, guid: 85be2bb6a51c2fc4cbc2405fb9d38d9a, type: 2}
+    - {fileID: 1709254077376921, guid: 4d2862372703dec4e946d9b6dcf98a7d, type: 2}
+    - {fileID: 1709254077376921, guid: 89734560770e6fb48a1506e228c2ecfc, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 0
+  - amount: 15
+    maxAmount: 0
+    checkRadius: 0.5
+    scaleMin: 1
+    scaleMax: 1.25
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: d78493d3801c7b0459785cedb3f41a38, type: 2}
+    - {fileID: 1709254077376921, guid: 176bd78fe83d54b42986c42fda885c54, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 1
+  - amount: 60
+    maxAmount: 0
+    checkRadius: 1
+    scaleMin: 0.75
+    scaleMax: 6
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: f79a1dbbe19c00d498e3d668f8d5b985, type: 2}
+    - {fileID: 1709254077376921, guid: 4b8f17b154a52f946bbff430d89251a5, type: 2}
+    - {fileID: 1709254077376921, guid: 753dfc994405fe44b959e817d9152e37, type: 2}
+    - {fileID: 1709254077376921, guid: 923b329835fdd7b4ba01d89f0b214f25, type: 2}
+    - {fileID: 1709254077376921, guid: 7276bcc1ea59e3b4a9f49639c027d4bd, type: 2}
+    - {fileID: 1709254077376921, guid: 095bfdb47c58c8e45a679914b2e6ef3c, type: 2}
+    - {fileID: 1709254077376921, guid: d820a4e14f2519c4794ac6c37ae320c6, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 1
+  - amount: 120
+    maxAmount: 0
+    checkRadius: 1
+    scaleMin: 0.8
+    scaleMax: 4
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: 4a927a9be655b8944adc9c429e5c977b, type: 2}
+    - {fileID: 1709254077376921, guid: baf8d1d540defe149ac198c699f7e88b, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 0
+  - amount: 60
+    maxAmount: 0
+    checkRadius: 1
+    scaleMin: 1
+    scaleMax: 4
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: 1d953d704078f8b4d9d6e2944de01989, type: 2}
+    - {fileID: 1709254077376921, guid: 603e6ca2bfc98df49a8b78107b522be8, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 1
+  - amount: 15
+    maxAmount: 0
+    checkRadius: 1
+    scaleMin: 0.5
+    scaleMax: 2.5
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: 2b2a39afa03ab654fac2d1b19f4a5580, type: 2}
+    - {fileID: 1709254077376921, guid: 44378cc8bb066f74fbb21db7f0fc0669, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 0
+  - amount: 300
+    maxAmount: 0
+    checkRadius: 0.5
+    scaleMin: 0.75
+    scaleMax: 1.5
+    maxSlopeAngle: 90
+    upOffset: 0
+    prefabs:
+    - {fileID: 1709254077376921, guid: a584b47ecbfb2d34e97ab49a375bd0fc, type: 2}
+    randomRotationVector: {x: 0, y: 0, z: 1}
+    alignWithNormal: 0
+  stageTilePrefabs:
+    flatTilePrefabs: []
+    populateTilesRatio: 0.33
+    mapSpecificTilesPrefabs: []
+    numSpecificTiles: 0
+  proceduralTerrainData: {fileID: 11400000, guid: 677184a9655b0994398e310a61200113, type: 2}
+  proceduralNoiseData: {fileID: 11400000, guid: aa9c9fc2c44ea754a9ba272d79eb0b3f, type: 2}
+  proceduralMapScale: 1.1
+  farClipPlane: 1100
+  challenges:
+  - {fileID: 11400000, guid: fd3eb131d6d26bb4d87e8201f4c098f3, type: 2}
+  - {fileID: 11400000, guid: beb03eeb13f94084a883bf99dc1532f5, type: 2}
+  - {fileID: 11400000, guid: 7da77dd4be42eb240ba90bf4388c08c4, type: 2}
+  - {fileID: 11400000, guid: 34ceefda174e7b54589bbeac631dfa15, type: 2}
+  - {fileID: 11400000, guid: 89510ac540136594eb150c3c314ce553, type: 2}
+  references:
+    version: 2
+    RefIds: []

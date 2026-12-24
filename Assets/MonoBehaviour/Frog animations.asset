@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: Frog animations
+  m_EditorClassIdentifier:
+  AnimationFPS: 8
+  Animations:
+  - Name: FrogAnimation
+    Meshes:
+    - {fileID: 4300000, guid: ff6e393319e2ad94c852f5454639da27, type: 2}
+    - {fileID: 4300000, guid: f62cae8c7c2735f41878159965db935f, type: 2}
+    - {fileID: 4300000, guid: 93c15408e9509014d9781357c334f4a7, type: 2}
+    - {fileID: 4300000, guid: 120ed3f0bd9db0247b0318487cacd869, type: 2}
+    - {fileID: 4300000, guid: 1d554a70f453fb243bc07b799cb77f0e, type: 2}
+    - {fileID: 4300000, guid: 5f6f99aa5b6a2a2408afe13c495a8ac7, type: 2}

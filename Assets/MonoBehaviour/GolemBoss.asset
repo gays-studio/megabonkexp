@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: GolemBoss
+  m_EditorClassIdentifier:
+  AnimationFPS: 5
+  Animations:
+  - Name: Walking
+    Meshes:
+    - {fileID: 4300000, guid: 31407b8c983e1a540987fbc19dc65802, type: 2}
+    - {fileID: 4300000, guid: 64879119e39294542bd3a1ea5135d791, type: 2}
+    - {fileID: 4300000, guid: e15607a414d19074e9ce36a779918879, type: 2}
+    - {fileID: 4300000, guid: 0268658e19038824082dc0e449259e9c, type: 2}
+    - {fileID: 4300000, guid: 8d564de4bcadc504f84e654edc91583b, type: 2}
+    - {fileID: 4300000, guid: c3489333ff1c85741910012c0680dc90, type: 2}
+    - {fileID: 4300000, guid: 768fc5bfae253a849ad252bffad8c090, type: 2}
+    - {fileID: 4300000, guid: 3681221e9ed40aa43aba609832f5eb95, type: 2}

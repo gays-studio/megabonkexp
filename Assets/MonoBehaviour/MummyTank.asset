@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: MummyTank
+  m_EditorClassIdentifier:
+  AnimationFPS: 7
+  Animations:
+  - Name: Walking
+    Meshes:
+    - {fileID: 4300000, guid: fb156068836ed8e478ae388a212a9434, type: 2}
+    - {fileID: 4300000, guid: 8b310ffcaf32cb94f8f1a6df0e55aab3, type: 2}
+    - {fileID: 4300000, guid: aa003549e2b504845a7a0880e41415e2, type: 2}
+    - {fileID: 4300000, guid: 5381dc193647b9b4589b360b6c4b82d9, type: 2}
+    - {fileID: 4300000, guid: c8f5feae9e46b154683f65f1c3d0a5fb, type: 2}
+    - {fileID: 4300000, guid: a2bf57f5fd91aa04ba05b8cf14aa06f3, type: 2}
+    - {fileID: 4300000, guid: 87f87616f26b4174fa4969cc3521662a, type: 2}
+    - {fileID: 4300000, guid: 50d3dfb9f7e622849bb753b623c1e78d, type: 2}
+    - {fileID: 4300000, guid: 422af8be34f886645889ae69f3e61306, type: 2}
+    - {fileID: 4300000, guid: 1af625be45c6fa147ac1f2000116da59, type: 2}
+    - {fileID: 4300000, guid: 05d535948902b1249859c77714ec446d, type: 2}
+    - {fileID: 4300000, guid: 175e3b7867ac012409cdd74bb8114637, type: 2}

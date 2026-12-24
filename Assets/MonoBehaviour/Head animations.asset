@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: Head animations
+  m_EditorClassIdentifier:
+  AnimationFPS: 8
+  Animations:
+  - Name: Moving3
+    Meshes:
+    - {fileID: 4300000, guid: 814fde1059fd3a942b2abc4a60b502e0, type: 2}
+    - {fileID: 4300000, guid: 3872233d50b34584b8a485b87ff92af8, type: 2}
+    - {fileID: 4300000, guid: 88c4c94452e5e3447b5920855a9ef815, type: 2}
+    - {fileID: 4300000, guid: 4e468f651d21d1f42912bd4d2833855c, type: 2}
+    - {fileID: 4300000, guid: 25a0f1c1e1d793749bbfa19dc1d56a04, type: 2}
+    - {fileID: 4300000, guid: 2a935ce179451a140a235bfe30fc8a9a, type: 2}
+    - {fileID: 4300000, guid: 708bbee64e97ef043a4e2f706866ce8f, type: 2}
+    - {fileID: 4300000, guid: 68bb2894cf6c250478921f5a35b3ab8b, type: 2}
+    - {fileID: 4300000, guid: 2a2b81ae058d1dc4188bd99957f526aa, type: 2}
+    - {fileID: 4300000, guid: 2dc28ff537155f14f883f942e8685d0a, type: 2}
+    - {fileID: 4300000, guid: 310fbf4b6b42d68499c2c11bc9e2b333, type: 2}
+    - {fileID: 4300000, guid: cd8570b31fb466f4292e08bd33bc6150, type: 2}
+    - {fileID: 4300000, guid: 265f5d8a420ec904295be4811f201637, type: 2}
+    - {fileID: 4300000, guid: 9223daf1a5873ba47bef88adae8acec7, type: 2}
+    - {fileID: 4300000, guid: 0cd9e5dad96c7d54fab85f146968efad, type: 2}

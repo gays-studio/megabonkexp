@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6104310630a190a1374353d1affee85b, type: 3}
+  m_Name: SimpleLightOnDarkSemiTransparent_Joysticks
+  m_EditorClassIdentifier:
+  _sets:
+  - {fileID: 11400000, guid: 3acebf7994f69784288562ba39c7d58e, type: 2}
+  - {fileID: 11400000, guid: dc17c90ac3e2c444cb3534dbb3ef1179, type: 2}
+  - {fileID: 11400000, guid: 23ae61cb95ecff341896357741a79be7, type: 2}
+  - {fileID: 11400000, guid: 44d7adbada5de724faad665a2aefe9ea, type: 2}
+  - {fileID: 11400000, guid: 323b2408e75921549bad1eabdf093cfd, type: 2}
+  - {fileID: 11400000, guid: 9c7ba05a18e859249939e66c748a2a3b, type: 2}
+  - {fileID: 11400000, guid: 5be534e8c60db3e46bdd99cb1018a29e, type: 2}
+  - {fileID: 11400000, guid: 88a87a82f3e3efd4e96f0e1850e96374, type: 2}
+  - {fileID: 11400000, guid: f2952bb5f8d72d34a8f4a6cdf789ba9d, type: 2}
+  - {fileID: 11400000, guid: 36662bf28f451294786d8b1582fdedf7, type: 2}
+  - {fileID: 11400000, guid: 217fa23d5a2c4804aaec10407be22d0e, type: 2}
+  - {fileID: 11400000, guid: a3ccb77d4214d8b4f83a41405ed87223, type: 2}
+  - {fileID: 11400000, guid: dedf507984ad7e34f8680e55bb734a8d, type: 2}
+  _collections: []

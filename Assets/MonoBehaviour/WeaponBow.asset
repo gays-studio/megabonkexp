@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cd8bb47a301bac36ab257d0b4f87223, type: 3}
+  m_Name: WeaponBow
+  m_EditorClassIdentifier:
+  isEnabled: 1
+  showInUnlocks: 1
+  canAlwaysToggle: 0
+  author:
+  price: 0
+  sortingPriority: 0
+  localizedName:
+    m_TableReference:
+      m_TableCollectionName: GUID:5d53022d3d4838d4daecd51331c0c80b
+    m_TableEntryReference:
+      m_KeyId: 271152474464256
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  localizedDescription:
+    m_TableReference:
+      m_TableCollectionName: GUID:5d53022d3d4838d4daecd51331c0c80b
+    m_TableEntryReference:
+      m_KeyId: 271154714222592
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  serializedLocalizationKeys: []
+  serializedLocalizationKeysName: []
+  eWeapon: 6
+  icon: {fileID: 2800000, guid: f22b542de1c3e4a4b9925cd56f7f07a1, type: 3}
+  onlySpawnWhenCloseEnemies: 1
+  damage: 9
+  knockback: 0.5
+  critChance: 0
+  element: 0
+  projectiles: 1
+  projectileBounces: 99
+  attackDuration: 0.5
+  maxDuration: 1
+  maxSizeMultiplier: -1
+  effectDuration: 1.5
+  projectileSpeed: 1.5
+  endCooldown: 0.92
+  burstTime: 0
+  minBurstInterval: 0
+  canBounce: 0
+  amplificationMode: 1
+  procCoefficient: 1
+  useVision: 1
+  canMultiHit: 1
+  hasCrosshair: 0
+  spawnProjectileRange: 40
+  isAura: 0
+  spawnOffset: {x: 0, y: 1, z: 1}
+  attack: {fileID: 1709254077376921, guid: 950f83f259e9bd44fb866b26f4e412de, type: 2}
+  upgradeData: {fileID: 11400000, guid: 0273a32543d301247b888211765357d8, type: 2}
+  AchievementRequirement: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

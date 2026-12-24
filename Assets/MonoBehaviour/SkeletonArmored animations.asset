@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: SkeletonArmored animations
+  m_EditorClassIdentifier:
+  AnimationFPS: 7
+  Animations:
+  - Name: Moving
+    Meshes:
+    - {fileID: 4300000, guid: d5c60fbb92a15c64f83f6ad1dc61c3b8, type: 2}
+    - {fileID: 4300000, guid: bb74161a60fa96d45ac1c2a7bf68a7b4, type: 2}
+    - {fileID: 4300000, guid: f9fcb16608c641f4987f81a2abe1a397, type: 2}
+    - {fileID: 4300000, guid: b5fbeb9d930c2cd4fb5cc3f0527f9a9f, type: 2}
+    - {fileID: 4300000, guid: 4b1626e035905a247885a20f884f312b, type: 2}
+    - {fileID: 4300000, guid: 4909693a801ed494dbaaf443a4fbe494, type: 2}
+    - {fileID: 4300000, guid: 2464050f2a981724f9618c03fc4b51e0, type: 2}
+    - {fileID: 4300000, guid: 1cfe39bc057697a4faa63f4e87c74541, type: 2}

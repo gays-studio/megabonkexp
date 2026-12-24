@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c9ec722e4a6d81b8a737e16ff4eaf7c, type: 3}
+  m_Name: Pharaoh3
+  m_EditorClassIdentifier:
+  enemyName: 36
+  material: {fileID: 2100000, guid: ac01746ae2b47df4796036119f6a7130, type: 2}
+  animation: {fileID: 11400000, guid: 24a971d2cc848fc4c8000771dd583abc, type: 2}
+  rendererOffset: {x: 0, y: 0, z: 0}
+  rendererRotationOffset: {x: -90, y: 0, z: 0}
+  rendererScale: 6
+  colliderRadius: 1.375
+  overrideHeight: 0
+  colliderCenter: {x: 0, y: 0, z: 0}
+  hp: 8000
+  damage: 40
+  shield: 0
+  isPoison: 0
+  knockbackResistance: 999
+  nukeProtection: 1
+  mass: 500
+  speed: 3
+  isFlying: 0
+  teleportCooldown: 0
+  isRunningFromPlayer: 0
+  minStayAtDistance: 0
+  maxStayAtDistance: 0
+  xp: 1
+  despawnTime: 0
+  canBeElite: 0
+  canBeExecuted: 1
+  maxSuckTime: 15
+  specialAttacks:
+  - isEnabled: 1
+    priority: 0
+    attackName: LaserDiscoAttack
+    attackPrefab: {fileID: 1709254077376921, guid: e1332ad38e92d6442ba91e526be7a94b, type: 2}
+    attackChargeTime: 1
+    attackRadius: 4
+    attackCooldown: 25
+    attackCooldownMax: 0
+    initialCooldown: 0
+    duration: 15
+    nextSpecialAttackCooldown: 2
+    triggerDistance: 200
+    endLag: 0
+    damageMultiplier: 0.15
+  - isEnabled: 1
+    priority: 0
+    attackName: LaserTargetAttack
+    attackPrefab: {fileID: 1709254077376921, guid: 35a3ee34d6914da47914a2213a6cdf2a, type: 2}
+    attackChargeTime: 1
+    attackRadius: 4
+    attackCooldown: 45
+    attackCooldownMax: 0
+    initialCooldown: 0
+    duration: 8
+    nextSpecialAttackCooldown: 2
+    triggerDistance: 400
+    endLag: 5
+    damageMultiplier: 0.05
+  - isEnabled: 1
+    priority: 0
+    attackName: DesertPillarsPredictiveMultiple
+    attackPrefab: {fileID: 1709254077376921, guid: a911d03d7ee49824aa02af6cf40e1f54, type: 2}
+    attackChargeTime: 1
+    attackRadius: 5
+    attackCooldown: 15
+    attackCooldownMax: 0
+    initialCooldown: 0
+    duration: 0
+    nextSpecialAttackCooldown: 3
+    triggerDistance: 9999
+    endLag: 1
+    damageMultiplier: 0.75
+  - isEnabled: 1
+    priority: 0
+    attackName: DesertPillarsCircles
+    attackPrefab: {fileID: 1709254077376921, guid: 007769c243349b24eb3b432e8bfbc5b8, type: 2}
+    attackChargeTime: 1
+    attackRadius: 8
+    attackCooldown: 15
+    attackCooldownMax: 0
+    initialCooldown: 0
+    duration: 0
+    nextSpecialAttackCooldown: 3
+    triggerDistance: 9999
+    endLag: 1
+    damageMultiplier: 0.75
+  maps: 0
+  minStage: 0
+  creditCost: 40
+  canSpawnAfterTime: 0
+  forceName:
+    m_TableReference:
+      m_TableCollectionName:
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  references:
+    version: 2
+    RefIds: []

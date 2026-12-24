@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d6193f1b272d88613c059582a0608b, type: 3}
+  m_Name: GhostKing
+  m_EditorClassIdentifier:
+  AnimationFPS: 7
+  Animations:
+  - Name: Unarmed Walk Forward (1)
+    Meshes:
+    - {fileID: 4300000, guid: fe28420e4a0a5fe4386aca27fe6def88, type: 2}
+    - {fileID: 4300000, guid: 26dd1a3abb4c98747bb3af8a46c2f62a, type: 2}
+    - {fileID: 4300000, guid: 1a1f614c356d156499b9d9693877acb2, type: 2}
+    - {fileID: 4300000, guid: 819801cc6ea493a469eaea8be746eea2, type: 2}
+    - {fileID: 4300000, guid: 24d40074f62266840bef816e01251f46, type: 2}
+    - {fileID: 4300000, guid: 795a23477e6f9ba4daa6a94626b9b8b9, type: 2}
+    - {fileID: 4300000, guid: d887534f05738964d832112622b70016, type: 2}
+    - {fileID: 4300000, guid: f537179de23734d4e91ea6991376db84, type: 2}
+    - {fileID: 4300000, guid: e8f26126069b4c64fa184d20c1f44f4a, type: 2}
+    - {fileID: 4300000, guid: a51f9fe908329464eba663db23606f48, type: 2}
+    - {fileID: 4300000, guid: 96f216cb6daa6b346a49f79a55b1099a, type: 2}
+    - {fileID: 4300000, guid: 71775a75007a3674e8d881542e8f0f0c, type: 2}
+    - {fileID: 4300000, guid: 89b0d96de376a3b42ab11df6b67b5b15, type: 2}
+    - {fileID: 4300000, guid: 58132874b1e8201418c7c0d683d79588, type: 2}
+    - {fileID: 4300000, guid: 5bb519c3db0d2654db6f9bcbd79a4ad4, type: 2}
+    - {fileID: 4300000, guid: b1afe1750e8add449b4638062ad3b0e0, type: 2}

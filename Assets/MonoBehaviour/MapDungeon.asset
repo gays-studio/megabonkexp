@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7010112928816c8375fa1aa589920bd, type: 3}
+  m_Name: MapDungeon
+  m_EditorClassIdentifier:
+  isEnabled: 0
+  showInUnlocks: 1
+  canAlwaysToggle: 0
+  author:
+  price: 0
+  sortingPriority: 0
+  localizedName:
+    m_TableReference:
+      m_TableCollectionName:
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  localizedDescription:
+    m_TableReference:
+      m_TableCollectionName:
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  serializedLocalizationKeys: []
+  serializedLocalizationKeysName: []
+  stages:
+  - {fileID: 11400000, guid: 3923fbe37c364f24bbd1c87ce7ddf5dd, type: 2}
+  eMap: 16
+  icon: {fileID: 2800000, guid: 5c393dca4c2127b4b99924c2ac2fa36d, type: 3}
+  mapIconBig: {fileID: 0}
+  mapType: 0
+  achievementRequirement: {fileID: 0}
+  unlockOrder: 3
+  shrines:
+  - {fileID: 1709254077376921, guid: 82228c856db87914cbb010f8e2bed8b0, type: 2}
+  - {fileID: 1709254077376921, guid: b315341eebda6974f9aebe511fe9f48f, type: 2}
+  - {fileID: 1709254077376921, guid: 7eef7100d5eb57341ba9774a41f99703, type: 2}
+  - {fileID: 1709254077376921, guid: 8757115966ae46b4482620b20f0cc8f4, type: 2}
+  randomObjectsOverride: []
+  numShrinesMultiplier: 1
+  numChestsMultiplier: 1
+  numShrinesPotsAndOtherMultiplier: 1
+  stageDuration: 600
+  ambience: {fileID: 8300000, guid: 47e5264e3f1612840a7bfa945b98a15e, type: 3}
+  musicTracks: []
+  bossTrack: {fileID: 0}
+  isWaterDamaging: 0
+  finalStageMaterial: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

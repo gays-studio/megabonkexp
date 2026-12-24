@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cd8bb47a301bac36ab257d0b4f87223, type: 3}
+  m_Name: WeaponTornado
+  m_EditorClassIdentifier:
+  isEnabled: 1
+  showInUnlocks: 1
+  canAlwaysToggle: 0
+  author:
+  price: 10
+  sortingPriority: 0
+  localizedName:
+    m_TableReference:
+      m_TableCollectionName: GUID:5d53022d3d4838d4daecd51331c0c80b
+    m_TableEntryReference:
+      m_KeyId: 272386203820032
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  localizedDescription:
+    m_TableReference:
+      m_TableCollectionName: GUID:5d53022d3d4838d4daecd51331c0c80b
+    m_TableEntryReference:
+      m_KeyId: 272386933628928
+      m_Key:
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  serializedLocalizationKeys: []
+  serializedLocalizationKeysName: []
+  eWeapon: 13
+  icon: {fileID: 2800000, guid: e69542968a085b34582a986fae6e7621, type: 3}
+  onlySpawnWhenCloseEnemies: 1
+  damage: 8
+  knockback: 3
+  critChance: 0
+  element: 0
+  projectiles: 1
+  projectileBounces: 999
+  attackDuration: 1.2
+  maxDuration: 5
+  maxSizeMultiplier: -1
+  effectDuration: 1.5
+  projectileSpeed: 20
+  endCooldown: 0.8
+  burstTime: 1
+  minBurstInterval: 0.1
+  canBounce: 0
+  amplificationMode: 0
+  procCoefficient: 1
+  useVision: 1
+  canMultiHit: 1
+  hasCrosshair: 0
+  spawnProjectileRange: 40
+  isAura: 0
+  spawnOffset: {x: 0, y: 0, z: 0.5}
+  attack: {fileID: 1709254077376921, guid: e7f800a0033c5dc47b671805f3969279, type: 2}
+  upgradeData: {fileID: 11400000, guid: 2a4a6fb8873ec7e4f8cbacd73ed84f74, type: 2}
+  AchievementRequirement: {fileID: 11400000, guid: 419b117990d0df34ca8d052a40e0e20f, type: 2}
+  references:
+    version: 2
+    RefIds: []
