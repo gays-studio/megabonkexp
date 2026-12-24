@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1351212051, guid: da77c7bbf69f66ab2145560542327715, type: 3}
+  m_Script: {fileID: 11500000, guid: c87471f69fb9930c4b963d66db6bfc79, type: 3}
   m_Name: HOTAS
   m_EditorClassIdentifier:
   controllerName: HOTAS

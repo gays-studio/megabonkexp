@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: -2084043497, guid: da77c7bbf69f66ab2145560542327715, type: 3}
+  m_Script: {fileID: 11500000, guid: 66aed516876d98206a1a458c24b2909e, type: 3}
   m_Name: ControllerDataFiles
   m_EditorClassIdentifier:
   defaultHardwareJoystickMap: {fileID: 11400000, guid: a392a14136d1c7d4e80c9881c1e80740, type: 2}
