@@ -251,6 +251,28 @@
           });
         }
       }
+      function block_resource_videos() {
+        try {
+          var media_proto = win['HTML' + 'Media' + 'Element']['prototype'];
+          var src_desc = Object['get' + 'Own' + 'Property' + 'Descriptor'](media_proto, 'src');
+          if (src_desc && src_desc.set) {
+            Object['define' + 'Property'](media_proto, 'src', {
+              get: src_desc.get,
+              set: function (value) {
+                var text = String(value || '');
+                if (/\.resource(?:\?|$)/i.test(text) && !/^(?:https?:|blob:|data:)/i.test(text)) {
+                  return;
+                }
+                return src_desc.set.call(this, value);
+              },
+              configurable: true,
+              enumerable: src_desc.enumerable
+            });
+          }
+        } catch (e) {
+        }
+      }
+      block_resource_videos();
       var config = {};
       config['data' + 'Url'] = build_url + '/' + build_name + '.data';
       config['framework' + 'Url'] = build_url + '/' + build_name + '.framework.js';
